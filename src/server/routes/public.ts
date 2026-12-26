@@ -48,11 +48,13 @@ publicRouter.get('/plans', publicController.getPlans);
 publicRouter.get('/settings', publicController.getSettings);
 publicRouter.post(
   '/contact',
+  publicRateLimit({ scope: 'public-contact', maxAttempts: 8, windowMs: 15 * 60_000, message: 'Trop de messages envoyés. Réessayez plus tard.' }),
   validateBody(contactLeadSchema),
   publicController.submitContact,
 );
 publicRouter.post(
   '/demo-requests',
+  publicRateLimit({ scope: 'public-demo-request', maxAttempts: 6, windowMs: 15 * 60_000, message: 'Trop de demandes de démo envoyées. Réessayez plus tard.' }),
   validateBody(demoRequestSchema),
   publicController.submitDemoRequest,
 );
@@ -62,6 +64,7 @@ publicRouter.get(
 );
 publicRouter.post(
   '/reservations',
+  publicRateLimit({ scope: 'public-reservation', maxAttempts: 12, windowMs: 15 * 60_000, message: 'Trop de demandes de réservation. Réessayez plus tard.' }),
   validateBody(publicReservationSchema),
   publicController.submitPublicReservation,
 );
@@ -95,14 +98,20 @@ publicRouter.get(
 // QR Table endpoints
 publicRouter.get('/qr-image/:token', publicController.getQrImage);
 publicRouter.get('/qr/:token', publicController.getQrMenuContext);
-publicRouter.get('/qr/:token/loyalty', publicController.lookupQrLoyalty);
+publicRouter.get(
+  '/qr/:token/loyalty',
+  publicRateLimit({ scope: 'loyalty-lookup', maxAttempts: 20, windowMs: 10 * 60_000, message: 'Trop de vérifications fidélité. Réessayez plus tard.' }),
+  publicController.lookupQrLoyalty,
+);
 publicRouter.post(
   '/qr/:token/call',
+  publicRateLimit({ scope: 'qr-waiter-call', maxAttempts: 10, windowMs: 5 * 60_000, message: 'Trop d’appels serveur. Patientez quelques instants.' }),
   validateBody(callWaiterSchema),
   publicController.callWaiterOrBill,
 );
 publicRouter.post(
   '/qr/:token/orders',
+  publicRateLimit({ scope: 'qr-order', maxAttempts: 15, windowMs: 10 * 60_000, message: 'Trop de commandes envoyées. Réessayez dans quelques minutes.' }),
   validateBody(submitPublicOrderSchema),
   publicController.submitQrOrder,
 );
@@ -121,6 +130,7 @@ publicRouter.post(
 );
 publicRouter.post(
   '/qr/:token/service-rating',
+  publicRateLimit({ scope: 'qr-service-rating', maxAttempts: 10, windowMs: 60 * 60_000, message: 'Trop de notes de service envoyées. Réessayez plus tard.' }),
   validateBody(publicServiceRatingSchema),
   publicController.submitQrServiceRating,
 );
@@ -129,11 +139,16 @@ publicRouter.post(
 publicRouter.get('/storefronts', publicController.getStorefronts);
 publicRouter.get(
   '/maps/reverse-geocode',
+  publicRateLimit({ scope: 'maps-reverse-geocode', maxAttempts: 30, windowMs: 60_000, message: 'Trop de requêtes de géolocalisation. Patientez un instant.' }),
   validateQuery(reverseGeocodeQuerySchema),
   publicController.reverseGeocode,
 );
 publicRouter.get('/store/:slug', publicController.getStorefrontContext);
-publicRouter.get('/store/:slug/loyalty', publicController.lookupStorefrontLoyalty);
+publicRouter.get(
+  '/store/:slug/loyalty',
+  publicRateLimit({ scope: 'loyalty-lookup', maxAttempts: 20, windowMs: 10 * 60_000, message: 'Trop de vérifications fidélité. Réessayez plus tard.' }),
+  publicController.lookupStorefrontLoyalty,
+);
 publicRouter.post(
   '/store/:slug/delivery-quote',
   validateBody(deliveryQuoteSchema),
@@ -306,18 +321,22 @@ publicRouter.get(
   },
 );
 
-publicRouter.get('/hotel/:slug/room/:roomNumber', async (req, res) => {
-  try {
-    const context = await getPublicHotelRoomContext(
-      String(req.params.slug),
-      String(req.params.roomNumber),
-    );
-    res.setHeader('Cache-Control', 'no-store');
-    res.json(context);
-  } catch (err) {
-    handleControllerError(res, err, 'Impossible de charger l’espace chambre.');
-  }
-});
+publicRouter.get(
+  '/hotel/:slug/room/:roomNumber',
+  publicRateLimit({ scope: 'hotel-room-context', maxAttempts: 90, windowMs: 60_000, message: 'Trop de requêtes. Patientez un instant.' }),
+  async (req, res) => {
+    try {
+      const context = await getPublicHotelRoomContext(
+        String(req.params.slug),
+        String(req.params.roomNumber),
+      );
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(context);
+    } catch (err) {
+      handleControllerError(res, err, 'Impossible de charger l’espace chambre.');
+    }
+  },
+);
 
 publicRouter.post(
   '/hotel/:slug/room/:roomNumber/menu-order',

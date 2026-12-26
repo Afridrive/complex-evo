@@ -133,6 +133,7 @@ export async function forwardGeocodeAddressServer(
         'X-Goog-Maps-Solution-ID': GMP_SOLUTION_ID,
       },
       signal: AbortSignal.timeout(5000),
+      redirect: 'error',
     });
 
     const payload = (await response.json().catch(() => null)) as Record<
@@ -207,6 +208,7 @@ async function callGoogleComputeRoutes(params: {
           regionCode: 'ci',
         }),
         signal: AbortSignal.timeout(5000),
+        redirect: 'error',
       },
     );
 

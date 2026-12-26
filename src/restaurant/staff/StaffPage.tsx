@@ -17,6 +17,7 @@ import {
 import { RestaurantLayout } from '../RestaurantLayout';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
 import { ExportCsvButton } from '../../components/ui/FilterBar';
 import { PasswordInput } from '../../components/PasswordInput';
@@ -100,6 +101,10 @@ export function StaffPage() {
   const [confirmDeleteMemberId, setConfirmDeleteMemberId] = useState<string | null>(
     null,
   );
+  const [confirmDeleteShift, setConfirmDeleteShift] = useState<StaffShift | null>(
+    null,
+  );
+  const [deletingShift, setDeletingShift] = useState(false);
 
   const load = useCallback(() => {
     setLoadError(null);
@@ -368,13 +373,18 @@ export function StaffPage() {
     }
   };
 
-  const handleDeleteShift = async (shiftId: string) => {
+  const handleDeleteShift = async () => {
+    if (!confirmDeleteShift) return;
+    setDeletingShift(true);
     try {
-      await apiFetch(`/api/restaurant/shifts/${shiftId}`, { method: 'DELETE' });
+      await apiFetch(`/api/restaurant/shifts/${confirmDeleteShift.id}`, { method: 'DELETE' });
       notify('Créneau supprimé.', 'info');
+      setConfirmDeleteShift(null);
       load();
     } catch (err) {
       notify(err instanceof Error ? err.message : t('menu.errorGeneric'), 'error');
+    } finally {
+      setDeletingShift(false);
     }
   };
 
@@ -1070,7 +1080,7 @@ export function StaffPage() {
                         <td className="px-5 py-3 text-right">
                           <button
                             type="button"
-                            onClick={() => void handleDeleteShift(sh.id)}
+                            onClick={() => setConfirmDeleteShift(sh)}
                             className="inline-flex items-center text-[#C24B4B] hover:underline cursor-pointer"
                             aria-label="Supprimer créneau"
                           >
@@ -1494,6 +1504,20 @@ export function StaffPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteShift)}
+        title="Supprimer ce créneau ?"
+        description={
+          confirmDeleteShift
+            ? `Le créneau de ${confirmDeleteShift.staffName} (${confirmDeleteShift.startTime} — ${confirmDeleteShift.endTime}) sera définitivement supprimé.`
+            : ''
+        }
+        confirmLabel="Supprimer"
+        busy={deletingShift}
+        onCancel={() => setConfirmDeleteShift(null)}
+        onConfirm={() => void handleDeleteShift()}
+      />
     </RestaurantLayout>
   );
 }

@@ -776,10 +776,32 @@ export async function updateCompany(
 
 export async function deleteCompany(rid: string, auth: AuthContext, id: string): Promise<void> {
   assertTenantId(rid);
+  const now = new Date().toISOString();
   await withTransaction(async (trx) => {
     const existing = await trx('hotel_companies').where({ id, restaurant_id: rid }).first();
     if (!existing) throw new AppError(404, 'Compte entreprise introuvable.');
-    await trx('hotel_stays').where({ restaurant_id: rid, company_id: id }).update({ company_id: null });
+    const [stayRow, guestRow, contractRow] = await Promise.all([
+      trx('hotel_stays').where({ restaurant_id: rid, company_id: id }).count<{ c: string | number }>('id as c').first(),
+      trx('hotel_guests').where({ restaurant_id: rid, company_id: id }).count<{ c: string | number }>('id as c').first(),
+      trx('hotel_company_contracts').where({ restaurant_id: rid, company_id: id }).count<{ c: string | number }>('id as c').first(),
+    ]);
+    const linkedCount = Number(stayRow?.c || 0) + Number(guestRow?.c || 0) + Number(contractRow?.c || 0);
+    if (linkedCount > 0) {
+      await trx('hotel_companies')
+        .where({ id, restaurant_id: rid })
+        .update({ active: 0, updated_at: now });
+      await recordAudit(trx, {
+        actorUserId: auth.userId,
+        actorEmail: auth.email,
+        actorRole: auth.role,
+        restaurantId: rid,
+        action: 'HOTEL_COMPANY_DEACTIVATED',
+        targetType: 'HOTEL_COMPANY',
+        targetId: id,
+        details: 'Compte entreprise désactivé (historique séjours/contrats préservé).',
+      });
+      return;
+    }
     await trx('hotel_companies').where({ id, restaurant_id: rid }).del();
     await recordAudit(trx, {
       actorUserId: auth.userId,
@@ -789,7 +811,7 @@ export async function deleteCompany(rid: string, auth: AuthContext, id: string):
       action: 'HOTEL_COMPANY_DELETED',
       targetType: 'HOTEL_COMPANY',
       targetId: id,
-      details: 'Compte entreprise supprimé',
+      details: 'Compte entreprise supprimé (aucun historique rattaché).',
     });
   });
 }
@@ -2072,14 +2094,26 @@ export async function syncIcalFeed(
         );
       let linkedGuestId: string | null = null;
       if (!isGenericBlock) {
-        const resolved = await resolveOrCreateGuestForStayInTrx(trx, rid, {
-          fullName: cleanedSummary.slice(0, 120),
-          phone: '',
-          email: '',
-          now,
-          sourceNote: `Fiche créée automatiquement via import iCal (${String(feedRow.provider)}).`,
-        });
-        linkedGuestId = resolved.guestId;
+        const guestFullName = cleanedSummary.slice(0, 120);
+        const existingIcalGuest = (await trx('hotel_guests')
+          .where({ restaurant_id: rid, email: '', phone: '' })
+          .whereNull('anonymized_at')
+          .whereRaw('LOWER(full_name) = ?', [guestFullName.toLowerCase()])
+          .andWhere('notes', 'like', '%iCal%')
+          .select('id')
+          .first()) as { id: string } | undefined;
+        if (existingIcalGuest) {
+          linkedGuestId = String(existingIcalGuest.id);
+        } else {
+          const resolved = await resolveOrCreateGuestForStayInTrx(trx, rid, {
+            fullName: guestFullName,
+            phone: '',
+            email: '',
+            now,
+            sourceNote: `Fiche créée automatiquement via import iCal (${String(feedRow.provider)}).`,
+          });
+          linkedGuestId = resolved.guestId;
+        }
       }
 
       await trx('hotel_stays').insert({

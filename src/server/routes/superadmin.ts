@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { bindSuperAdminRlsScope, requireAuth, requireSuperAdmin } from '../auth.ts';
 import { superadminController } from '../controllers/superadminController.ts';
+import { handleControllerError } from '../services/errors.ts';
 import { validateBody, validateQuery } from '../validation/validate.ts';
 import {
   convertLeadSchema,
@@ -196,15 +197,14 @@ superAdminRouter.get('/saas/dashboard', async (_req, res) => {
     const { getSaasCommercialDashboard } = await import('../services/saasBillingService.ts');
     res.json(await getSaasCommercialDashboard());
   } catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur tableau commercial SaaS.' });
+    handleControllerError(res, err, 'Erreur tableau commercial SaaS.');
   }
 });
 
 superAdminRouter.get(
   '/saas/subscribers',
   validateQuery(saasSubscribersQuerySchema),
-  async (req, res) => {
+  async (_req, res) => {
     try {
       const { listSubscribersAdmin } = await import('../services/saasBillingService.ts');
       const q = res.locals.validatedQuery as {
@@ -219,8 +219,7 @@ superAdminRouter.get(
       });
       res.json({ subscribers });
     } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur liste des abonnés.' });
+      handleControllerError(res, err, 'Erreur liste des abonnés.');
     }
   },
 );
@@ -247,8 +246,7 @@ for (const action of ['suspend', 'reactivate', 'cancel', 'expire'] as const) {
         );
         res.json(result);
       } catch (err: unknown) {
-        const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-        res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur transition abonnement.' });
+        handleControllerError(res, err, 'Erreur transition abonnement.');
       }
     },
   );
@@ -257,7 +255,7 @@ for (const action of ['suspend', 'reactivate', 'cancel', 'expire'] as const) {
 superAdminRouter.get(
   '/saas/transactions',
   validateQuery(saasTransactionsQuerySchema),
-  async (req, res) => {
+  async (_req, res) => {
     try {
       const { listAllSaasTransactionsAdmin } = await import('../services/saasBillingService.ts');
       const q = res.locals.validatedQuery as { status?: string; provider?: string };
@@ -267,8 +265,7 @@ superAdminRouter.get(
       });
       res.json({ transactions });
     } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur transactions SaaS.' });
+      handleControllerError(res, err, 'Erreur transactions SaaS.');
     }
   },
 );
@@ -291,8 +288,7 @@ superAdminRouter.post(
       });
       res.json(result);
     } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur rapprochement facture.' });
+      handleControllerError(res, err, 'Erreur rapprochement facture.');
     }
   },
 );
@@ -302,8 +298,7 @@ superAdminRouter.get('/saas/webhook-events', async (_req, res) => {
     const { listWebhookEventsAdmin } = await import('../services/saasBillingService.ts');
     res.json({ events: await listWebhookEventsAdmin() });
   } catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur événements webhook.' });
+    handleControllerError(res, err, 'Erreur événements webhook.');
   }
 });
 
@@ -312,7 +307,6 @@ superAdminRouter.post('/saas/notifications/run', async (_req, res) => {
     const { runSaasLifecycleAndNotifications } = await import('../services/saasBillingService.ts');
     res.json(await runSaasLifecycleAndNotifications(Date.now()));
   } catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur exécution cycle de vie.' });
+    handleControllerError(res, err, 'Erreur exécution cycle de vie.');
   }
 });

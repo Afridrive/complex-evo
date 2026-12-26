@@ -11,6 +11,7 @@ import {
 import { apiFetch } from '../../services/api';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   HOTEL_RATE_RULE_TYPE_LABELS,
   type HotelIcalFeed,
@@ -42,6 +43,8 @@ export function DynamicRatesPanel({
     modifierType: 'PERCENT' as HotelRateModifierType,
     modifierValue: 15,
   });
+  const [confirmDeleteRule, setConfirmDeleteRule] = useState<HotelRateRule | null>(null);
+  const [deletingRule, setDeletingRule] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -78,13 +81,18 @@ export function DynamicRatesPanel({
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async () => {
+    if (!confirmDeleteRule) return;
+    setDeletingRule(true);
     try {
-      await apiFetch(`/api/restaurant/hotel/rate-rules/${id}`, { method: 'DELETE' });
+      await apiFetch(`/api/restaurant/hotel/rate-rules/${confirmDeleteRule.id}`, { method: 'DELETE' });
       notify('Règle supprimée.', 'info');
+      setConfirmDeleteRule(null);
       await load();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+    } finally {
+      setDeletingRule(false);
     }
   };
 
@@ -231,8 +239,9 @@ export function DynamicRatesPanel({
               {canManage && (
                 <button
                   type="button"
-                  onClick={() => void handleDelete(r.id)}
-                  className="rounded-lg border border-rose-200 p-1.5 text-rose-600"
+                  onClick={() => setConfirmDeleteRule(r)}
+                  aria-label="Supprimer cette règle"
+                  className="rounded-lg border border-rose-200 p-1.5 text-rose-600 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -241,6 +250,20 @@ export function DynamicRatesPanel({
           ))
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteRule)}
+        title="Supprimer cette règle tarifaire ?"
+        description={
+          confirmDeleteRule
+            ? `La règle « ${confirmDeleteRule.name} » sera définitivement supprimée.`
+            : ''
+        }
+        confirmLabel="Supprimer"
+        busy={deletingRule}
+        onCancel={() => setConfirmDeleteRule(null)}
+        onConfirm={() => void handleDelete()}
+      />
     </div>
   );
 }

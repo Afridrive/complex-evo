@@ -14,6 +14,7 @@ import {
   getWorkspaceActivitySummary,
   globalWorkspaceSearch,
 } from '../services/workspaceService.ts';
+import { handleControllerError } from '../services/errors.ts';
 import { posOfflineVaultRouter } from './posOfflineVault.ts';
 import { hotelRouter } from './hotel.ts';
 import { validateBody, validateQuery } from '../validation/validate.ts';
@@ -1259,11 +1260,7 @@ restaurantRouter.get('/search', async (req, res) => {
     const data = await globalWorkspaceSearch(req.auth!, q, { limit });
     res.json(data);
   } catch (err: unknown) {
-    const e = err as { statusCode?: number; status?: number; message?: string; code?: string };
-    res.status(e.statusCode || e.status || 500).json({
-      error: e.message || 'Erreur lors de la recherche globale.',
-      code: e.code,
-    });
+    handleControllerError(res, err, 'Erreur lors de la recherche globale.');
   }
 });
 
@@ -1285,11 +1282,7 @@ restaurantRouter.get('/exports/:entity', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).send(data.csv);
   } catch (err: unknown) {
-    const e = err as { statusCode?: number; status?: number; message?: string; code?: string };
-    res.status(e.statusCode || e.status || 500).json({
-      error: e.message || 'Erreur lors de l’export CSV.',
-      code: e.code,
-    });
+    handleControllerError(res, err, 'Erreur lors de l’export CSV.');
   }
 });
 
@@ -1299,11 +1292,7 @@ restaurantRouter.get('/activity-summary', async (req, res) => {
     const data = await getWorkspaceActivitySummary(req.auth!, limit);
     res.json(data);
   } catch (err: unknown) {
-    const e = err as { statusCode?: number; status?: number; message?: string; code?: string };
-    res.status(e.statusCode || e.status || 500).json({
-      error: e.message || 'Erreur lors du chargement de l’activité.',
-      code: e.code,
-    });
+    handleControllerError(res, err, 'Erreur lors du chargement de l’activité.');
   }
 });
 

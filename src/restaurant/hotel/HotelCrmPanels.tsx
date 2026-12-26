@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { formatFcfa } from '../../utils/format';
 import {
   HOTEL_CAMPAIGN_SEGMENT_LABELS,
@@ -79,6 +80,8 @@ export function CompanyDetailModal({
     notes: '',
     negotiatedRates: [] as HotelNegotiatedRate[],
   });
+  const [confirmDeleteContractId, setConfirmDeleteContractId] = useState<string | null>(null);
+  const [deletingContract, setDeletingContract] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -127,16 +130,22 @@ export function CompanyDetailModal({
     }
   };
 
-  const handleDeleteContract = async (contractId: string) => {
+  const handleDeleteContract = async () => {
+    if (!confirmDeleteContractId) return;
+    setDeletingContract(true);
     try {
-      await apiFetch(`/api/restaurant/hotel/companies/${companyId}/contracts/${contractId}`, {
-        method: 'DELETE',
-      });
+      await apiFetch(
+        `/api/restaurant/hotel/companies/${companyId}/contracts/${confirmDeleteContractId}`,
+        { method: 'DELETE' },
+      );
       notify('Contrat supprimé.', 'success');
+      setConfirmDeleteContractId(null);
       await load();
       onChanged();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Erreur suppression contrat.', 'error');
+    } finally {
+      setDeletingContract(false);
     }
   };
 
@@ -403,8 +412,9 @@ export function CompanyDetailModal({
                           {canManage && (
                             <button
                               type="button"
-                              onClick={() => handleDeleteContract(ct.id)}
-                              className="rounded-lg p-1 text-rose-600 hover:bg-rose-50"
+                              onClick={() => setConfirmDeleteContractId(ct.id)}
+                              aria-label="Supprimer ce contrat"
+                              className="rounded-lg p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -462,6 +472,16 @@ export function CompanyDetailModal({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteContractId)}
+        title="Supprimer ce contrat entreprise ?"
+        description="Le contrat et ses tarifs négociés associés seront définitivement retirés."
+        confirmLabel="Supprimer"
+        busy={deletingContract}
+        onCancel={() => setConfirmDeleteContractId(null)}
+        onConfirm={() => void handleDeleteContract()}
+      />
     </div>
   );
 }

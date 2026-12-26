@@ -26,6 +26,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { apiFetch, getStoredToken } from '../../services/api';
 import { formatFcfa } from '../../utils/format';
 import {
@@ -116,6 +117,12 @@ export function HotelFinanceSuite({
   const [hotelEmployees, setHotelEmployees] = useState<HotelEmployee[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{
+    kind: 'expense' | 'supplier' | 'b2b';
+    id: string;
+    label: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Forms
   const today = todayIsoDate();
@@ -262,13 +269,26 @@ export function HotelFinanceSuite({
     }
   };
 
-  const handleDeleteExpense = async (id: string) => {
+  const executeConfirmedDelete = async () => {
+    if (!confirmDelete) return;
+    setDeleting(true);
     try {
-      await apiFetch(`/api/restaurant/hotel/finance/expenses/${id}`, { method: 'DELETE' });
-      notify('Dépense supprimée.', 'success');
+      if (confirmDelete.kind === 'expense') {
+        await apiFetch(`/api/restaurant/hotel/finance/expenses/${confirmDelete.id}`, { method: 'DELETE' });
+        notify('Dépense supprimée.', 'success');
+      } else if (confirmDelete.kind === 'supplier') {
+        await apiFetch(`/api/restaurant/hotel/finance/suppliers/${confirmDelete.id}`, { method: 'DELETE' });
+        notify('Fournisseur supprimé.', 'success');
+      } else {
+        await apiFetch(`/api/restaurant/hotel/finance/b2b-invoices/${confirmDelete.id}`, { method: 'DELETE' });
+        notify('Document B2B supprimé.', 'success');
+      }
+      setConfirmDelete(null);
       await refreshAll();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -287,16 +307,6 @@ export function HotelFinanceSuite({
       notify(err instanceof Error ? err.message : 'Ajout fournisseur impossible.', 'error');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleDeleteSupplier = async (id: string) => {
-    try {
-      await apiFetch(`/api/restaurant/hotel/finance/suppliers/${id}`, { method: 'DELETE' });
-      notify('Fournisseur supprimé.', 'success');
-      await refreshAll();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
     }
   };
 
@@ -458,16 +468,6 @@ export function HotelFinanceSuite({
       await refreshAll();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Mise à jour impossible.', 'error');
-    }
-  };
-
-  const handleDeleteB2b = async (id: string) => {
-    try {
-      await apiFetch(`/api/restaurant/hotel/finance/b2b-invoices/${id}`, { method: 'DELETE' });
-      notify('Document B2B supprimé.', 'success');
-      await refreshAll();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
     }
   };
 
@@ -710,7 +710,10 @@ export function HotelFinanceSuite({
                           )}
                           <button
                             type="button"
-                            onClick={() => void handleDeleteB2b(doc.id)}
+                            onClick={() =>
+                              setConfirmDelete({ kind: 'b2b', id: doc.id, label: doc.docNumber })
+                            }
+                            aria-label="Supprimer ce document B2B"
                             className="text-rose-600 font-bold hover:underline cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5 inline" />
@@ -1124,7 +1127,18 @@ export function HotelFinanceSuite({
                         <td className="py-2 pr-3 text-right font-extrabold">{formatFcfa(exp.amountXof)}</td>
                         {canWrite && (
                           <td className="py-2 text-right">
-                            <button type="button" onClick={() => void handleDeleteExpense(exp.id)} className="text-rose-600 cursor-pointer">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({
+                                  kind: 'expense',
+                                  id: exp.id,
+                                  label: exp.description,
+                                })
+                              }
+                              aria-label="Supprimer cette dépense"
+                              className="text-rose-600 cursor-pointer"
+                            >
                               <Trash2 className="w-3.5 h-3.5 inline" />
                             </button>
                           </td>
@@ -1227,7 +1241,14 @@ export function HotelFinanceSuite({
                         <p className="text-[11px] text-[var(--rm-ink-muted)]">{HOTEL_EXPENSE_CATEGORY_LABELS[s.category]} {s.phone ? `· ${s.phone}` : ''}</p>
                       </div>
                       {canWrite && (
-                        <button type="button" onClick={() => void handleDeleteSupplier(s.id)} className="text-rose-600 cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmDelete({ kind: 'supplier', id: s.id, label: s.name })
+                          }
+                          aria-label="Supprimer ce fournisseur"
+                          className="text-rose-600 cursor-pointer"
+                        >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
@@ -1593,6 +1614,26 @@ export function HotelFinanceSuite({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title={
+          confirmDelete?.kind === 'expense'
+            ? 'Supprimer cette dépense ?'
+            : confirmDelete?.kind === 'supplier'
+              ? 'Supprimer ce fournisseur ?'
+              : 'Supprimer ce document B2B ?'
+        }
+        description={
+          confirmDelete
+            ? `« ${confirmDelete.label} » sera définitivement supprimé.`
+            : ''
+        }
+        confirmLabel="Supprimer"
+        busy={deleting}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => void executeConfirmedDelete()}
+      />
     </div>
   );
 }

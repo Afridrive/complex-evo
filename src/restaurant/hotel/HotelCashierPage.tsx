@@ -31,6 +31,7 @@ import {
 import { RestaurantLayout } from '../RestaurantLayout';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { apiFetch } from '../../services/api';
 import {
   formatFcfa,
@@ -143,6 +144,10 @@ export function HotelCashierPage() {
   const [selectedStay, setSelectedStay] = useState<HotelStay | null>(null);
   const [folioTab, setFolioTab] = useState<FolioTab>('folio');
   const [pendingChargeOrder, setPendingChargeOrder] = useState<OpenRestaurantOrder | null>(null);
+  const [confirmDeleteFolioItem, setConfirmDeleteFolioItem] = useState<{
+    id: string;
+    description: string;
+  } | null>(null);
   const [chargeSignatureUrl, setChargeSignatureUrl] = useState<string | null>(null);
   const [chargeSignerName, setChargeSignerName] = useState('');
   const [viewingSignatureItem, setViewingSignatureItem] = useState<HotelFolioItem | null>(null);
@@ -367,15 +372,16 @@ export function HotelCashierPage() {
     }
   };
 
-  const handleDeleteFolioItem = async (itemId: string) => {
-    if (!selectedStay || !isWritableStay) return;
+  const handleDeleteFolioItem = async () => {
+    if (!selectedStay || !isWritableStay || !confirmDeleteFolioItem) return;
     try {
       setBusy(true);
       const res = await apiFetch<{ stay: HotelStay }>(
-        `/api/restaurant/hotel/stays/${selectedStay.id}/folio-items/${itemId}`,
+        `/api/restaurant/hotel/stays/${selectedStay.id}/folio-items/${confirmDeleteFolioItem.id}`,
         { method: 'DELETE' },
       );
       syncStayState(res.stay);
+      setConfirmDeleteFolioItem(null);
       notify('Ligne retirée du folio.', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
@@ -936,7 +942,12 @@ export function HotelCashierPage() {
                                       <button
                                         type="button"
                                         disabled={busy}
-                                        onClick={() => void handleDeleteFolioItem(item.id)}
+                                        onClick={() =>
+                                          setConfirmDeleteFolioItem({
+                                            id: item.id,
+                                            description: item.description,
+                                          })
+                                        }
                                         aria-label="Retirer cette ligne"
                                         className="p-1 text-[var(--rm-ink-muted)] hover:text-rose-600 cursor-pointer"
                                       >
@@ -1938,6 +1949,20 @@ export function HotelCashierPage() {
         signatureDataUrl={viewingSignatureItem?.signatureDataUrl}
         signedByName={viewingSignatureItem?.signedByName}
         signedAt={viewingSignatureItem?.signedAt}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteFolioItem)}
+        title="Retirer cette ligne du folio ?"
+        description={
+          confirmDeleteFolioItem
+            ? `La prestation « ${confirmDeleteFolioItem.description} » sera retirée du compte de la chambre.`
+            : ''
+        }
+        confirmLabel="Retirer"
+        busy={busy}
+        onCancel={() => setConfirmDeleteFolioItem(null)}
+        onConfirm={() => void handleDeleteFolioItem()}
       />
     </RestaurantLayout>
   );

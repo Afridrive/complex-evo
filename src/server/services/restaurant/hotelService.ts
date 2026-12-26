@@ -1251,6 +1251,19 @@ export async function createStay(
         if (!resolvedGuestIdType) resolvedGuestIdType = String(g.id_type || '').trim();
         if (!resolvedGuestIdNumber) {
           resolvedGuestIdNumber = String(g.id_number_masked || maskIdNumber(String(g.id_number || ''))).trim();
+        } else if (
+          !g.id_number_encrypted &&
+          !resolvedGuestIdNumber.includes('••') &&
+          !resolvedGuestIdNumber.includes('****')
+        ) {
+          await trx('hotel_guests')
+            .where({ id: resolvedGuestId, restaurant_id: rid })
+            .update({
+              id_number: '',
+              id_number_encrypted: encryptSensitiveField(resolvedGuestIdNumber),
+              id_number_masked: maskIdNumber(resolvedGuestIdNumber),
+              updated_at: now,
+            });
         }
         if (!resolvedCompanyId && g.company_id) {
           resolvedCompanyId = String(g.company_id);
@@ -1558,6 +1571,19 @@ export async function createMultiRoomStay(
         if (!resolvedGuestIdType) resolvedGuestIdType = String(g.id_type || '').trim();
         if (!resolvedGuestIdNumber) {
           resolvedGuestIdNumber = String(g.id_number_masked || maskIdNumber(String(g.id_number || ''))).trim();
+        } else if (
+          !g.id_number_encrypted &&
+          !resolvedGuestIdNumber.includes('••') &&
+          !resolvedGuestIdNumber.includes('****')
+        ) {
+          await trx('hotel_guests')
+            .where({ id: resolvedGuestId, restaurant_id: rid })
+            .update({
+              id_number: '',
+              id_number_encrypted: encryptSensitiveField(resolvedGuestIdNumber),
+              id_number_masked: maskIdNumber(resolvedGuestIdNumber),
+              updated_at: now,
+            });
         }
         if (!resolvedCompanyId && g.company_id) {
           resolvedCompanyId = String(g.company_id);

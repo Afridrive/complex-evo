@@ -82,22 +82,20 @@ test('Hotel sidebar helper separates Hotel routes and gates them by hotel_pms', 
     (p) => ownerPerms.has(p),
     (f) => f === 'hotel_pms',
   );
-  assert.equal(enabled.length, 2);
+  assert.equal(enabled.length, 3);
   assert.equal(enabled[0].id, 'hotel');
   assert.deepEqual(
     enabled[0].items.map((i) => i.to),
-    [
-      '/app/hotel',
-      '/app/hotel/stays',
-      '/app/hotel/calendar',
-      '/app/hotel/guests',
-      '/app/hotel/rooms',
-      '/app/hotel/housekeeping',
-    ],
+    ['/app/hotel', '/app/hotel/stays', '/app/hotel/cashier'],
   );
-  assert.equal(enabled[1].id, 'hotelManagement');
+  assert.equal(enabled[1].id, 'hotelOperations');
   assert.deepEqual(
     enabled[1].items.map((i) => i.to),
+    ['/app/hotel/rooms', '/app/hotel/housekeeping', '/app/hotel/guests'],
+  );
+  assert.equal(enabled[2].id, 'hotelManagement');
+  assert.deepEqual(
+    enabled[2].items.map((i) => i.to),
     ['/app/hotel/finance', '/app/hotel/staff', '/app/hotel/settings'],
   );
 });

@@ -32,6 +32,7 @@ import {
   isSafeSignatureDataUrl,
   SignatureViewerModal,
 } from '../../components/SignaturePad';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   downloadPoliceRegisterCsv,
   HotelInvoiceModal,
@@ -190,6 +191,10 @@ export function HotelStaysPage() {
   });
   const [allowPendingBalance, setAllowPendingBalance] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmDeleteFolioItem, setConfirmDeleteFolioItem] = useState<{
+    id: string;
+    description: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -784,16 +789,17 @@ export function HotelStaysPage() {
     }
   };
 
-  const handleDeleteFolio = async (itemId: string) => {
-    if (!selectedStay) return;
+  const handleDeleteFolio = async () => {
+    if (!selectedStay || !confirmDeleteFolioItem) return;
     try {
       setBusy(true);
       const res = await apiFetch<{ stay: HotelStay }>(
-        `/api/restaurant/hotel/stays/${selectedStay.id}/folio-items/${itemId}`,
+        `/api/restaurant/hotel/stays/${selectedStay.id}/folio-items/${confirmDeleteFolioItem.id}`,
         { method: 'DELETE' },
       );
       setSelectedStay(res.stay);
       setPaymentForm((prev) => ({ ...prev, amountXof: res.stay.balanceDueXof }));
+      setConfirmDeleteFolioItem(null);
       notify('Ligne retirée du folio.', 'success');
       await loadData();
     } catch (err) {
@@ -2218,7 +2224,12 @@ export function HotelStaysPage() {
                               {item.category !== 'ROOM_NIGHT' && (
                                 <button
                                   type="button"
-                                  onClick={() => void handleDeleteFolio(item.id)}
+                                  onClick={() =>
+                                    setConfirmDeleteFolioItem({
+                                      id: item.id,
+                                      description: item.description,
+                                    })
+                                  }
                                   className="text-rose-500 hover:text-rose-700 cursor-pointer"
                                   aria-label="Supprimer la ligne"
                                 >
@@ -2601,6 +2612,20 @@ export function HotelStaysPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteFolioItem)}
+        title="Retirer cette ligne du folio ?"
+        description={
+          confirmDeleteFolioItem
+            ? `La prestation « ${confirmDeleteFolioItem.description} » sera retirée du compte de séjour.`
+            : ''
+        }
+        confirmLabel="Retirer"
+        busy={busy}
+        onCancel={() => setConfirmDeleteFolioItem(null)}
+        onConfirm={() => void handleDeleteFolio()}
+      />
     </RestaurantLayout>
   );
 }
