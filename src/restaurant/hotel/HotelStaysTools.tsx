@@ -354,10 +354,13 @@ export function HotelNightAuditModal({
         '/api/restaurant/hotel/night-audits',
       );
       setAudits(res.audits || []);
-    } catch {
-      // ignore
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'Impossible de charger les clôtures de nuit.',
+        'error',
+      );
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     void load();
@@ -431,14 +434,23 @@ export function HotelNightAuditModal({
               placeholder="Observations de garde / réception..."
               className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
             />
-            <button
-              type="submit"
-              disabled={running}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-60"
-            >
-              <Moon className="w-3.5 h-3.5" />
-              {running ? 'Exécution...' : 'Lancer la clôture de nuit'}
-            </button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={running}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-60 cursor-pointer"
+              >
+                <Moon className="w-3.5 h-3.5" />
+                {running ? 'Exécution...' : 'Lancer la clôture de nuit'}
+              </button>
+            </div>
           </form>
 
           <div className="space-y-2">

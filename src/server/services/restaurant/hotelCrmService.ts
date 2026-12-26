@@ -47,16 +47,8 @@ import {
   type HotelVipTier,
 } from '../../../shared/hotel.ts';
 
-function newId(prefix: string): string {
-  return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-}
-
-export function toBool(v: unknown, fallback = false): boolean {
-  if (v === undefined || v === null) return fallback;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'number') return v !== 0;
-  return String(v) === '1' || String(v).toLowerCase() === 'true';
-}
+import { newId, toBool } from './hotelSharedUtils.ts';
+export { toBool };
 
 export function maskIdNumber(raw: string | null | undefined): string {
   const s = String(raw || '').trim();

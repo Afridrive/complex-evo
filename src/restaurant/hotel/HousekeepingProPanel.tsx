@@ -445,13 +445,22 @@ export function HousekeepingProPanel({
               onChange={(e) => setTaskForm((p) => ({ ...p, notes: e.target.value }))}
               className="flex-1 min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-xs text-[var(--rm-ink)]"
             />
-            <button
-              type="submit"
-              disabled={busyId === 'create'}
-              className="min-h-[42px] rounded-xl bg-[#2E8A73] px-5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
-            >
-              Affecter au planning
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={busyId === 'create'}
+                className="min-h-[42px] rounded-xl bg-[#2E8A73] px-5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                Affecter au planning
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -728,14 +737,32 @@ export function HousekeepingProPanel({
                 onChange={(e) => setLostForm((p) => ({ ...p, storageLocation: e.target.value }))}
                 className="min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
               />
-              <button
-                type="submit"
-                disabled={busyId === 'lost'}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-semibold text-white cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Signaler</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLostForm({
+                      roomId: '',
+                      category: 'OTHER',
+                      itemName: '',
+                      description: '',
+                      storageLocation: 'Réception — Consigne',
+                      guestName: '',
+                    })
+                  }
+                  className="min-h-[42px] px-3 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyId === 'lost'}
+                  className="flex-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-semibold text-white cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Signaler</span>
+                </button>
+              </div>
             </form>
           )}
 

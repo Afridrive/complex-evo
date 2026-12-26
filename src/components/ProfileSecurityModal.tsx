@@ -209,13 +209,27 @@ export function ProfileSecurityModal({
               className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
             />
           </div>
-          <button
-            type="submit"
-            disabled={savingPwd}
-            className="px-4 py-2 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-          >
-            {savingPwd ? 'Enregistrement...' : 'Mettre à jour le mot de passe'}
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPassword('');
+                setNewPassword('');
+                setConfirmPassword('');
+                onClose();
+              }}
+              className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={savingPwd}
+              className="px-4 py-2 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {savingPwd ? 'Enregistrement...' : 'Mettre à jour le mot de passe'}
+            </button>
+          </div>
         </form>
 
         {/* POS Quick PIN */}
@@ -250,13 +264,26 @@ export function ProfileSecurityModal({
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
               />
             </div>
-            <button
-              type="submit"
-              disabled={savingPin}
-              className="px-4 py-2 rounded-lg bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-            >
-              {savingPin ? 'Validation...' : user.hasPin ? 'Modifier mon PIN' : 'Activer mon PIN'}
-            </button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPin('');
+                  setPinPassword('');
+                  onClose();
+                }}
+                className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={savingPin}
+                className="px-4 py-2 rounded-lg bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+              >
+                {savingPin ? 'Validation...' : user.hasPin ? 'Modifier mon PIN' : 'Activer mon PIN'}
+              </button>
+            </div>
           </form>
         )}
       </div>

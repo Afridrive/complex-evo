@@ -10,6 +10,10 @@ import {
   createSuperAdminSchema,
   createTicketAdminSchema,
   replyTicketAdminSchema,
+  saasReconcileInvoiceSchema,
+  saasSubscribersQuerySchema,
+  saasSubscriptionActionSchema,
+  saasTransactionsQuerySchema,
   superadminAuditQuerySchema,
   superadminAuditVerifyQuerySchema,
   superadminCronRunSchema,
@@ -197,20 +201,29 @@ superAdminRouter.get('/saas/dashboard', async (_req, res) => {
   }
 });
 
-superAdminRouter.get('/saas/subscribers', async (req, res) => {
-  try {
-    const { listSubscribersAdmin } = await import('../services/saasBillingService.ts');
-    const subscribers = await listSubscribersAdmin({
-      status: typeof req.query.status === 'string' ? req.query.status : undefined,
-      search: typeof req.query.search === 'string' ? req.query.search : undefined,
-      planId: typeof req.query.planId === 'string' ? req.query.planId : undefined,
-    });
-    res.json({ subscribers });
-  } catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur liste des abonnés.' });
-  }
-});
+superAdminRouter.get(
+  '/saas/subscribers',
+  validateQuery(saasSubscribersQuerySchema),
+  async (req, res) => {
+    try {
+      const { listSubscribersAdmin } = await import('../services/saasBillingService.ts');
+      const q = res.locals.validatedQuery as {
+        status?: string;
+        search?: string;
+        planId?: string;
+      };
+      const subscribers = await listSubscribersAdmin({
+        status: q.status,
+        search: q.search,
+        planId: q.planId,
+      });
+      res.json({ subscribers });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur liste des abonnés.' });
+    }
+  },
+);
 
 for (const action of ['suspend', 'reactivate', 'cancel', 'expire'] as const) {
   const statusMap = {
@@ -219,54 +232,70 @@ for (const action of ['suspend', 'reactivate', 'cancel', 'expire'] as const) {
     cancel: 'CANCELLED',
     expire: 'EXPIRED',
   } as const;
-  superAdminRouter.post(`/saas/subscriptions/:id/${action}`, async (req, res) => {
+  superAdminRouter.post(
+    `/saas/subscriptions/:id/${action}`,
+    validateBody(saasSubscriptionActionSchema),
+    async (req, res) => {
+      try {
+        const { adminTransitionSubscription } = await import('../services/saasBillingService.ts');
+        const reason = typeof req.body?.reason === 'string' && req.body.reason.trim() ? req.body.reason.trim() : undefined;
+        const result = await adminTransitionSubscription(
+          req.auth!,
+          String(req.params.id),
+          statusMap[action],
+          reason,
+        );
+        res.json(result);
+      } catch (err: unknown) {
+        const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
+        res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur transition abonnement.' });
+      }
+    },
+  );
+}
+
+superAdminRouter.get(
+  '/saas/transactions',
+  validateQuery(saasTransactionsQuerySchema),
+  async (req, res) => {
     try {
-      const { adminTransitionSubscription } = await import('../services/saasBillingService.ts');
-      const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : undefined;
-      const result = await adminTransitionSubscription(
-        req.auth!,
-        String(req.params.id),
-        statusMap[action],
-        reason,
-      );
+      const { listAllSaasTransactionsAdmin } = await import('../services/saasBillingService.ts');
+      const q = res.locals.validatedQuery as { status?: string; provider?: string };
+      const transactions = await listAllSaasTransactionsAdmin({
+        status: q.status,
+        provider: q.provider,
+      });
+      res.json({ transactions });
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur transactions SaaS.' });
+    }
+  },
+);
+
+superAdminRouter.post(
+  '/saas/invoices/:id/reconcile',
+  validateBody(saasReconcileInvoiceSchema),
+  async (req, res) => {
+    try {
+      const { reconcileSaasInvoice } = await import('../services/saasBillingService.ts');
+      const result = await reconcileSaasInvoice(req.auth!, String(req.params.id), {
+        manualReference:
+          typeof req.body?.manualReference === 'string' && req.body.manualReference.trim()
+            ? req.body.manualReference.trim()
+            : undefined,
+        notes:
+          typeof req.body?.notes === 'string' && req.body.notes.trim()
+            ? req.body.notes.trim()
+            : undefined,
+      });
       res.json(result);
     } catch (err: unknown) {
       const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur transition abonnement.' });
+      res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur rapprochement facture.' });
     }
-  });
-}
-
-superAdminRouter.get('/saas/transactions', async (req, res) => {
-  try {
-    const { listAllSaasTransactionsAdmin } = await import('../services/saasBillingService.ts');
-    const transactions = await listAllSaasTransactionsAdmin({
-      status: typeof req.query.status === 'string' ? req.query.status : undefined,
-      provider: typeof req.query.provider === 'string' ? req.query.provider : undefined,
-    });
-    res.json({ transactions });
-  } catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur transactions SaaS.' });
-  }
-});
-
-superAdminRouter.post('/saas/invoices/:id/reconcile', async (req, res) => {
-  try {
-    const { reconcileSaasInvoice } = await import('../services/saasBillingService.ts');
-    const result = await reconcileSaasInvoice(req.auth!, String(req.params.id), {
-      manualReference:
-        typeof req.body?.manualReference === 'string'
-          ? req.body.manualReference.trim()
-          : undefined,
-      notes: typeof req.body?.notes === 'string' ? req.body.notes.trim() : undefined,
-    });
-    res.json(result);
-  } catch (err: unknown) {
-    const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-    res.status(status).json({ error: err instanceof Error ? err.message : 'Erreur rapprochement facture.' });
-  }
-});
+  },
+);
 
 superAdminRouter.get('/saas/webhook-events', async (_req, res) => {
   try {

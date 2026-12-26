@@ -374,12 +374,24 @@ export function CustomersPage({
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-sm"
               />
             </div>
-            <button
-              type="submit"
-              className="py-2.5 px-4 rounded-lg bg-[#1D2623] dark:bg-[#27332F] hover:bg-[#27332F] dark:hover:bg-[#2D4059] dark:border dark:border-[var(--rm-border)] text-white text-xs font-semibold cursor-pointer"
-            >
-              {t('common.save')}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setForm({ fullName: '', phone: '', email: '', preferences: '' });
+                  setShowAdd(false);
+                }}
+                className="py-2.5 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 px-4 rounded-lg bg-[#1D2623] dark:bg-[#27332F] hover:bg-[#27332F] dark:hover:bg-[#2D4059] dark:border dark:border-[var(--rm-border)] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                {t('common.save')}
+              </button>
+            </div>
           </form>
         )}
 
@@ -643,13 +655,22 @@ export function CustomersPage({
                   className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={savingLoyalty}
-                className="sm:col-span-3 py-2 px-3 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-              >
-                Ajuster
-              </button>
+              <div className="sm:col-span-3 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLoyaltyCustomer(null)}
+                  className="py-2 px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingLoyalty}
+                  className="flex-1 py-2 px-3 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Ajuster
+                </button>
+              </div>
             </form>
 
             <div className="space-y-2 max-h-60 overflow-y-auto">

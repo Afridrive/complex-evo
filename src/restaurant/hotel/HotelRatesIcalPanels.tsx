@@ -130,12 +130,33 @@ export function DynamicRatesPanel({
             placeholder="+15 ou -10"
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
           />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2E8A73] px-3 py-2 font-bold text-white"
-          >
-            <Plus className="w-3.5 h-3.5" /> Créer
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                setForm({
+                  name: '',
+                  ruleType: 'SEASON',
+                  roomTypeId: '',
+                  startDate: '',
+                  endDate: '',
+                  minNights: 1,
+                  promoCode: '',
+                  modifierType: 'PERCENT',
+                  modifierValue: 15,
+                })
+              }
+              className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#2E8A73] px-3 py-2 font-bold text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Créer
+            </button>
+          </div>
 
           <select
             value={form.roomTypeId}
@@ -348,12 +369,21 @@ export function IcalSyncPanel({
             onChange={(e) => setForm({ ...form, feedUrl: e.target.value })}
             className="md:col-span-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
           />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#2E8A73] px-3 py-2 font-bold text-white"
-          >
-            <CalendarSync className="w-3.5 h-3.5" /> Lier iCal
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, provider: 'BOOKING', feedUrl: '' }))}
+              className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#2E8A73] px-3 py-2 font-bold text-white cursor-pointer whitespace-nowrap"
+            >
+              <CalendarSync className="w-3.5 h-3.5" /> Lier iCal
+            </button>
+          </div>
         </form>
       )}
 

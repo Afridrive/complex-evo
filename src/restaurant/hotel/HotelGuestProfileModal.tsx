@@ -1291,12 +1291,23 @@ export function HotelGuestProfileModal({
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
                         placeholder="Motif"
                       />
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
-                      >
-                        Appliquer
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLoyaltyForm({ txType: 'BONUS', pointsDelta: 50, reason: '' })
+                          }
+                          className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="submit"
+                          className="flex-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        >
+                          Appliquer
+                        </button>
+                      </div>
                     </form>
                   )}
 
@@ -1374,8 +1385,17 @@ export function HotelGuestProfileModal({
                           className="flex-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
                         />
                         <button
+                          type="button"
+                          onClick={() =>
+                            setMsgForm({ channel: 'WHATSAPP', subject: '', body: '' })
+                          }
+                          className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-1.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          Annuler
+                        </button>
+                        <button
                           type="submit"
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Envoyer

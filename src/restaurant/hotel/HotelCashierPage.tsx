@@ -1096,13 +1096,29 @@ export function HotelCashierPage() {
                                 Total :{' '}
                                 {formatFcfa(extraForm.quantity * extraForm.unitPriceXof)}
                               </span>
-                              <button
-                                type="submit"
-                                disabled={busy}
-                                className="rounded-lg bg-[#1F6F5C] px-4 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
-                              >
-                                Ajouter au folio
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExtraForm({
+                                      category: 'OTHER',
+                                      description: '',
+                                      quantity: 1,
+                                      unitPriceXof: 5000,
+                                    })
+                                  }
+                                  className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                                >
+                                  Annuler
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={busy}
+                                  className="rounded-lg bg-[#1F6F5C] px-4 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
+                                >
+                                  Ajouter au folio
+                                </button>
+                              </div>
                             </div>
                           </form>
                         </>
@@ -1232,13 +1248,30 @@ export function HotelCashierPage() {
                             <span className="text-[11px] font-semibold text-[var(--rm-ink-muted)] tabular-nums">
                               Total : {formatFcfa(restoForm.quantity * restoForm.unitPriceXof)}
                             </span>
-                            <button
-                              type="submit"
-                              disabled={busy}
-                              className="rounded-lg bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
-                            >
-                              Envoyer & facturer
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRestoForm({
+                                    category: 'ROOM_SERVICE',
+                                    description: '',
+                                    quantity: 1,
+                                    unitPriceXof: 8000,
+                                    notes: '',
+                                  })
+                                }
+                                className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                              >
+                                Annuler
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={busy}
+                                className="rounded-lg bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
+                              >
+                                Envoyer & facturer
+                              </button>
+                            </div>
                           </div>
                         </form>
                       )}
@@ -1700,13 +1733,25 @@ export function HotelCashierPage() {
                         placeholder="Note de clôture (optionnel)"
                         className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                       />
-                      <button
-                        type="submit"
-                        disabled={busy}
-                        className="w-full rounded-xl bg-[#1F6F5C] py-2.5 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
-                      >
-                        {busy ? 'Clôture…' : 'Clôturer la caisse réception'}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCountedCashXof(0);
+                            setShiftNotes('');
+                          }}
+                          className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          className="flex-1 rounded-xl bg-[#1F6F5C] py-2.5 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
+                        >
+                          {busy ? 'Clôture…' : 'Clôturer la caisse réception'}
+                        </button>
+                      </div>
                     </>
                   ) : (
                     <p className="text-[11px] text-[var(--rm-ink-muted)]">
@@ -1743,13 +1788,25 @@ export function HotelCashierPage() {
                     placeholder="Note d’ouverture (optionnel)"
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full rounded-xl bg-[#2E8A73] py-2.5 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
-                  >
-                    {busy ? 'Ouverture…' : 'Ouvrir la caisse réception'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpeningFloatXof(0);
+                        setShiftNotes('');
+                      }}
+                      className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="flex-1 rounded-xl bg-[#2E8A73] py-2.5 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
+                    >
+                      {busy ? 'Ouverture…' : 'Ouvrir la caisse réception'}
+                    </button>
+                  </div>
                 </form>
               ) : (
                 <p className="text-[var(--rm-ink-muted)] py-4 text-center">

@@ -32,6 +32,7 @@ interface FinanceOverviewTabProps {
   onChangeEndDate: (val: string) => void;
   onApplyPreset: (preset: 'ALL' | 'TODAY' | '7D' | '30D' | 'MONTH') => void;
   showExp: boolean;
+  onCloseExp?: () => void;
   expForm: {
     category: string;
     description: string;
@@ -86,6 +87,7 @@ export function FinanceOverviewTab({
   onChangeEndDate,
   onApplyPreset,
   showExp,
+  onCloseExp,
   expForm,
   setExpForm,
   onAddExpense,
@@ -379,12 +381,23 @@ export function FinanceOverviewTab({
               className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-sm"
             />
           </div>
-          <button
-            type="submit"
-            className="py-2.5 px-4 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer"
-          >
-            {t('finance.addExpenseBtn')}
-          </button>
+          <div className="flex items-center gap-2">
+            {onCloseExp && (
+              <button
+                type="button"
+                onClick={onCloseExp}
+                className="py-2.5 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                {t('common.cancel')}
+              </button>
+            )}
+            <button
+              type="submit"
+              className="flex-1 py-2.5 px-4 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              {t('finance.addExpenseBtn')}
+            </button>
+          </div>
         </form>
       )}
       <datalist id="expense-category-suggestions">

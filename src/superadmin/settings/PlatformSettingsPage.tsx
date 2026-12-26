@@ -768,12 +768,28 @@ export function PlatformSettingsPage() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer"
-            >
-              {t('superadminPages.settings.saveBtn')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer"
+              >
+                {t('superadminPages.settings.saveBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSecrets({
+                    smtp_pass: '',
+                    payment_secret_key: '',
+                    payment_webhook_secret: '',
+                  });
+                  loadSettings();
+                }}
+                className="px-4 py-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Annuler les modifications
+              </button>
+            </div>
           </div>
         </div>
       </form>

@@ -940,9 +940,29 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                 placeholder="Message (variables : {{nom}}, {{palier}}, {{points}})"
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
               />
-              <button type="submit" className="rounded-xl bg-[#2E8A73] px-3.5 py-2 font-semibold text-white">
-                Créer le brouillon
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#2E8A73] px-3.5 py-2 font-semibold text-white cursor-pointer"
+                >
+                  Créer le brouillon
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCampForm({
+                      name: '',
+                      channel: 'WHATSAPP',
+                      targetSegment: 'CONSENTED_ONLY',
+                      subject: '',
+                      body: '',
+                    })
+                  }
+                  className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Annuler
+                </button>
+              </div>
             </form>
           )}
           <div className="space-y-2 text-xs">
@@ -1038,9 +1058,21 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                 onChange={(e) => setRuleDraft((p) => ({ ...p, bodyTemplate: e.target.value }))}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
               />
-              <button type="submit" className="rounded-xl bg-[#2E8A73] px-3.5 py-2 font-semibold text-white">
-                Enregistrer la règle
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#2E8A73] px-3.5 py-2 font-semibold text-white cursor-pointer"
+                >
+                  Enregistrer la règle
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectRule(editingRule)}
+                  className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Annuler
+                </button>
+              </div>
             </form>
           )}
         </div>

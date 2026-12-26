@@ -15,6 +15,8 @@ import * as m012 from '../migrations/0012_hotel_pricing_traceability.ts';
 import * as m013 from '../migrations/0013_hotel_operations_pro.ts';
 import * as m014 from '../migrations/0014_hotel_crm_pro.ts';
 import * as m015 from '../migrations/0015_saas_commercialization.ts';
+import * as m016 from '../migrations/0016_backfill_hotel_guests_from_stays.ts';
+import * as m017 from '../migrations/0017_mask_plaintext_stay_id_numbers.ts';
 
 export const STATIC_MIGRATIONS: Record<string, Knex.Migration> = {
   '0001_initial_schema.ts': m001,
@@ -33,6 +35,8 @@ export const STATIC_MIGRATIONS: Record<string, Knex.Migration> = {
   '0013_hotel_operations_pro.ts': m013,
   '0014_hotel_crm_pro.ts': m014,
   '0015_saas_commercialization.ts': m015,
+  '0016_backfill_hotel_guests_from_stays.ts': m016,
+  '0017_mask_plaintext_stay_id_numbers.ts': m017,
 };
 
 const MIGRATION_NAMES = Object.keys(STATIC_MIGRATIONS).sort();

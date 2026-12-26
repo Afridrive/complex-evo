@@ -15,16 +15,6 @@ export interface AuthorizedExportParams {
   to?: string;
 }
 
-const TOKEN_STORAGE_KEY = 'restomax_token';
-
-function readBearerToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 export async function downloadAuthorizedCsv(
   entity: WorkspaceExportEntity,
   params: AuthorizedExportParams = {},
@@ -38,15 +28,8 @@ export async function downloadAuthorizedCsv(
   const query = qs.toString();
   const url = `/api/restaurant/exports/${encodeURIComponent(entity)}${query ? `?${query}` : ''}`;
 
-  const headers: Record<string, string> = {};
-  const token = readBearerToken();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   const response = await fetch(url, {
     method: 'GET',
-    headers,
     credentials: 'include',
   });
 

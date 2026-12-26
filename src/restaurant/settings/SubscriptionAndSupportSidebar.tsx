@@ -308,12 +308,28 @@ export function SubscriptionAndSupportSidebar({
             }
             className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] placeholder:text-[var(--rm-ink-muted)] text-xs"
           />
-          <button
-            type="submit"
-            className="w-full py-2 rounded-lg bg-[#1D2623] dark:bg-[#27332F] hover:bg-[#27332F] dark:hover:bg-[#2D4059] dark:border dark:border-[var(--rm-border)] text-white text-xs font-semibold cursor-pointer"
-          >
-            {t('settings.openTicketBtn')}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                onChangeTicketForm({
+                  subject: '',
+                  category: 'Technique',
+                  priority: 'MEDIUM',
+                  message: '',
+                })
+              }
+              className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-2 rounded-lg bg-[#1D2623] dark:bg-[#27332F] hover:bg-[#27332F] dark:hover:bg-[#2D4059] dark:border dark:border-[var(--rm-border)] text-white text-xs font-semibold cursor-pointer"
+            >
+              {t('settings.openTicketBtn')}
+            </button>
+          </div>
         </form>
 
         {tickets.length > 0 && (

@@ -33,23 +33,7 @@ import {
   type HotelStaffDepartment,
 } from '../../../shared/hotel.ts';
 
-function newId(prefix: string): string {
-  return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-}
-
-function toBool(v: unknown): boolean {
-  return v === true || v === 1 || v === '1' || v === 'true';
-}
-
-function safeParseJson<T>(raw: unknown, fallback: T): T {
-  if (raw && typeof raw === 'object') return raw as T;
-  if (typeof raw !== 'string' || !raw.trim()) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
+import { newId, safeParseJson, toBool } from './hotelSharedUtils.ts';
 
 function isManagerActor(auth: AuthContext): boolean {
   return (

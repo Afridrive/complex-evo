@@ -6,6 +6,7 @@ import {
   deriveFeatureLabelsFromFlags,
   getDefaultPlanFeatureFlags,
 } from '../../shared/planFeatures.ts';
+import { encryptSecret } from '../secrets.ts';
 
 /**
  * Seed initial idempotent via Knex (compatible PostgreSQL & SQLite) :
@@ -1028,6 +1029,102 @@ export async function seedDatabaseIfEmpty(kx: Knex): Promise<void> {
         .onConflict('id')
         .ignore();
 
+      const maskDemoId = (raw: string) =>
+        raw.length <= 4 ? '••••' : `${'•'.repeat(Math.min(8, raw.length - 4))}${raw.slice(-4)}`;
+      const hasHotelGuests = await trx.schema.hasTable('hotel_guests');
+      if (hasHotelGuests) {
+        const retentionDemo = new Date(Date.now() + 3 * 365 * 86_400_000).toISOString().slice(0, 10);
+        await trx('hotel_guests')
+          .insert([
+            {
+              id: 'hgu_demo_1',
+              restaurant_id: resto1Id,
+              company_id: null,
+              full_name: 'M. Serge Kouadio',
+              phone: '+225 07 11 22 33 44',
+              email: 'serge.kouadio@exemple.ci',
+              id_type: 'CNI',
+              id_number: '',
+              id_number_encrypted: encryptSecret('CI-00481920'),
+              id_number_masked: maskDemoId('CI-00481920'),
+              nationality: 'Ivoirienne',
+              vip_status: 0,
+              vip_tier: 'NONE',
+              blacklisted: 0,
+              preferences: '',
+              preferences_json: '{}',
+              loyalty_tier: 'BRONZE',
+              loyalty_points: 0,
+              consent_marketing: 0,
+              consent_data_processing: 1,
+              consent_updated_at: now,
+              retention_until: retentionDemo,
+              tags_json: '[]',
+              notes: 'Client démo séjour actif.',
+              created_at: daysAgo(2),
+              updated_at: now,
+            },
+            {
+              id: 'hgu_demo_2',
+              restaurant_id: resto1Id,
+              company_id: null,
+              full_name: 'Mme Nadine Diabaté',
+              phone: '+225 05 55 44 33 22',
+              email: 'nadine.diabate@exemple.ci',
+              id_type: 'PASSPORT',
+              id_number: '',
+              id_number_encrypted: encryptSecret('21CI88341'),
+              id_number_masked: maskDemoId('21CI88341'),
+              nationality: 'Ivoirienne',
+              vip_status: 1,
+              vip_tier: 'GOLD',
+              blacklisted: 0,
+              preferences: 'Étage calme, petit-déjeuner continental',
+              preferences_json: '{}',
+              loyalty_tier: 'SILVER',
+              loyalty_points: 110,
+              consent_marketing: 1,
+              consent_data_processing: 1,
+              consent_updated_at: now,
+              retention_until: retentionDemo,
+              tags_json: '["VIP","Démo"]',
+              notes: 'Cliente fidèle démo.',
+              created_at: daysAgo(3),
+              updated_at: now,
+            },
+            {
+              id: 'hgu_demo_3',
+              restaurant_id: resto1Id,
+              company_id: null,
+              full_name: 'Direction Atlantique SAS',
+              phone: '+225 01 99 88 77 66',
+              email: 'voyages@atlantique.ci',
+              id_type: 'PASSPORT',
+              id_number: '',
+              id_number_encrypted: encryptSecret('23FR99201'),
+              id_number_masked: maskDemoId('23FR99201'),
+              nationality: 'Française',
+              vip_status: 0,
+              vip_tier: 'NONE',
+              blacklisted: 0,
+              preferences: 'Facturation entreprise',
+              preferences_json: '{}',
+              loyalty_tier: 'BRONZE',
+              loyalty_points: 0,
+              consent_marketing: 0,
+              consent_data_processing: 1,
+              consent_updated_at: now,
+              retention_until: retentionDemo,
+              tags_json: '["Corporate"]',
+              notes: 'Client corporate démo.',
+              created_at: daysAgo(1),
+              updated_at: now,
+            },
+          ])
+          .onConflict('id')
+          .ignore();
+      }
+
       await trx('hotel_stays')
         .insert([
           {
@@ -1035,12 +1132,13 @@ export async function seedDatabaseIfEmpty(kx: Knex): Promise<void> {
             restaurant_id: resto1Id,
             room_id: 'hrm_101',
             room_type_id: 'hrt_std',
+            guest_id: hasHotelGuests ? 'hgu_demo_1' : null,
             reference: 'HTL-2026-DEMO01',
             guest_name: 'M. Serge Kouadio',
             guest_phone: '+225 07 11 22 33 44',
             guest_email: 'serge.kouadio@exemple.ci',
             guest_id_type: 'CNI',
-            guest_id_number: 'CI-00481920',
+            guest_id_number: maskDemoId('CI-00481920'),
             adults: 1,
             children: 0,
             check_in_date: dayMinus(1),
@@ -1063,12 +1161,13 @@ export async function seedDatabaseIfEmpty(kx: Knex): Promise<void> {
             restaurant_id: resto1Id,
             room_id: 'hrm_201',
             room_type_id: 'hrt_dlx',
+            guest_id: hasHotelGuests ? 'hgu_demo_2' : null,
             reference: 'HTL-2026-DEMO02',
             guest_name: 'Mme Nadine Diabaté',
             guest_phone: '+225 05 55 44 33 22',
             guest_email: 'nadine.diabate@exemple.ci',
             guest_id_type: 'PASSPORT',
-            guest_id_number: '21CI88341',
+            guest_id_number: maskDemoId('21CI88341'),
             adults: 2,
             children: 0,
             check_in_date: dayMinus(2),
@@ -1091,12 +1190,13 @@ export async function seedDatabaseIfEmpty(kx: Knex): Promise<void> {
             restaurant_id: resto1Id,
             room_id: 'hrm_301',
             room_type_id: 'hrt_ste',
+            guest_id: hasHotelGuests ? 'hgu_demo_3' : null,
             reference: 'HTL-2026-DEMO03',
             guest_name: 'Direction Atlantique SAS',
             guest_phone: '+225 01 99 88 77 66',
             guest_email: 'voyages@atlantique.ci',
             guest_id_type: 'PASSPORT',
-            guest_id_number: '23FR99201',
+            guest_id_number: maskDemoId('23FR99201'),
             adults: 2,
             children: 0,
             check_in_date: todayIso,

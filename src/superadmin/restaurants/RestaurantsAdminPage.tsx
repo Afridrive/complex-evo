@@ -720,12 +720,21 @@ export function RestaurantsAdminPage() {
                     className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold cursor-pointer"
-                >
-                  Enregistrer les modifications
-                </button>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className="px-4 py-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold cursor-pointer"
+                  >
+                    Enregistrer les modifications
+                  </button>
+                </div>
               </form>
             )}
 
@@ -814,12 +823,21 @@ export function RestaurantsAdminPage() {
                         />
                       </div>
                     </div>
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold cursor-pointer"
-                    >
-                      Mettre à jour l’abonnement
-                    </button>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(null)}
+                        className="px-4 py-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        type="submit"
+                        className="flex-1 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold cursor-pointer"
+                      >
+                        Mettre à jour l’abonnement
+                      </button>
+                    </div>
                   </>
                 )}
               </form>

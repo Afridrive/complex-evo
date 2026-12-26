@@ -383,14 +383,23 @@ export function CashRegisterModal({
                     />
                   </div>
                 </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  data-testid="open-register-submit-btn"
-                  className="px-4 py-2.5 rounded-xl bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {busy ? 'Ouverture…' : 'Ouvrir la caisse'}
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-3.5 py-2.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    data-testid="open-register-submit-btn"
+                    className="px-4 py-2.5 rounded-xl bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {busy ? 'Ouverture…' : 'Ouvrir la caisse'}
+                  </button>
+                </div>
               </form>
             ) : (
               <form
@@ -518,14 +527,23 @@ export function CashRegisterModal({
                         : formatFcfa(liveVariance)}
                     </span>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    data-testid="close-register-submit-btn"
-                    className="px-4 py-2.5 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
-                  >
-                    {busy ? 'Clôture…' : 'Clôturer & Générer Rapport Z'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-3.5 py-2.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      data-testid="close-register-submit-btn"
+                      className="px-4 py-2.5 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      {busy ? 'Clôture…' : 'Clôturer & Générer Rapport Z'}
+                    </button>
+                  </div>
                 </div>
               </form>
             )}

@@ -22,15 +22,10 @@ import type {
   HotelSupplier,
 } from '../../../shared/hotel.ts';
 
-function newId(prefix: string): string {
-  return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-}
+import { newId, toBool as sharedToBool } from './hotelSharedUtils.ts';
 
 function toBool(v: unknown, fallback = true): boolean {
-  if (v === undefined || v === null) return fallback;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'number') return v !== 0;
-  return String(v) === '1' || String(v).toLowerCase() === 'true';
+  return sharedToBool(v, fallback);
 }
 
 function parseLines(raw: unknown): HotelB2bInvoiceLine[] {

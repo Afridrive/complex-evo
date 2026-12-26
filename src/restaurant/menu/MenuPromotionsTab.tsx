@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { apiFetch } from '../../services/api';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../components/Toast';
 import { parseIntInput, preventDecimalKeyDown } from '../../utils/format';
 import type { MenuCategory, Promotion } from '../../types';
@@ -25,6 +26,8 @@ export function MenuPromotionsTab({
   canWrite,
 }: MenuPromotionsTabProps) {
   const { notify } = useToast();
+  const [pendingDelete, setPendingDelete] = useState<Promotion | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [promoForm, setPromoForm] = useState({
     name: '',
     promoType: 'HAPPY_HOUR' as 'HAPPY_HOUR' | 'PROMO_CODE',
@@ -90,11 +93,15 @@ export function MenuPromotionsTab({
 
   const deletePromo = async (id: string) => {
     try {
+      setDeleting(true);
       await apiFetch(`/api/restaurant/promotions/${id}`, { method: 'DELETE' });
+      setPendingDelete(null);
       notify('Promotion supprimée.', 'info');
       onReload();
     } catch (err) {
       notify(err instanceof Error ? err.message : errorGenericText, 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -274,12 +281,35 @@ export function MenuPromotionsTab({
               />
             </div>
           </div>
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer"
-          >
-            Créer la promotion
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPromoForm({
+                  name: '',
+                  promoType: 'HAPPY_HOUR',
+                  code: '',
+                  discountType: 'PERCENT',
+                  discountValue: 20,
+                  minOrderXof: 0,
+                  startTime: '17:00',
+                  endTime: '20:00',
+                  categoryId: '',
+                  maxUses: '',
+                });
+                onCloseForm();
+              }}
+              className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer"
+            >
+              Créer la promotion
+            </button>
+          </div>
         </form>
       )}
 
@@ -329,7 +359,7 @@ export function MenuPromotionsTab({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void deletePromo(p.id)}
+                  onClick={() => setPendingDelete(p)}
                   className="p-1.5 text-[#C24B4B] cursor-pointer"
                   aria-label={`Supprimer ${p.name}`}
                 >
@@ -341,6 +371,19 @@ export function MenuPromotionsTab({
           ))
         )}
       </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        busy={deleting}
+        title="Supprimer cette promotion ?"
+        description={`Confirmez la suppression définitive de la promotion « ${pendingDelete?.name || ''} ».`}
+        confirmLabel="Supprimer"
+        onCancel={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        onConfirm={() => {
+          if (pendingDelete) void deletePromo(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

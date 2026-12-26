@@ -739,6 +739,7 @@ export function FinanceReportsPage({
                 onChangeEndDate={setEndDate}
                 onApplyPreset={applyDatePreset}
                 showExp={canWriteFinance && showExp}
+                onCloseExp={() => setShowExp(false)}
                 expForm={expForm}
                 setExpForm={setExpForm}
                 onAddExpense={(e) => void addExpense(e)}

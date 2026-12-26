@@ -182,56 +182,69 @@ publicRouter.post(
 );
 
 // Public Hotel Booking Portal & Room QR Concierge
-publicRouter.get('/hotel/ical/:token', async (req, res) => {
-  try {
-    const rawToken = String(req.params.token).replace(/\.ics$/i, '');
-    const ics = await buildIcsByExportToken(rawToken);
-    if (!ics) {
-      res.status(404).send('Flux iCal introuvable.');
-      return;
+publicRouter.get(
+  '/hotel/ical/:token',
+  publicRateLimit({ scope: 'hotel-ical-export', maxAttempts: 60, windowMs: 60_000, message: 'Trop de requêtes de calendrier iCal.' }),
+  async (req, res) => {
+    try {
+      const rawToken = String(req.params.token).replace(/\.ics$/i, '');
+      const ics = await buildIcsByExportToken(rawToken);
+      if (!ics) {
+        res.status(404).send('Flux iCal introuvable.');
+        return;
+      }
+      res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+      res.send(ics);
+    } catch (err) {
+      handleControllerError(res, err, 'Impossible de générer le calendrier iCal.');
     }
-    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.send(ics);
-  } catch (err) {
-    handleControllerError(res, err, 'Impossible de générer le calendrier iCal.');
-  }
-});
+  },
+);
 
-publicRouter.get('/hotel/properties', async (_req, res) => {
-  try {
-    const properties = await listPublicHotelProperties();
-    res.json({ properties });
-  } catch (err) {
-    handleControllerError(res, err, 'Impossible de charger les établissements hôteliers.');
-  }
-});
-
-publicRouter.get('/hotel/:slug', async (req, res) => {
-  try {
-    const checkInDate =
-      typeof req.query.checkInDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.checkInDate)
-        ? req.query.checkInDate
-        : undefined;
-    const checkOutDate =
-      typeof req.query.checkOutDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.checkOutDate)
-        ? req.query.checkOutDate
-        : undefined;
-    const ctx = await getPublicHotelContext(String(req.params.slug), {
-      checkInDate,
-      checkOutDate,
-    });
-    if (!ctx) {
-      res.status(404).json({ error: 'Hôtel introuvable.' });
-      return;
+publicRouter.get(
+  '/hotel/properties',
+  publicRateLimit({ scope: 'hotel-properties', maxAttempts: 120, windowMs: 60_000, message: 'Trop de requêtes.' }),
+  async (_req, res) => {
+    try {
+      const properties = await listPublicHotelProperties();
+      res.json({ properties });
+    } catch (err) {
+      handleControllerError(res, err, 'Impossible de charger les établissements hôteliers.');
     }
-    res.json({ hotel: ctx });
-  } catch (err) {
-    handleControllerError(res, err, 'Impossible de charger la page hôtel.');
-  }
-});
+  },
+);
+
+publicRouter.get(
+  '/hotel/:slug',
+  publicRateLimit({ scope: 'hotel-public-page', maxAttempts: 120, windowMs: 60_000, message: 'Trop de requêtes.' }),
+  async (req, res) => {
+    try {
+      const checkInDate =
+        typeof req.query.checkInDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.checkInDate)
+          ? req.query.checkInDate
+          : undefined;
+      const checkOutDate =
+        typeof req.query.checkOutDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.checkOutDate)
+          ? req.query.checkOutDate
+          : undefined;
+      const ctx = await getPublicHotelContext(String(req.params.slug), {
+        checkInDate,
+        checkOutDate,
+      });
+      if (!ctx) {
+        res.status(404).json({ error: 'Hôtel introuvable.' });
+        return;
+      }
+      res.json({ hotel: ctx });
+    } catch (err) {
+      handleControllerError(res, err, 'Impossible de charger la page hôtel.');
+    }
+  },
+);
 
 publicRouter.get(
   '/hotel/:slug/quote',
+  publicRateLimit({ scope: 'hotel-public-quote', maxAttempts: 60, windowMs: 60_000, message: 'Trop de demandes de devis. Réessayez dans un instant.' }),
   validateQuery(hotelPriceQuoteQuerySchema),
   async (req, res) => {
     try {
@@ -273,21 +286,25 @@ publicRouter.post(
   },
 );
 
-publicRouter.get('/hotel/:slug/room/:roomNumber/qr-image', async (req, res) => {
-  try {
-    const baseUrl = resolveSafeBaseUrl(req);
-    const svg = await generateHotelRoomQrSvg(
-      String(req.params.slug),
-      String(req.params.roomNumber),
-      baseUrl,
-    );
-    res.setHeader('Content-Type', 'image/svg+xml');
-    res.setHeader('Cache-Control', 'no-store');
-    res.send(svg);
-  } catch (err) {
-    handleControllerError(res, err, 'Impossible de générer le QR code de la chambre.');
-  }
-});
+publicRouter.get(
+  '/hotel/:slug/room/:roomNumber/qr-image',
+  publicRateLimit({ scope: 'hotel-room-qr', maxAttempts: 60, windowMs: 60_000, message: 'Trop de requêtes de QR code.' }),
+  async (req, res) => {
+    try {
+      const baseUrl = resolveSafeBaseUrl(req);
+      const svg = await generateHotelRoomQrSvg(
+        String(req.params.slug),
+        String(req.params.roomNumber),
+        baseUrl,
+      );
+      res.setHeader('Content-Type', 'image/svg+xml');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(svg);
+    } catch (err) {
+      handleControllerError(res, err, 'Impossible de générer le QR code de la chambre.');
+    }
+  },
+);
 
 publicRouter.get('/hotel/:slug/room/:roomNumber', async (req, res) => {
   try {

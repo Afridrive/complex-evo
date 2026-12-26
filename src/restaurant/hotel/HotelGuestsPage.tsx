@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { RestaurantLayout } from '../RestaurantLayout';
 import { useAuth } from '../../app/providers/AuthProvider';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../components/Toast';
 import { ExportCsvButton } from '../../components/ui/FilterBar';
 import { apiFetch } from '../../services/api';
@@ -140,6 +141,13 @@ export function HotelGuestsPage() {
     active: true,
   });
 
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: 'guest'; id: string; name: string }
+    | { kind: 'company'; id: string; name: string }
+    | null
+  >(null);
+  const [deleting, setDeleting] = useState(false);
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
@@ -151,11 +159,27 @@ export function HotelGuestsPage() {
         apiFetch<{ guests: HotelGuest[] }>(`/api/restaurant/hotel/guests${qs}`),
         apiFetch<{ companies: HotelCompany[] }>('/api/restaurant/hotel/companies'),
         apiFetch<{ overview: HotelCrmOverview }>('/api/restaurant/hotel/crm/overview').catch(
-          () => ({ overview: null }),
+          (err) => {
+            notify(
+              err instanceof Error
+                ? `Aperçu CRM indisponible : ${err.message}`
+                : 'Aperçu CRM indisponible.',
+              'error',
+            );
+            return { overview: null };
+          },
         ),
-        apiFetch<{ roomTypes: HotelRoomType[] }>('/api/restaurant/hotel/room-types').catch(() => ({
-          roomTypes: [] as HotelRoomType[],
-        })),
+        apiFetch<{ roomTypes: HotelRoomType[] }>('/api/restaurant/hotel/room-types').catch(
+          (err) => {
+            notify(
+              err instanceof Error
+                ? `Catégories de chambres indisponibles : ${err.message}`
+                : 'Catégories de chambres indisponibles.',
+              'error',
+            );
+            return { roomTypes: [] as HotelRoomType[] };
+          },
+        ),
       ]);
       setGuests(gRes.guests || []);
       setCompanies(cRes.companies || []);
@@ -299,13 +323,23 @@ export function HotelGuestsPage() {
     }
   };
 
-  const removeGuest = async (id: string) => {
+  const confirmDeleteAction = async () => {
+    if (!pendingDelete) return;
     try {
-      await apiFetch(`/api/restaurant/hotel/guests/${id}`, { method: 'DELETE' });
-      notify('Fiche supprimée.', 'info');
+      setDeleting(true);
+      if (pendingDelete.kind === 'guest') {
+        await apiFetch(`/api/restaurant/hotel/guests/${pendingDelete.id}`, { method: 'DELETE' });
+        notify('Fiche client archivée et anonymisée.', 'info');
+      } else {
+        await apiFetch(`/api/restaurant/hotel/companies/${pendingDelete.id}`, { method: 'DELETE' });
+        notify('Compte entreprise supprimé.', 'info');
+      }
+      setPendingDelete(null);
       void load();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -383,15 +417,7 @@ export function HotelGuestsPage() {
     }
   };
 
-  const removeCompany = async (id: string) => {
-    try {
-      await apiFetch(`/api/restaurant/hotel/companies/${id}`, { method: 'DELETE' });
-      notify('Compte entreprise supprimé.', 'info');
-      void load();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
-    }
-  };
+
 
   const tabs: Array<{ id: CrmTab; label: string; icon: React.ReactNode }> = [
     { id: 'guests', label: `Clients (${overview?.totalGuests ?? guests.length})`, icon: <UserCheck className="w-3.5 h-3.5" /> },
@@ -680,9 +706,11 @@ export function HotelGuestsPage() {
                           {canManage && (
                             <button
                               type="button"
-                              onClick={() => void removeGuest(g.id)}
+                              onClick={() =>
+                                setPendingDelete({ kind: 'guest', id: g.id, name: g.fullName })
+                              }
                               className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                              title="Supprimer"
+                              title="Archiver et anonymiser"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -825,8 +853,15 @@ export function HotelGuestsPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => void removeCompany(c.id)}
+                                  onClick={() =>
+                                    setPendingDelete({
+                                      kind: 'company',
+                                      id: c.id,
+                                      name: c.name,
+                                    })
+                                  }
                                   className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                  title="Supprimer le compte entreprise"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1437,6 +1472,25 @@ export function HotelGuestsPage() {
           </form>
         </div>
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        busy={deleting}
+        title={
+          pendingDelete?.kind === 'guest'
+            ? 'Archiver et anonymiser ce client ?'
+            : 'Supprimer ce compte entreprise ?'
+        }
+        description={
+          pendingDelete?.kind === 'guest'
+            ? `Les données personnelles et documents de « ${pendingDelete.name} » seront anonymisés. L’historique des séjours, la comptabilité et les alertes liste noire seront conservés.`
+            : `Confirmez la suppression définitive du compte entreprise « ${pendingDelete?.name || ''} ».`
+        }
+        confirmLabel={pendingDelete?.kind === 'guest' ? 'Archiver' : 'Supprimer'}
+        onCancel={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        onConfirm={() => void confirmDeleteAction()}
+      />
     </RestaurantLayout>
   );
 }

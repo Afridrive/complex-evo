@@ -86,10 +86,15 @@ export function MaintenanceProPanel({
         '/api/restaurant/hotel/maintenance',
       );
       setTickets(res.tickets || []);
-    } catch {
-      // keep previous state
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de charger les tickets de maintenance.',
+        'error',
+      );
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     void load();
@@ -388,13 +393,22 @@ export function MaintenanceProPanel({
                 <input type="file" accept="image/*" onChange={handleFileAttach} className="hidden" />
               </label>
             </div>
-            <button
-              type="submit"
-              disabled={busyId === 'create'}
-              className="min-h-[42px] rounded-xl bg-[#2E8A73] px-5 py-2 font-semibold text-white cursor-pointer"
-            >
-              Créer le ticket
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={busyId === 'create'}
+                className="min-h-[42px] rounded-xl bg-[#2E8A73] px-5 py-2 font-semibold text-white cursor-pointer whitespace-nowrap"
+              >
+                Créer le ticket
+              </button>
+            </div>
           </div>
         </form>
       )}

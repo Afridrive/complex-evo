@@ -640,7 +640,14 @@ export function ManagementFinancialSettingsSection({
         </div>
 
         {canWriteFinance && (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setForm(settings)}
+              className="px-4 py-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              Annuler
+            </button>
             <button
               type="submit"
               disabled={saving}

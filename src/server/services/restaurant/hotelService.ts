@@ -23,9 +23,15 @@ import {
   assertCompanyCreditLimitInTrx,
   assertGuestNotBlacklistedInTrx,
   awardStayLoyaltyPointsInTrx,
+  encryptSensitiveField,
   maskIdNumber,
   triggerAutomaticNotification,
 } from './hotelCrmService.ts';
+import {
+  newId,
+  resolveOrCreateGuestForStayInTrx,
+  todayIsoDate,
+} from './hotelSharedUtils.ts';
 import {
   type HotelDashboardSummary,
   type HotelFolioCategory,
@@ -41,13 +47,7 @@ import {
   type HotelStayStatus,
 } from '../../../shared/hotel.ts';
 
-function newId(prefix: string): string {
-  return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-}
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function parseAmenities(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.filter((v): v is string => typeof v === 'string');
@@ -1237,8 +1237,10 @@ export async function createStay(
         overrideAt: null as string | null,
       };
 
-      if (input.guestId) {
-        const blResult = await assertGuestNotBlacklistedInTrx(trx, rid, auth, input.guestId, {
+      let resolvedGuestId = input.guestId || null;
+
+      if (resolvedGuestId) {
+        const blResult = await assertGuestNotBlacklistedInTrx(trx, rid, auth, resolvedGuestId, {
           allowBlacklistedOverride: input.allowBlacklistedOverride,
           blacklistOverrideReason: input.blacklistOverrideReason,
         });
@@ -1258,6 +1260,29 @@ export async function createStay(
           overrideReason: blResult.overrideReason,
           overrideAt: blResult.overrideAt,
         };
+      } else {
+        const resolved = await resolveOrCreateGuestForStayInTrx(trx, rid, {
+          fullName: resolvedGuestName,
+          phone: resolvedGuestPhone,
+          email: resolvedGuestEmail,
+          idType: resolvedGuestIdType,
+          idNumber: resolvedGuestIdNumber,
+          companyId: resolvedCompanyId,
+          now,
+          sourceNote: 'Fiche créée automatiquement depuis une réservation.',
+        });
+        resolvedGuestId = resolved.guestId;
+        if (resolvedGuestId) {
+          const blResult = await assertGuestNotBlacklistedInTrx(trx, rid, auth, resolvedGuestId, {
+            allowBlacklistedOverride: input.allowBlacklistedOverride,
+            blacklistOverrideReason: input.blacklistOverrideReason,
+          });
+          blacklistMeta = {
+            overrideByUserId: blResult.overrideByUserId,
+            overrideReason: blResult.overrideReason,
+            overrideAt: blResult.overrideAt,
+          };
+        }
       }
 
       const room = (await trx('hotel_rooms as r')
@@ -1347,7 +1372,7 @@ export async function createStay(
         guest_phone: resolvedGuestPhone,
         guest_email: resolvedGuestEmail,
         guest_id_type: resolvedGuestIdType,
-        guest_id_number: resolvedGuestIdNumber,
+        guest_id_number: maskIdNumber(resolvedGuestIdNumber),
         adults: input.adults ?? 1,
         children: input.children ?? 0,
         check_in_date: input.checkInDate,
@@ -1357,7 +1382,7 @@ export async function createStay(
         status,
         source: (input.source || 'DIRECT').trim().toUpperCase(),
         board_plan: (input.boardPlan || 'RO').trim().toUpperCase(),
-        guest_id: input.guestId || null,
+        guest_id: resolvedGuestId,
         company_id: resolvedCompanyId,
         promo_code: quote.promoCode,
         idempotency_key: cleanIdempotency,
@@ -1408,7 +1433,7 @@ export async function createStay(
       await recalcStayTotals(trx, rid, stayId);
 
       await triggerAutomaticNotification(trx, rid, input.checkInNow ? 'CHECK_IN_WELCOME' : 'BOOKING_CONFIRM', {
-        guestId: input.guestId || null,
+        guestId: resolvedGuestId,
         stayId,
         companyId: resolvedCompanyId,
         guestName: resolvedGuestName,
@@ -1518,8 +1543,10 @@ export async function createMultiRoomStay(
         overrideAt: null as string | null,
       };
 
-      if (input.guestId) {
-        const blResult = await assertGuestNotBlacklistedInTrx(trx, rid, auth, input.guestId, {
+      let resolvedGuestId = input.guestId || null;
+
+      if (resolvedGuestId) {
+        const blResult = await assertGuestNotBlacklistedInTrx(trx, rid, auth, resolvedGuestId, {
           allowBlacklistedOverride: input.allowBlacklistedOverride,
           blacklistOverrideReason: input.blacklistOverrideReason,
           stayReferenceHint: groupReference,
@@ -1540,6 +1567,30 @@ export async function createMultiRoomStay(
           overrideReason: blResult.overrideReason,
           overrideAt: blResult.overrideAt,
         };
+      } else {
+        const resolved = await resolveOrCreateGuestForStayInTrx(trx, rid, {
+          fullName: resolvedGuestName,
+          phone: resolvedGuestPhone,
+          email: resolvedGuestEmail,
+          idType: resolvedGuestIdType,
+          idNumber: resolvedGuestIdNumber,
+          companyId: resolvedCompanyId,
+          now,
+          sourceNote: 'Fiche créée automatiquement depuis une réservation groupe.',
+        });
+        resolvedGuestId = resolved.guestId;
+        if (resolvedGuestId) {
+          const blResult = await assertGuestNotBlacklistedInTrx(trx, rid, auth, resolvedGuestId, {
+            allowBlacklistedOverride: input.allowBlacklistedOverride,
+            blacklistOverrideReason: input.blacklistOverrideReason,
+            stayReferenceHint: groupReference,
+          });
+          blacklistMeta = {
+            overrideByUserId: blResult.overrideByUserId,
+            overrideReason: blResult.overrideReason,
+            overrideAt: blResult.overrideAt,
+          };
+        }
       }
 
       const perRoomDeposit =
@@ -1622,7 +1673,7 @@ export async function createMultiRoomStay(
           guest_phone: resolvedGuestPhone,
           guest_email: resolvedGuestEmail,
           guest_id_type: resolvedGuestIdType,
-          guest_id_number: resolvedGuestIdNumber,
+          guest_id_number: maskIdNumber(resolvedGuestIdNumber),
           adults: input.adults ?? 1,
           children: input.children ?? 0,
           check_in_date: input.checkInDate,
@@ -1632,7 +1683,7 @@ export async function createMultiRoomStay(
           status: 'RESERVED',
           source: (input.source || 'DIRECT').trim().toUpperCase(),
           board_plan: (input.boardPlan || 'RO').trim().toUpperCase(),
-          guest_id: input.guestId || null,
+          guest_id: resolvedGuestId,
           company_id: resolvedCompanyId,
           promo_code: quote.promoCode,
           idempotency_key: baseKey ? `${baseKey}:${idx}` : null,
@@ -1825,7 +1876,26 @@ export async function updateStay(
       if (input.guestPhone !== undefined) patch.guest_phone = input.guestPhone.trim();
       if (input.guestEmail !== undefined) patch.guest_email = input.guestEmail.trim();
       if (input.guestIdType !== undefined) patch.guest_id_type = input.guestIdType.trim();
-      if (input.guestIdNumber !== undefined) patch.guest_id_number = input.guestIdNumber.trim();
+      if (input.guestIdNumber !== undefined) {
+        const rawStayIdNum = input.guestIdNumber.trim();
+        patch.guest_id_number = maskIdNumber(rawStayIdNum);
+        const targetGuestId =
+          input.guestId !== undefined
+            ? input.guestId || null
+            : existing.guest_id
+              ? String(existing.guest_id)
+              : null;
+        if (targetGuestId && rawStayIdNum && !rawStayIdNum.includes('••') && !rawStayIdNum.includes('****')) {
+          await trx('hotel_guests')
+            .where({ id: targetGuestId, restaurant_id: rid })
+            .update({
+              id_number: '',
+              id_number_encrypted: encryptSensitiveField(rawStayIdNum),
+              id_number_masked: maskIdNumber(rawStayIdNum),
+              updated_at: now,
+            });
+        }
+      }
       if (input.adults !== undefined) patch.adults = input.adults;
       if (input.children !== undefined) patch.children = input.children;
       if (input.notes !== undefined) patch.notes = input.notes.trim();

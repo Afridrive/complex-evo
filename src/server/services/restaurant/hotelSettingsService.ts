@@ -23,12 +23,7 @@ function parsePaymentMethods(raw: unknown): HotelPaymentMethod[] {
   return [...ALL_HOTEL_PAYMENT_METHODS];
 }
 
-function toBool(val: unknown, fallback: boolean): boolean {
-  if (val === undefined || val === null) return fallback;
-  if (typeof val === 'boolean') return val;
-  if (typeof val === 'number') return val !== 0;
-  return String(val) === '1' || String(val).toLowerCase() === 'true';
-}
+import { toBool } from './hotelSharedUtils.ts';
 
 function buildDefaultSettings(
   restaurantId: string,

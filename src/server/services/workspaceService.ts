@@ -87,7 +87,7 @@ function hasPerm(auth: AuthContext, permission: Permission): boolean {
 function hasPlanFeature(auth: AuthContext, feature: PlanFeatureKey): boolean {
   if (auth.role === 'SUPER_ADMIN') return true;
   const features = (auth as unknown as { planFeatures?: Record<string, boolean> }).planFeatures;
-  if (!features) return true;
+  if (!features) return false;
   return Boolean(features[feature]);
 }
 

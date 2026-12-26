@@ -629,7 +629,31 @@ export function HotelFinanceSuite({
                 className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
               />
             </div>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setB2bForm({
+                    docType: 'INVOICE',
+                    companyId: '',
+                    clientName: '',
+                    clientCompany: '',
+                    clientTaxId: '',
+                    clientEmail: '',
+                    clientPhone: '',
+                    description: 'Séjour hôtelier & prestations',
+                    quantity: 1,
+                    unitPriceXof: 50000,
+                    taxRatePercent: 18,
+                    cityTaxXof: 0,
+                    fneReference: '',
+                    dueDate: '',
+                  })
+                }
+                className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3.5 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+              >
+                Annuler
+              </button>
               <button
                 type="submit"
                 disabled={saving}
@@ -911,13 +935,25 @@ export function HotelFinanceSuite({
                     onChange={(e) => setCashOpenNotes(e.target.value)}
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                   />
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-4 py-2 font-bold text-white cursor-pointer"
-                  >
-                    Ouvrir la caisse réception
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCashOpenFloat(0);
+                        setCashOpenNotes('');
+                      }}
+                      className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="flex-1 rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-4 py-2 font-bold text-white cursor-pointer whitespace-nowrap"
+                    >
+                      Ouvrir la caisse réception
+                    </button>
+                  </div>
                 </form>
               ) : (
                 <form onSubmit={handleCloseCash} className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs items-center">
@@ -940,13 +976,25 @@ export function HotelFinanceSuite({
                     onChange={(e) => setCashCloseNotes(e.target.value)}
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                   />
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-xl bg-[#1F6F5C] px-4 py-2 font-bold text-white cursor-pointer"
-                  >
-                    Clôturer et calculer l’écart
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCashCloseCounted(0);
+                        setCashCloseNotes('');
+                      }}
+                      className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="flex-1 rounded-xl bg-[#1F6F5C] px-4 py-2 font-bold text-white cursor-pointer whitespace-nowrap"
+                    >
+                      Clôturer et calculer l’écart
+                    </button>
+                  </div>
                 </form>
               )}
             </div>
@@ -1025,9 +1073,28 @@ export function HotelFinanceSuite({
                 onChange={(e) => setExpenseForm((p) => ({ ...p, amountXof: Number(e.target.value) }))}
                 className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
               />
-              <button type="submit" disabled={saving} className="rounded-xl bg-[#1F6F5C] text-white font-bold px-3 py-2 cursor-pointer">
-                Ajouter
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpenseForm({
+                      category: 'HOUSEKEEPING',
+                      description: '',
+                      supplier: '',
+                      amountXof: 10000,
+                      paymentMethod: 'CASH',
+                      expenseDate: today,
+                      reference: '',
+                    })
+                  }
+                  className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Annuler
+                </button>
+                <button type="submit" disabled={saving} className="flex-1 rounded-xl bg-[#1F6F5C] text-white font-bold px-3 py-2 cursor-pointer">
+                  Ajouter
+                </button>
+              </div>
             </form>
           )}
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
@@ -1087,9 +1154,27 @@ export function HotelFinanceSuite({
                   <input placeholder="Contact" value={supplierForm.contactName} onChange={(e) => setSupplierForm((p) => ({ ...p, contactName: e.target.value }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2" />
                   <input placeholder="Téléphone" value={supplierForm.phone} onChange={(e) => setSupplierForm((p) => ({ ...p, phone: e.target.value }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2" />
                 </div>
-                <button type="submit" disabled={saving} className="rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] text-white font-bold px-4 py-2 cursor-pointer">
-                  Ajouter fournisseur hôtel
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSupplierForm({
+                        name: '',
+                        category: 'HOUSEKEEPING',
+                        contactName: '',
+                        phone: '',
+                        email: '',
+                        taxId: '',
+                      })
+                    }
+                    className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    Annuler
+                  </button>
+                  <button type="submit" disabled={saving} className="rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] text-white font-bold px-4 py-2 cursor-pointer">
+                    Ajouter fournisseur hôtel
+                  </button>
+                </div>
               </form>
 
               <form onSubmit={handleCreatePo} className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3 text-xs">
@@ -1103,9 +1188,27 @@ export function HotelFinanceSuite({
                   <input required placeholder="Désignation achat *" value={poForm.description} onChange={(e) => setPoForm((p) => ({ ...p, description: e.target.value }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2" />
                   <input type="number" min={1} required placeholder="Montant XOF" value={poForm.amountXof} onChange={(e) => setPoForm((p) => ({ ...p, amountXof: Number(e.target.value) }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2" />
                 </div>
-                <button type="submit" disabled={saving} className="rounded-xl bg-[#1F6F5C] text-white font-bold px-4 py-2 cursor-pointer">
-                  Créer bon de commande
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPoForm({
+                        supplierId: '',
+                        description: '',
+                        amountXof: 25000,
+                        paidXof: 0,
+                        status: 'ORDERED',
+                        orderDate: today,
+                      })
+                    }
+                    className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    Annuler
+                  </button>
+                  <button type="submit" disabled={saving} className="rounded-xl bg-[#1F6F5C] text-white font-bold px-4 py-2 cursor-pointer">
+                    Créer bon de commande
+                  </button>
+                </div>
               </form>
             </div>
           )}
@@ -1210,9 +1313,30 @@ export function HotelFinanceSuite({
                 <input placeholder="Poste hôtel *" value={payrollForm.roleLabel} onChange={(e) => setPayrollForm((p) => ({ ...p, roleLabel: e.target.value }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2" />
                 <input type="month" required value={payrollForm.periodMonth} onChange={(e) => setPayrollForm((p) => ({ ...p, periodMonth: e.target.value }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2" />
                 <input type="number" min={0} placeholder="Salaire base" value={payrollForm.baseSalaryXof} onChange={(e) => setPayrollForm((p) => ({ ...p, baseSalaryXof: Number(e.target.value) }))} className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 tabular-nums" />
-                <button type="submit" disabled={saving} className="rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] text-white font-bold px-3 py-2 cursor-pointer">
-                  Enregistrer
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPayrollForm({
+                        employeeId: '',
+                        staffName: '',
+                        roleLabel: 'Réception',
+                        periodMonth: currentMonth,
+                        baseSalaryXof: 150000,
+                        bonusXof: 0,
+                        deductionXof: 0,
+                        status: 'DRAFT',
+                        paymentMethod: 'TRANSFER',
+                      })
+                    }
+                    className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    Annuler
+                  </button>
+                  <button type="submit" disabled={saving} className="flex-1 rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] text-white font-bold px-3 py-2 cursor-pointer">
+                    Enregistrer
+                  </button>
+                </div>
               </div>
             </form>
           )}

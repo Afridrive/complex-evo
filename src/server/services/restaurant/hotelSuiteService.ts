@@ -1,10 +1,23 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import type { Knex } from 'knex';
 import { type AuthContext, recordAudit } from '../../auth.ts';
 import { runWithBypassRls, withTransaction } from '../../knex.ts';
 import { broadcastRestaurantEvent } from '../../ws.ts';
 import { AppError } from '../errors.ts';
+import {
+  extractEmbeddedIpv4,
+  isDisallowedInternalHost,
+  isPrivateOrReservedIpv4,
+  normalizeNetworkHost,
+} from '../printerRelay.ts';
 import { assertTenantId, escapeCsvCell } from './shared.ts';
+import {
+  newId,
+  resolveOrCreateGuestForStayInTrx,
+  toBool,
+} from './hotelSharedUtils.ts';
 import { addFolioItem, getStayDetail, listStays, recalcStayTotals } from './hotelService.ts';
 import { getHotelSettings } from './hotelSettingsService.ts';
 import {
@@ -60,38 +73,122 @@ import {
   type HotelStay,
 } from '../../../shared/hotel.ts';
 
-function newId(prefix: string): string {
-  return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
-}
+const MAX_ICAL_RESPONSE_BYTES = 2_000_000;
+const MAX_ICAL_REDIRECTS = 3;
 
-function toBool(v: unknown, fallback = false): boolean {
-  if (v === undefined || v === null) return fallback;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'number') return v !== 0;
-  return String(v) === '1' || String(v).toLowerCase() === 'true';
+function isDisallowedExternalHost(hostname: string): boolean {
+  const host = normalizeNetworkHost(hostname);
+  if (!host) return true;
+  if (isDisallowedInternalHost(host)) return true;
+  if (
+    host === '::' ||
+    host === '::1' ||
+    host.startsWith('fc') ||
+    host.startsWith('fd') ||
+    host.startsWith('fe80:') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.arpa') ||
+    host.endsWith('.home')
+  ) {
+    return true;
+  }
+  const v4 = extractEmbeddedIpv4(host);
+  if (v4) {
+    return isPrivateOrReservedIpv4(v4);
+  }
+  if (/^\d+$/.test(host) || /^0x[0-9a-f]+$/i.test(host)) {
+    return true;
+  }
+  return false;
 }
 
 function isSafeExternalUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '0.0.0.0' ||
-      host === '::1' ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      host.endsWith('.internal') ||
-      host.endsWith('.local')
-    ) {
-      return false;
-    }
+    if (parsed.username || parsed.password) return false;
+    if (isDisallowedExternalHost(parsed.hostname)) return false;
     return true;
   } catch {
     return false;
+  }
+}
+
+async function assertSafeExternalUrlWithDns(rawUrl: string): Promise<URL> {
+  if (!isSafeExternalUrl(rawUrl)) {
+    throw new AppError(400, 'URL iCal externe non autorisée.');
+  }
+  const parsed = new URL(rawUrl);
+  const host = normalizeNetworkHost(parsed.hostname);
+  if (net.isIP(host) === 0) {
+    let resolved: Array<{ address: string }>;
+    try {
+      resolved = await dns.lookup(host, { all: true });
+    } catch {
+      throw new AppError(502, 'Résolution DNS impossible pour le flux iCal.');
+    }
+    if (
+      !resolved.length ||
+      resolved.some((entry) => isDisallowedExternalHost(entry.address))
+    ) {
+      throw new AppError(400, 'URL iCal pointant vers une adresse réseau interdite.');
+    }
+  }
+  return parsed;
+}
+
+async function fetchIcalTextSafely(initialUrl: string): Promise<string> {
+  let currentUrl = initialUrl;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    for (let hop = 0; hop <= MAX_ICAL_REDIRECTS; hop += 1) {
+      const target = await assertSafeExternalUrlWithDns(currentUrl);
+      const resp = await fetch(target.toString(), {
+        signal: controller.signal,
+        redirect: 'manual',
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        const location = resp.headers.get('location');
+        if (!location || hop === MAX_ICAL_REDIRECTS) {
+          throw new Error('Trop de redirections ou redirection invalide.');
+        }
+        currentUrl = new URL(location, target).toString();
+        continue;
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const contentLength = Number(resp.headers.get('content-length') || 0);
+      if (contentLength > MAX_ICAL_RESPONSE_BYTES) {
+        throw new Error('Fichier iCal trop volumineux (max 2 Mo).');
+      }
+      if (!resp.body) {
+        const text = await resp.text();
+        if (Buffer.byteLength(text, 'utf8') > MAX_ICAL_RESPONSE_BYTES) {
+          throw new Error('Fichier iCal trop volumineux (max 2 Mo).');
+        }
+        return text;
+      }
+      const reader = resp.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          total += value.byteLength;
+          if (total > MAX_ICAL_RESPONSE_BYTES) {
+            await reader.cancel();
+            throw new Error('Fichier iCal trop volumineux (max 2 Mo).');
+          }
+          chunks.push(value);
+        }
+      }
+      return Buffer.concat(chunks).toString('utf8');
+    }
+    throw new Error('Trop de redirections HTTP.');
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -223,7 +320,9 @@ export async function listGuests(
       if (seg === 'VIP') return g.vipStatus;
       if (seg === 'BLACKLISTED') return g.blacklisted;
       if (seg === 'CORPORATE') return Boolean(g.companyId);
-      if (seg === 'LOYALTY') return g.loyaltyTier === 'GOLD' || g.loyaltyTier === 'PLATINUM' || (g.loyaltyPoints || 0) >= 500;
+      if (seg === 'LOYALTY' || seg === 'LOYALTY_GOLD' || seg === 'LOYALTY_GOLD_PLUS') {
+        return g.loyaltyTier === 'GOLD' || g.loyaltyTier === 'PLATINUM' || (g.loyaltyPoints || 0) >= 500;
+      }
       if (seg === 'CONSENTED') return Boolean(g.consentMarketing) && !g.anonymizedAt;
       if (seg === 'RETENTION_DUE') return Boolean(!g.anonymizedAt && g.retentionUntil && g.retentionUntil <= today);
       if (seg === 'COMPLAINTS') return (g.openComplaintsCount || 0) > 0;
@@ -463,20 +562,55 @@ export async function updateGuest(
 
 export async function deleteGuest(rid: string, auth: AuthContext, id: string): Promise<void> {
   assertTenantId(rid);
+  const now = new Date().toISOString();
+  const anonLabel = `Client archivé #${id.slice(-6).toUpperCase()}`;
   await withTransaction(async (trx) => {
-    const existing = await trx('hotel_guests').where({ id, restaurant_id: rid }).first();
+    const existing = (await trx('hotel_guests').where({ id, restaurant_id: rid }).first()) as
+      | Record<string, unknown>
+      | undefined;
     if (!existing) throw new AppError(404, 'Fiche client introuvable.');
-    await trx('hotel_stays').where({ restaurant_id: rid, guest_id: id }).update({ guest_id: null });
-    await trx('hotel_guests').where({ id, restaurant_id: rid }).del();
+    // Preserve stay linkage, financial history, and blacklist flags via anonymization instead of hard delete.
+    await trx('hotel_guests').where({ id, restaurant_id: rid }).update({
+      full_name: anonLabel,
+      phone: '',
+      email: '',
+      date_of_birth: null,
+      address: '',
+      city: '',
+      country: '',
+      id_number: '',
+      id_number_encrypted: '',
+      id_number_masked: '',
+      id_expiry_date: null,
+      nationality: '',
+      preferences: '',
+      preferences_json: '{}',
+      vip_notes: '',
+      notes: '',
+      tags_json: '[]',
+      consent_marketing: 0,
+      consent_data_processing: 0,
+      consent_updated_at: now,
+      anonymized_at: existing.anonymized_at || now,
+      updated_at: now,
+    });
+    await trx('hotel_guest_documents').where({ restaurant_id: rid, guest_id: id }).del();
+    await trx('hotel_stays').where({ restaurant_id: rid, guest_id: id }).update({
+      guest_name: anonLabel,
+      guest_phone: '',
+      guest_email: '',
+      guest_id_number: '',
+      updated_at: now,
+    });
     await recordAudit(trx, {
       actorUserId: auth.userId,
       actorEmail: auth.email,
       actorRole: auth.role,
       restaurantId: rid,
-      action: 'HOTEL_GUEST_DELETED',
+      action: 'HOTEL_GUEST_ARCHIVED_ANONYMIZED',
       targetType: 'HOTEL_GUEST',
       targetId: id,
-      details: 'Fiche client supprimée',
+      details: 'Fiche client archivée et anonymisée (historique et alertes préservés).',
     });
   });
 }
@@ -1854,15 +1988,10 @@ export async function syncIcalFeed(
     throw new AppError(400, 'URL iCal externe non autorisée.');
   }
 
-  // Phase 2: external HTTP fetch strictly outside database transaction
+  // Phase 2: hardened external HTTP fetch strictly outside database transaction
   let icsText = '';
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const resp = await fetch(feedUrl, { signal: controller.signal });
-    clearTimeout(timer);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    icsText = await resp.text();
+    icsText = await fetchIcalTextSafely(feedUrl);
   } catch (err) {
     const msg = `Échec import : ${err instanceof Error ? err.message : 'réseau indisponible'}`;
     await withTransaction(async (trx) => {
@@ -1935,11 +2064,30 @@ export async function syncIcalFeed(
 
       const stayId = newId('hst');
       const now = new Date().toISOString();
+      const cleanedSummary = summary.trim();
+      const isGenericBlock =
+        !cleanedSummary ||
+        /^(reserved|blocked|not available|unavailable|closed|indisponible|occup[ée])/i.test(
+          cleanedSummary,
+        );
+      let linkedGuestId: string | null = null;
+      if (!isGenericBlock) {
+        const resolved = await resolveOrCreateGuestForStayInTrx(trx, rid, {
+          fullName: cleanedSummary.slice(0, 120),
+          phone: '',
+          email: '',
+          now,
+          sourceNote: `Fiche créée automatiquement via import iCal (${String(feedRow.provider)}).`,
+        });
+        linkedGuestId = resolved.guestId;
+      }
+
       await trx('hotel_stays').insert({
         id: stayId,
         restaurant_id: rid,
         room_id: roomId,
         room_type_id: String(room.room_type_id),
+        guest_id: linkedGuestId,
         reference: `OTA-${Date.now().toString(36).toUpperCase()}-${imp + 1}`,
         guest_name: `${summary} (${String(feedRow.provider)})`.slice(0, 160),
         guest_phone: '',
@@ -2931,11 +3079,26 @@ export async function createPublicHotelBooking(
         { enforceOverrideRbac: false },
       );
 
+      const resolvedGuest = await resolveOrCreateGuestForStayInTrx(trx, rid, {
+        fullName: input.guestName.trim(),
+        phone: input.guestPhone.trim(),
+        email: (input.guestEmail || '').trim(),
+        now,
+        sourceNote: 'Fiche créée automatiquement depuis la réservation en ligne.',
+      });
+      if (resolvedGuest.blacklisted) {
+        throw new AppError(
+          403,
+          'Votre réservation en ligne ne peut pas être finalisée pour le moment. Veuillez contacter la réception.',
+        );
+      }
+
       await trx('hotel_stays').insert({
         id: stayId,
         restaurant_id: rid,
         room_id: String(availableRoom.id),
         room_type_id: input.roomTypeId,
+        guest_id: resolvedGuest.guestId,
         reference,
         guest_name: input.guestName.trim(),
         guest_phone: input.guestPhone.trim(),

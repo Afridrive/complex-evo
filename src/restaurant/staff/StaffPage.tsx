@@ -682,15 +682,36 @@ export function StaffPage() {
                 </div>
               )}
 
-              <button
-                type="submit"
-                data-testid="staff-create-submit"
-                className="py-2.5 px-4 rounded-lg bg-[#1D2623] dark:bg-[#27332F] hover:bg-[#27332F] dark:hover:bg-[#2D4059] dark:border dark:border-[var(--rm-border)] text-white text-xs font-semibold cursor-pointer"
-              >
-                {authMode === 'SIMPLE_LOGIN' || useManualPassword
-                  ? t('staff.createAccountBtn')
-                  : 'Envoyer l’invitation'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm({
+                      fullName: '',
+                      username: '',
+                      email: '',
+                      phone: '',
+                      role: 'WAITER',
+                      password: '',
+                      pin: '',
+                    });
+                    setUseManualPassword(false);
+                    setShowAdd(false);
+                  }}
+                  className="py-2.5 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  data-testid="staff-create-submit"
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-[#1D2623] dark:bg-[#27332F] hover:bg-[#27332F] dark:hover:bg-[#2D4059] dark:border dark:border-[var(--rm-border)] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  {authMode === 'SIMPLE_LOGIN' || useManualPassword
+                    ? t('staff.createAccountBtn')
+                    : 'Envoyer l’invitation'}
+                </button>
+              </div>
             </div>
 
             {authMode === 'SIMPLE_LOGIN' ? (
@@ -986,12 +1007,29 @@ export function StaffPage() {
                   className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
                 />
               </div>
-              <button
-                type="submit"
-                className="py-2.5 px-4 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
-              >
-                Planifier le shift
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShiftForm({
+                      userId: '',
+                      shiftDate: new Date().toISOString().slice(0, 10),
+                      startTime: '09:00',
+                      endTime: '17:00',
+                      notes: '',
+                    })
+                  }
+                  className="py-2.5 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Planifier le shift
+                </button>
+              </div>
             </form>
 
             <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] overflow-hidden">
@@ -1118,18 +1156,33 @@ export function StaffPage() {
                     className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
                   />
                 </div>
-                <button
-                  type="submit"
-                  disabled={clockLoading}
-                  data-testid="clock-pin-submit-btn"
-                  className="w-full py-2.5 px-4 rounded-lg bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {clockLoading
-                    ? 'Vérification PIN...'
-                    : activeClocks.some((c) => c.userId === clockForm.userId)
-                      ? 'Pointer la sortie'
-                      : 'Pointer l’entrée'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setClockForm({
+                        userId: '',
+                        pin: '',
+                        notes: '',
+                      })
+                    }
+                    className="py-2.5 px-3.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={clockLoading}
+                    data-testid="clock-pin-submit-btn"
+                    className="flex-1 py-2.5 px-4 rounded-lg bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {clockLoading
+                      ? 'Vérification PIN...'
+                      : activeClocks.some((c) => c.userId === clockForm.userId)
+                        ? 'Pointer la sortie'
+                        : 'Pointer l’entrée'}
+                  </button>
+                </div>
               </form>
 
               <div className="lg:col-span-7 bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5 space-y-4">

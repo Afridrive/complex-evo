@@ -294,3 +294,30 @@ export const superadminIntegrityTestsSchema = z
   })
   .strip();
 
+export const saasSubscribersQuerySchema = z
+  .object({
+    status: z.string().trim().max(40).optional(),
+    search: z.string().trim().max(120).optional(),
+    planId: z.string().trim().max(80).optional(),
+  })
+  .strip();
+
+export const saasSubscriptionActionSchema = z
+  .object({
+    reason: z.string().trim().max(400).optional(),
+  })
+  .strip();
+
+export const saasTransactionsQuerySchema = z
+  .object({
+    status: z.string().trim().max(40).optional(),
+    provider: z.string().trim().max(60).optional(),
+  })
+  .strip();
+
+export const saasReconcileInvoiceSchema = z
+  .object({
+    manualReference: z.string().trim().max(120).optional(),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .strip();

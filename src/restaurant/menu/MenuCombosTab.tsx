@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../services/api';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../components/Toast';
 import { formatFcfa, normalizeSearchText, parseIntInput, preventDecimalKeyDown } from '../../utils/format';
 import type { MenuCombo, MenuItem } from '../../types';
@@ -50,6 +51,8 @@ export function MenuCombosTab({
   const [saving, setSaving] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
   const [discountError, setDiscountError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<MenuCombo | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [comboForm, setComboForm] = useState<{
     name: string;
@@ -269,14 +272,18 @@ export function MenuCombosTab({
 
   const deleteCombo = async (id: string) => {
     try {
+      setDeleting(true);
       await apiFetch(`/api/restaurant/combos/${id}`, { method: 'DELETE' });
       if (editingComboId === id) {
         resetForm();
       }
+      setPendingDelete(null);
       notify('Formule supprimée.', 'info');
       onReload();
     } catch (err) {
       notify(err instanceof Error ? err.message : errorGenericText, 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -742,7 +749,7 @@ export function MenuCombosTab({
                       </button>
                       <button
                         type="button"
-                        onClick={() => void deleteCombo(c.id)}
+                        onClick={() => setPendingDelete(c)}
                         className="p-1.5 text-[#C24B4B] cursor-pointer"
                         aria-label={`Supprimer ${c.name}`}
                       >
@@ -756,6 +763,19 @@ export function MenuCombosTab({
           })}
         </div>
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        busy={deleting}
+        title="Supprimer cette formule ?"
+        description={`Confirmez la suppression définitive de la formule « ${pendingDelete?.name || ''} ».`}
+        confirmLabel="Supprimer"
+        onCancel={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        onConfirm={() => {
+          if (pendingDelete) void deleteCombo(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }
