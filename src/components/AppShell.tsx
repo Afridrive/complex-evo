@@ -404,7 +404,7 @@ export function AppShell({
             </span>
           ) : (
             <span className="font-display text-lg font-bold tracking-tight text-[var(--rm-sidebar-ink)] whitespace-nowrap shrink-0 select-none">
-              Resto<span className="text-[var(--rm-accent)]">’</span>MAX
+              Resto<span className="text-orange-500">’</span>MAX
             </span>
           )}
         </Link>

@@ -9,7 +9,7 @@ export function BrandLogo({
         theme === 'dark' ? 'text-[#EBF0EE]' : 'text-[var(--rm-ink)]'
       }`}
     >
-      Resto<span className="text-[var(--rm-accent)]">’</span>MAX
+      Resto<span className="text-orange-500">’</span>MAX
     </span>
   );
 }
