@@ -18,6 +18,9 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import { apiFetch } from '../../services/api';
 import { DashboardSkeleton } from '../../components/LoadingSkeletons';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
+import { RoleWorkspaceBanner } from '../../components/ui/RoleWorkspaceBanner';
+import { GroupConsolidatedPanel } from '../../components/ui/GroupConsolidatedPanel';
+import { ActivityTimeline } from '../../components/ui/ActivityTimeline';
 import { IosOwnerHub } from './IosOwnerHub';
 import { ComplexLivePulseWidget } from '../hotel/ComplexLivePulseWidget';
 import {
@@ -581,6 +584,14 @@ export function OwnerDashboardPage() {
             </section>
           )}
 
+          {!editMode && (
+            <RoleWorkspaceBanner refreshSignal={pulseRefreshSignal} />
+          )}
+
+          {!editMode && canUseMultiSite && (
+            <GroupConsolidatedPanel />
+          )}
+
           {!editMode && canViewComplexPulse && (
             <ComplexLivePulseWidget refreshSignal={pulseRefreshSignal} />
           )}
@@ -727,6 +738,10 @@ export function OwnerDashboardPage() {
                 );
               })}
             </div>
+          )}
+
+          {!editMode && canReadAudit && (
+            <ActivityTimeline limit={8} refreshSignal={pulseRefreshSignal} />
           )}
         </div>
       )}

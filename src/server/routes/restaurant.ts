@@ -9,6 +9,11 @@ import {
 } from '../auth.ts';
 import { restaurantController } from '../controllers/restaurantController.ts';
 import { operationsController } from '../controllers/operationsController.ts';
+import {
+  exportWorkspaceCsv,
+  getWorkspaceActivitySummary,
+  globalWorkspaceSearch,
+} from '../services/workspaceService.ts';
 import { posOfflineVaultRouter } from './posOfflineVault.ts';
 import { hotelRouter } from './hotel.ts';
 import { validateBody, validateQuery } from '../validation/validate.ts';
@@ -1245,6 +1250,62 @@ restaurantRouter.post(
   validateBody(runIntegrityTestsSchema),
   restaurantController.runIntegrityTests,
 );
+
+// 22b. RECHERCHE GLOBALE, EXPORTS CSV AUTORISÉS & ACTIVITÉ
+restaurantRouter.get('/search', async (req, res) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 24;
+    const data = await globalWorkspaceSearch(req.auth!, q, { limit });
+    res.json(data);
+  } catch (err: unknown) {
+    const e = err as { statusCode?: number; status?: number; message?: string; code?: string };
+    res.status(e.statusCode || e.status || 500).json({
+      error: e.message || 'Erreur lors de la recherche globale.',
+      code: e.code,
+    });
+  }
+});
+
+restaurantRouter.get('/exports/:entity', async (req, res) => {
+  try {
+    const { entity } = req.params;
+    const data = await exportWorkspaceCsv(req.auth!, entity, {
+      search: typeof req.query.search === 'string' ? req.query.search : undefined,
+      status: typeof req.query.status === 'string' ? req.query.status : undefined,
+      from: typeof req.query.from === 'string' ? req.query.from : undefined,
+      to: typeof req.query.to === 'string' ? req.query.to : undefined,
+    });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${data.filename.replace(/[^a-zA-Z0-9._-]/g, '_')}"`,
+    );
+    res.setHeader('X-Export-Row-Count', String(data.rowCount));
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(data.csv);
+  } catch (err: unknown) {
+    const e = err as { statusCode?: number; status?: number; message?: string; code?: string };
+    res.status(e.statusCode || e.status || 500).json({
+      error: e.message || 'Erreur lors de l’export CSV.',
+      code: e.code,
+    });
+  }
+});
+
+restaurantRouter.get('/activity-summary', async (req, res) => {
+  try {
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 12;
+    const data = await getWorkspaceActivitySummary(req.auth!, limit);
+    res.json(data);
+  } catch (err: unknown) {
+    const e = err as { statusCode?: number; status?: number; message?: string; code?: string };
+    res.status(e.statusCode || e.status || 500).json({
+      error: e.message || 'Erreur lors du chargement de l’activité.',
+      code: e.code,
+    });
+  }
+});
 
 // 23. MODULE HÔTEL (PMS) — Protégé par l'option d'abonnement hotel_pms
 restaurantRouter.use('/hotel', requirePlanFeature('hotel_pms'), hotelRouter);

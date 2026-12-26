@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Building2, CheckCircle2, Lock, MapPin, Plus, TrendingUp, X } from 'lucide-react';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../app/providers/AuthProvider';
@@ -37,6 +38,7 @@ export function MultiVenueModal({
   onClose: () => void;
 }) {
   const { user, switchVenue, refreshUser, hasFeature } = useAuth();
+  const navigate = useNavigate();
   const canUseMultiSite = hasFeature('multi_site');
   const { notify } = useToast();
   const [data, setData] = useState<ConsolidatedPayload | null>(null);
@@ -77,19 +79,19 @@ export function MultiVenueModal({
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 no-print">
         <div className="w-full max-w-md rounded-2xl bg-[var(--rm-surface)] border border-[var(--rm-border)] shadow-2xl p-6 space-y-4 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 flex items-center justify-center mx-auto text-[#1F6F5C] dark:text-[#56C0A6]">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--rm-accent-soft)] border border-[var(--rm-accent-border)] flex items-center justify-center mx-auto text-[var(--rm-accent)]">
             <Lock className="w-6 h-6" />
           </div>
           <h2 className="text-base font-bold text-[var(--rm-ink)]">
             Option Multi-sites non incluse
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)] leading-relaxed">
-            Votre formule actuelle ne comprend pas la gestion multi-établissements. Contactez le Super-Administrateur pour activer l’option Multi-sites.
+            Votre formule actuelle ne comprend pas la gestion multi-établissements. Vous pouvez mettre à niveau votre abonnement depuis l’espace Organisation.
           </p>
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2 rounded-xl bg-[#1D2623] text-white text-xs font-bold cursor-pointer"
+            className="w-full py-2 rounded-xl bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] text-xs font-semibold hover:brightness-95 cursor-pointer"
           >
             Fermer
           </button>
@@ -104,7 +106,9 @@ export function MultiVenueModal({
       await switchVenue(restaurantId);
       notify('Établissement actif changé.', 'success');
       onClose();
-      window.location.reload();
+      navigate(window.location.pathname.startsWith('/app/hotel') ? '/app/hotel' : window.location.pathname, {
+        replace: true,
+      });
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Impossible de basculer.', 'error');
     } finally {
@@ -271,7 +275,7 @@ export function MultiVenueModal({
                 type="button"
                 onClick={() => setShowCreate(true)}
                 data-testid="open-create-branch-btn"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1F6F5C] text-white text-xs font-semibold hover:bg-[#e57328] cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] text-xs font-semibold hover:brightness-95 cursor-pointer transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span>Ouvrir un nouvel établissement / filiale</span>

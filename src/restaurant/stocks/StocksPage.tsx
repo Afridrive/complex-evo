@@ -18,6 +18,7 @@ import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { TableSkeleton } from '../../components/LoadingSkeletons';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
+import { ExportCsvButton } from '../../components/ui/FilterBar';
 import {
   formatDateTimeFr,
   formatFcfa,
@@ -2320,6 +2321,11 @@ export function StocksPage({ embedded = false }: { embedded?: boolean } = {}) {
           <span>Nouvelle session de comptage</span>
         </button>
       )}
+      <ExportCsvButton
+        entity="stocks"
+        label="Export CSV"
+        className="h-9"
+      />
     </div>
   );
 

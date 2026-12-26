@@ -18,6 +18,7 @@ import { RestaurantLayout } from '../RestaurantLayout';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
+import { ExportCsvButton } from '../../components/ui/FilterBar';
 import { PasswordInput } from '../../components/PasswordInput';
 import { formatDateFr, formatDateTimeFr, getRoleLabel } from '../../utils/format';
 import type {
@@ -409,16 +410,19 @@ export function StaffPage() {
     <RestaurantLayout
       title={t('pages.staffTitle')}
       actions={
-        activeTab === 'team' ? (
-          <button
-            type="button"
-            onClick={() => setShowAdd((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('pages.addEmployeeBtn')}</span>
-          </button>
-        ) : undefined
+        <div className="flex items-center gap-2">
+          <ExportCsvButton entity="staff" label="CSV" className="h-8 px-2.5" />
+          {activeTab === 'team' && (
+            <button
+              type="button"
+              onClick={() => setShowAdd((v) => !v)}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] text-xs font-semibold hover:brightness-95 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('pages.addEmployeeBtn')}</span>
+            </button>
+          )}
+        </div>
       }
     >
       <div className="space-y-6">

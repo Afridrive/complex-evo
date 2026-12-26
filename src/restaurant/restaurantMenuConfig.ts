@@ -579,3 +579,273 @@ export function filterQuickActionsByPermission(
       can(act.permission) && (!hasFeature || !act.feature || hasFeature(act.feature)),
   ).slice(0, maxItems);
 }
+
+export interface WorkspaceSpaceDef {
+  id: string;
+  order: number;
+  group: 'pilotage' | 'hebergement' | 'crmFinance' | 'restauration' | 'administration';
+  groupLabel: string;
+  title: string;
+  description: string;
+  to: string;
+  icon: RestaurantNavIconKey;
+  permission?: Permission;
+  anyPermissions?: Permission[];
+  feature?: PlanFeatureKey;
+  anyFeatures?: PlanFeatureKey[];
+  superAdminOnly?: boolean;
+  secondaryLinks?: Array<{
+    label: string;
+    to: string;
+    permission?: Permission;
+    feature?: PlanFeatureKey;
+  }>;
+}
+
+export const WORKSPACE_SPACES_DIRECTORY: WorkspaceSpaceDef[] = [
+  {
+    id: 'direction-generale',
+    order: 1,
+    group: 'pilotage',
+    groupLabel: 'Pilotage & Stratégie',
+    title: 'Direction générale',
+    description: 'Tableau de bord consolidé, indicateurs clés et arbitrages groupe.',
+    to: '/app/hotel/direction',
+    icon: 'complexDirection',
+    anyPermissions: ['finance:read', 'dashboard:read'],
+    secondaryLinks: [
+      { label: 'Vue restaurant', to: '/app', permission: 'dashboard:read' },
+    ],
+  },
+  {
+    id: 'reception',
+    order: 2,
+    group: 'hebergement',
+    groupLabel: 'Hôtel & Hébergement',
+    title: 'Réception',
+    description: 'Arrivées, départs, check-in rapide et caisse de réception.',
+    to: '/app/hotel',
+    icon: 'hotel',
+    permission: 'hotel:read',
+    feature: 'hotel_pms',
+    secondaryLinks: [
+      { label: 'Caisse hôtel', to: '/app/hotel/cashier', permission: 'hotel:read', feature: 'hotel_pms' },
+    ],
+  },
+  {
+    id: 'reservations',
+    order: 3,
+    group: 'hebergement',
+    groupLabel: 'Hôtel & Hébergement',
+    title: 'Réservations',
+    description: 'Séjours hôteliers et réservations de tables restaurant.',
+    to: '/app/hotel/stays',
+    icon: 'hotelStays',
+    anyPermissions: ['hotel:read', 'reservations:read'],
+    anyFeatures: ['hotel_pms', 'reservations'],
+    secondaryLinks: [
+      { label: 'Tables resto', to: '/app/reservations', permission: 'reservations:read', feature: 'reservations' },
+    ],
+  },
+  {
+    id: 'planning-chambres',
+    order: 4,
+    group: 'hebergement',
+    groupLabel: 'Hôtel & Hébergement',
+    title: 'Planning des chambres',
+    description: 'Calendrier visuel d’occupation, blocages et disponibilités.',
+    to: '/app/hotel/calendar',
+    icon: 'hotelCalendar',
+    permission: 'hotel:read',
+    feature: 'hotel_pms',
+  },
+  {
+    id: 'housekeeping',
+    order: 5,
+    group: 'hebergement',
+    groupLabel: 'Hôtel & Hébergement',
+    title: 'Housekeeping',
+    description: 'Statuts ménage, rondes d’étage et demandes des chambres.',
+    to: '/app/hotel/housekeeping',
+    icon: 'hotelHousekeeping',
+    permission: 'hotel:read',
+    feature: 'hotel_pms',
+  },
+  {
+    id: 'maintenance',
+    order: 6,
+    group: 'hebergement',
+    groupLabel: 'Hôtel & Hébergement',
+    title: 'Maintenance',
+    description: 'Tickets techniques, chambres hors service et suivi interventions.',
+    to: '/app/hotel/housekeeping?tab=maintenance',
+    icon: 'hotelRooms',
+    permission: 'hotel:read',
+    feature: 'hotel_pms',
+    secondaryLinks: [
+      { label: 'Parc chambres', to: '/app/hotel/rooms', permission: 'hotel:read', feature: 'hotel_pms' },
+    ],
+  },
+  {
+    id: 'clients-crm',
+    order: 7,
+    group: 'crmFinance',
+    groupLabel: 'CRM & Finance',
+    title: 'Clients et CRM',
+    description: 'Fiches clients, VIP, entreprises, contrats, fidélité et réclamations.',
+    to: '/app/hotel/guests',
+    icon: 'hotelGuests',
+    anyPermissions: ['hotel:read', 'customers:read'],
+    anyFeatures: ['hotel_pms', 'customers_loyalty'],
+    secondaryLinks: [
+      { label: 'Clients resto', to: '/app/customers', permission: 'customers:read', feature: 'customers_loyalty' },
+    ],
+  },
+  {
+    id: 'finance',
+    order: 8,
+    group: 'crmFinance',
+    groupLabel: 'CRM & Finance',
+    title: 'Finance',
+    description: 'Facturation, trésorerie, folios hôtel et comptabilité SYSCOHADA.',
+    to: '/app/finance',
+    icon: 'finance',
+    permission: 'finance:read',
+    feature: 'finance_accounting',
+    secondaryLinks: [
+      { label: 'Finance hôtel', to: '/app/hotel/finance', permission: 'finance:read', feature: 'hotel_pms' },
+      { label: 'SYSCOHADA', to: '/app/gestion/accounting', permission: 'finance:read', feature: 'finance_accounting' },
+    ],
+  },
+  {
+    id: 'restauration',
+    order: 9,
+    group: 'restauration',
+    groupLabel: 'Restauration & Stocks',
+    title: 'Restauration',
+    description: 'Caisse POS, commandes, plan de salle, KDS cuisine, carte et QR.',
+    to: '/app/pos',
+    icon: 'pos',
+    anyPermissions: ['pos:use', 'orders:read', 'floor:read', 'kitchen:read', 'menu:read'],
+    secondaryLinks: [
+      { label: 'Commandes', to: '/app/orders', permission: 'orders:read', feature: 'orders' },
+      { label: 'Salle', to: '/app/floor', permission: 'floor:read', feature: 'tables_floor' },
+      { label: 'Cuisine KDS', to: '/app/kitchen', permission: 'kitchen:read', feature: 'kds' },
+      { label: 'Carte', to: '/app/menu', permission: 'menu:read' },
+    ],
+  },
+  {
+    id: 'stocks',
+    order: 10,
+    group: 'restauration',
+    groupLabel: 'Restauration & Stocks',
+    title: 'Stocks',
+    description: 'Inventaires, fiches techniques, achats fournisseurs et alertes.',
+    to: '/app/stocks',
+    icon: 'stocks',
+    permission: 'stocks:read',
+    feature: 'stocks_recipes',
+  },
+  {
+    id: 'personnel',
+    order: 11,
+    group: 'administration',
+    groupLabel: 'Équipe & Administration',
+    title: 'Personnel',
+    description: 'Équipes, rôles, permissions, plannings et pointage PIN.',
+    to: '/app/staff',
+    icon: 'staff',
+    permission: 'staff:read',
+    secondaryLinks: [
+      { label: 'Équipe hôtel', to: '/app/hotel/staff', permission: 'staff:read', feature: 'hotel_pms' },
+    ],
+  },
+  {
+    id: 'rapports',
+    order: 12,
+    group: 'crmFinance',
+    groupLabel: 'CRM & Finance',
+    title: 'Rapports',
+    description: 'Clôtures Z de caisse, exports autorisés et synthèses périodiques.',
+    to: '/app/finance?tab=z-reports',
+    icon: 'accounting',
+    permission: 'finance:read',
+    feature: 'finance_accounting',
+  },
+  {
+    id: 'parametres',
+    order: 13,
+    group: 'administration',
+    groupLabel: 'Équipe & Administration',
+    title: 'Paramètres',
+    description: 'Configuration établissement, hôtel, diagnostic système et sécurité.',
+    to: '/app/settings',
+    icon: 'settings',
+    permission: 'settings:read',
+    secondaryLinks: [
+      { label: 'Paramètres hôtel', to: '/app/hotel/settings', permission: 'settings:read', feature: 'hotel_pms' },
+      { label: 'Diagnostic', to: '/app/diagnostic', permission: 'settings:read' },
+    ],
+  },
+  {
+    id: 'admin-organisation',
+    order: 14,
+    group: 'administration',
+    groupLabel: 'Équipe & Administration',
+    title: 'Administration organisation',
+    description: 'Abonnement SaaS, quotas, factures et établissements du groupe.',
+    to: '/app/subscription',
+    icon: 'subscription',
+    permission: 'settings:read',
+  },
+  {
+    id: 'admin-saas',
+    order: 15,
+    group: 'administration',
+    groupLabel: 'Équipe & Administration',
+    title: 'Administration SaaS',
+    description: 'Console plateforme : abonnés, paiements, webhooks et support.',
+    to: '/superadmin',
+    icon: 'management',
+    superAdminOnly: true,
+  },
+];
+
+export function filterWorkspaceSpacesByAccess(
+  can: (permission: Permission) => boolean,
+  hasFeature?: (feature: PlanFeatureKey) => boolean,
+  isSuperAdmin = false,
+): WorkspaceSpaceDef[] {
+  return WORKSPACE_SPACES_DIRECTORY.filter((space) => {
+    if (space.superAdminOnly) return isSuperAdmin;
+    const permOk =
+      space.anyPermissions && space.anyPermissions.length > 0
+        ? space.anyPermissions.some((p) => can(p))
+        : space.permission
+          ? can(space.permission)
+          : true;
+    if (!permOk) return false;
+    return isNavItemFeatureAllowed(space, hasFeature);
+  }).map((space) => {
+    let resolvedTo = space.to;
+    if (space.id === 'direction-generale' && (!hasFeature || !hasFeature('hotel_pms'))) {
+      resolvedTo = '/app';
+    }
+    if (space.id === 'reservations' && (!can('hotel:read') || (hasFeature && !hasFeature('hotel_pms')))) {
+      resolvedTo = '/app/reservations';
+    }
+    if (space.id === 'clients-crm' && (!can('hotel:read') || (hasFeature && !hasFeature('hotel_pms')))) {
+      resolvedTo = '/app/customers';
+    }
+    return {
+      ...space,
+      to: resolvedTo,
+      secondaryLinks: space.secondaryLinks?.filter((link) => {
+        const lPerm = link.permission ? can(link.permission) : true;
+        const lFeat = !hasFeature || !link.feature || hasFeature(link.feature);
+        return lPerm && lFeat;
+      }),
+    };
+  });
+}
+

@@ -25,6 +25,7 @@ import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { TableSkeleton } from '../../components/LoadingSkeletons';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
+import { ExportCsvButton } from '../../components/ui/FilterBar';
 import { executeThermalPrint } from '../../utils/thermalPrint';
 import { sanitizeExternalHref } from '../../utils/safeUrl';
 import {
@@ -390,15 +391,26 @@ export function OrdersPage() {
         title={t('orders.title')}
         onRealtimeEvent={load}
         actions={
-          <button
-            type="button"
-            onClick={() => navigate('/app')}
-            data-testid="orders-exit-btn"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] hover:bg-[var(--rm-surface-hover)] text-xs font-medium text-[var(--rm-ink)] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Quitter</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <ExportCsvButton
+              entity="orders"
+              params={{
+                search,
+                status: filter !== 'ALL' ? filter : undefined,
+              }}
+              label="CSV"
+              className="h-8 px-2.5"
+            />
+            <button
+              type="button"
+              onClick={() => navigate('/app')}
+              data-testid="orders-exit-btn"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] hover:bg-[var(--rm-surface-hover)] text-xs font-medium text-[var(--rm-ink)] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Quitter</span>
+            </button>
+          </div>
         }
       >
         {loading ? (

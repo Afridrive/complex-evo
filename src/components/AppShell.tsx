@@ -4,12 +4,14 @@ import {
   Bell,
   Building2,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sun,
   X,
@@ -22,6 +24,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { MultiVenueModal } from './MultiVenueModal';
 import { RestaurantLogoAvatar } from './RestaurantLogoAvatar';
 import { CommandPalette, type CommandPaletteItem } from './CommandPalette';
+import { WorkspaceSpacesModal } from './ui/WorkspaceSpacesModal';
 import { useAuth } from '../app/providers/AuthProvider';
 import { getRoleLabel } from '../utils/format';
 
@@ -100,6 +103,8 @@ export function AppShell({
   const [pinSwitchOpen, setPinSwitchOpen] = useState(false);
   const [multiVenueOpen, setMultiVenueOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [spacesOpen, setSpacesOpen] = useState(false);
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
@@ -235,6 +240,26 @@ export function AppShell({
         keywords: 'site filiale etablissement multi venue',
         icon: Building2,
         onSelect: () => setMultiVenueOpen(true),
+      });
+    }
+
+    out.push({
+      id: 'action:all-spaces',
+      label: isEn ? 'All workspace spaces (15)' : 'Tous les espaces métier',
+      group: actionsGroupLabel,
+      keywords: 'espaces modules direction reception planning maintenance crm finance stocks',
+      icon: LayoutGrid,
+      onSelect: () => setSpacesOpen(true),
+    });
+
+    if (isSuperAdmin && !location.pathname.startsWith('/superadmin')) {
+      out.push({
+        id: 'action:superadmin',
+        label: isEn ? 'SaaS Platform Console' : 'Administration SaaS',
+        group: actionsGroupLabel,
+        keywords: 'superadmin saas plateforme abonnes billing',
+        icon: ShieldAlert,
+        onSelect: () => navigate('/superadmin'),
       });
     }
 
@@ -501,6 +526,20 @@ export function AppShell({
           collapsed ? 'p-2.5' : 'p-3.5'
         } border-t border-[var(--rm-sidebar-border)] space-y-2 shrink-0`}
       >
+        {isSuperAdmin && !location.pathname.startsWith('/superadmin') && (
+          <Link
+            to="/superadmin"
+            onClick={() => setDrawerOpen(false)}
+            data-testid="shell-superadmin-link"
+            title={collapsed ? 'Administration SaaS' : undefined}
+            className={`w-full flex items-center ${
+              collapsed ? 'justify-center p-2' : 'gap-2 px-2.5 py-1.5'
+            } rounded-lg border border-[var(--rm-accent-border)] bg-[var(--rm-accent-soft)] text-[var(--rm-accent)] text-xs font-semibold hover:brightness-95 transition-all whitespace-nowrap`}
+          >
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+            {!collapsed && <span>Administration SaaS</span>}
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -649,10 +688,23 @@ export function AppShell({
             {actions}
             <button
               type="button"
+              onClick={() => setSpacesOpen(true)}
+              data-testid="open-workspace-spaces-btn"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:border-[var(--rm-border-input)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              aria-label={isEn ? 'All workspace spaces' : 'Tous les espaces'}
+              title={isEn ? 'All workspace spaces' : 'Tous les espaces'}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden lg:inline">
+                {isEn ? 'Spaces' : 'Espaces'}
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => setPaletteOpen(true)}
               data-testid="open-command-palette-btn"
-              className="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:border-[var(--rm-border-input)] transition-colors cursor-pointer whitespace-nowrap"
-              aria-label={isEn ? 'Quick search (Ctrl+K)' : 'Recherche rapide (Ctrl+K)'}
+              className="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:border-[var(--rm-border-input)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              aria-label={isEn ? 'Quick search (Ctrl+K)' : 'Recherche globale (Ctrl+K)'}
             >
               <Search className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden md:inline">
@@ -792,6 +844,12 @@ export function AppShell({
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         items={commandItems}
+        enableRemoteSearch={Boolean(user?.restaurantId && !location.pathname.startsWith('/superadmin'))}
+        onNavigate={(to) => navigate(to)}
+      />
+      <WorkspaceSpacesModal
+        open={spacesOpen}
+        onClose={() => setSpacesOpen(false)}
       />
       <ProfileSecurityModal
         open={profileOpen}

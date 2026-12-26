@@ -827,7 +827,7 @@ export function RestaurantLayout({
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[var(--rm-accent)] hover:underline cursor-pointer"
                 >
                   {t('uiMenus.restaurantLayout.ackAll')}
                 </button>
@@ -891,7 +891,7 @@ export function RestaurantLayout({
             className="rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 p-3 flex flex-col gap-2"
           >
             <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
-              <BellRing className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] animate-pulse shrink-0" />
+              <BellRing className="w-4 h-4 text-[var(--rm-accent)] shrink-0" />
               <span>
                 {pendingCalls.length > 1
                   ? t('uiMenus.restaurantLayout.pendingCallPlural', { count: pendingCalls.length })
@@ -1068,25 +1068,14 @@ export function RestaurantLayout({
                     ? `hotel-visual-card-${n.id}`
                     : `waiter-visual-card-${n.id}`
                 }
-                className={`pointer-events-auto rounded-2xl border-2 bg-[var(--rm-surface)] shadow-2xl overflow-hidden transition-all duration-200 ${
-                  isHotelAlert
-                    ? 'border-[#2E8A73]/75 dark:border-[#3BA38A]/60'
-                    : 'border-[#1F6F5C]/70 dark:border-[#3BA38A]/60'
-                }`}
+                className="pointer-events-auto rounded-2xl border border-[var(--rm-accent-border)] bg-[var(--rm-surface)] shadow-xl overflow-hidden transition-all duration-200"
               >
                 <div
-                  className={`px-4 py-2.5 text-white flex items-center justify-between gap-2 ${
-                    isHotelAlert || isReadyAlert
-                      ? 'bg-gradient-to-r from-[#23725E] to-[#2E8A73]'
-                      : 'bg-gradient-to-r from-[#1F6F5C] to-[#1F6F5C]'
-                  }`}
+                  className="px-4 py-2.5 bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="relative flex h-2.5 w-2.5 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
-                    </span>
-                    <span className="text-xs font-extrabold uppercase tracking-wider truncate">
+                    <BellRing className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-xs font-semibold tracking-tight truncate">
                       {n.title}
                     </span>
                   </div>
@@ -1118,7 +1107,7 @@ export function RestaurantLayout({
                         </span>
                       )}
                       {details?.tableLabel && (
-                        <span className="inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md bg-[var(--rm-accent-soft)] text-[#1F6F5C] dark:text-orange-300 border border-[var(--rm-accent-border)]">
+                        <span className="inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md bg-[var(--rm-accent-soft)] text-[var(--rm-accent)] border border-[var(--rm-accent-border)]">
                           <MapPin className="w-3 h-3" />
                           <span>
                             {details.tableLabel}
@@ -1126,7 +1115,7 @@ export function RestaurantLayout({
                           </span>
                         </span>
                       )}
-                      <span className="font-semibold px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-500/30">
+                      <span className="font-medium text-[var(--rm-ink-muted)]">
                         {assignmentTag}
                       </span>
                     </div>
@@ -1232,7 +1221,7 @@ export function RestaurantLayout({
                             prev.includes(n.id) ? prev : [...prev, n.id],
                           )
                         }
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 text-white px-3 py-2 text-xs font-bold hover:bg-sky-700 transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] px-3 py-2 text-xs font-semibold hover:brightness-95 transition-all"
                       >
                         <BedDouble className="w-3.5 h-3.5" />
                         <span>Demandes hôtel</span>

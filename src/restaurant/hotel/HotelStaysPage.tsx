@@ -41,6 +41,7 @@ import {
 import { RestaurantLayout } from '../RestaurantLayout';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useToast } from '../../components/Toast';
+import { ExportCsvButton } from '../../components/ui/FilterBar';
 import { apiFetch } from '../../services/api';
 import { formatFcfa } from '../../utils/format';
 import {
@@ -873,6 +874,15 @@ export function HotelStaysPage() {
               Planning
             </Link>
           </div>
+          <ExportCsvButton
+            entity="stays"
+            params={{
+              search,
+              status: statusFilter !== 'ALL' ? statusFilter : undefined,
+            }}
+            label="Export CSV"
+            className="h-8 rounded-xl px-3"
+          />
           <button
             type="button"
             onClick={() =>

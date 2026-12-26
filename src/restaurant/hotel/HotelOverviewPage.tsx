@@ -207,7 +207,7 @@ export function HotelOverviewPage() {
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
                 Revenus & encaissements
               </p>
-              <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-[var(--rm-accent-soft)] text-[var(--rm-accent)] flex items-center justify-center">
                 <Wallet className="w-4 h-4" />
               </span>
             </div>

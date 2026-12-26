@@ -20,6 +20,7 @@ import {
 import { RestaurantLayout } from '../RestaurantLayout';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useToast } from '../../components/Toast';
+import { ExportCsvButton } from '../../components/ui/FilterBar';
 import { apiFetch } from '../../services/api';
 import { formatFcfa } from '../../utils/format';
 import {
@@ -406,6 +407,12 @@ export function HotelGuestsPage() {
       title="CRM Hôtelier — Clients & Entreprises"
       actions={
         <div className="flex items-center gap-2">
+          <ExportCsvButton
+            entity="guests"
+            params={{ search }}
+            label="CSV"
+            className="h-8 rounded-xl px-2.5"
+          />
           <button
             type="button"
             onClick={() => void load()}
