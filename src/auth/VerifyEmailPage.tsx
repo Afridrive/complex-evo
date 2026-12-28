@@ -12,10 +12,13 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useAuth } from '../app/providers/AuthProvider';
 import { useToast } from '../components/Toast';
+import { useTranslation } from 'react-i18next';
 
 export function VerifyEmailPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const urlToken = (params.get('token') || '').trim();
@@ -60,16 +63,14 @@ export function VerifyEmailPage() {
           setStatus('success');
           setMessage(
             res.email
-              ? `L’adresse ${res.email} a été validée. Votre compte Resto’MAX est désormais actif.`
-              : 'Votre adresse e-mail est validée et votre compte est activé.',
+              ? t('verifyEmail.verifiedWithEmail', { email: res.email })
+              : t('verifyEmail.verifiedGeneric'),
           );
         })
         .catch((err) => {
           setStatus('error');
           setMessage(
-            err instanceof Error
-              ? err.message
-              : 'Lien ou code de vérification invalide ou expiré.',
+            err instanceof Error ? err.message : t('verifyEmail.invalidCode'),
           );
         });
       return;
@@ -77,22 +78,20 @@ export function VerifyEmailPage() {
 
     if (!authLoading && user?.emailVerified) {
       setStatus('success');
-      setMessage(
-        `L’adresse ${user.email} est déjà vérifiée. Votre établissement est actif.`,
-      );
+      setMessage(t('verifyEmail.alreadyVerifiedWithEmail', { email: user.email || '' }));
       return;
     }
 
     if (!authLoading) {
       setStatus('pending');
     }
-  }, [urlToken, authLoading, user?.emailVerified, user?.email, verifyEmail]);
+  }, [urlToken, authLoading, user?.emailVerified, user?.email, verifyEmail, t]);
 
   const handleManualVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = manualCode.trim();
     if (!code) {
-      notify('Veuillez saisir le code de vérification reçu par e-mail.', 'error');
+      notify(t('verifyEmail.enterCodeErr'), 'error');
       return;
     }
     setSubmittingCode(true);
@@ -101,15 +100,12 @@ export function VerifyEmailPage() {
       setStatus('success');
       setMessage(
         res.email
-          ? `L’adresse ${res.email} a été validée. Votre compte Resto’MAX est activé.`
-          : 'Adresse e-mail vérifiée et compte activé.',
+          ? t('verifyEmail.verifiedWithEmail', { email: res.email })
+          : t('verifyEmail.verifiedGeneric'),
       );
-      notify('Adresse e-mail vérifiée ! Compte activé.', 'success');
+      notify(t('verifyEmail.verifiedToast'), 'success');
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Code de vérification invalide ou expiré.';
+      const msg = err instanceof Error ? err.message : t('verifyEmail.invalidCode');
       setStatus('error');
       setMessage(msg);
       notify(msg, 'error');
@@ -127,15 +123,12 @@ export function VerifyEmailPage() {
       setStatus('success');
       setMessage(
         res.email
-          ? `L’adresse ${res.email} a été validée. Votre compte Resto’MAX est activé.`
-          : 'Adresse e-mail vérifiée et compte activé.',
+          ? t('verifyEmail.verifiedWithEmail', { email: res.email })
+          : t('verifyEmail.verifiedGeneric'),
       );
-      notify('Compte activé avec succès.', 'success');
+      notify(t('verifyEmail.activatedToast'), 'success');
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Code de vérification invalide ou expiré.';
+      const msg = err instanceof Error ? err.message : t('verifyEmail.invalidCode');
       setStatus('error');
       setMessage(msg);
       notify(msg, 'error');
@@ -151,19 +144,17 @@ export function VerifyEmailPage() {
       const res = await sendVerificationEmail();
       if (res.alreadyVerified) {
         setStatus('success');
-        setMessage('Votre adresse e-mail est déjà vérifiée.');
-        notify('Votre adresse e-mail est déjà vérifiée.', 'info');
+        setMessage(t('verifyEmail.alreadyVerifiedShort'));
+        notify(t('verifyEmail.alreadyVerifiedShort'), 'info');
       } else {
         setCooldownSec(30);
         setStatus('pending');
         setMessage('');
-        notify('Nouvel e-mail de vérification généré.', 'success');
+        notify(t('verifyEmail.resendSuccessToast'), 'success');
       }
     } catch (err) {
       notify(
-        err instanceof Error
-          ? err.message
-          : 'Impossible d’envoyer l’e-mail de vérification.',
+        err instanceof Error ? err.message : t('verifyEmail.resendErrToast'),
         'error',
       );
     } finally {
@@ -188,18 +179,19 @@ export function VerifyEmailPage() {
         className="max-w-md w-full mx-auto bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-6"
         data-testid="verify-email-page"
       >
-        <div className="flex justify-center">
+        <div className="flex items-center justify-between gap-3">
           <BrandLogo theme="light" />
+          <LanguageSwitcher variant="light" />
         </div>
 
         {status === 'verifying' && (
           <div className="space-y-3 py-6 text-center">
             <Loader2 className="w-9 h-9 text-[#1F6F5C] dark:text-[#56C0A6] animate-spin mx-auto" />
             <h1 className="text-lg font-extrabold text-[#1D2623]">
-              Validation de votre e-mail…
+              {t('verifyEmail.verifyingTitle')}
             </h1>
             <p className="text-xs text-[#5B6662]">
-              Activation sécurisée de votre espace Resto’MAX en cours.
+              {t('verifyEmail.verifyingSubtitle')}
             </p>
           </div>
         )}
@@ -208,7 +200,7 @@ export function VerifyEmailPage() {
           <div className="space-y-4 py-2 text-center" data-testid="verify-email-success">
             <CheckCircle2 className="w-11 h-11 text-[#2E8A73] dark:text-[#56C0A6] mx-auto" />
             <h1 className="text-xl font-extrabold text-[#1D2623]">
-              Compte activé
+              {t('verifyEmail.successTitle')}
             </h1>
             <p className="text-xs text-[#5B6662] leading-relaxed">{message}</p>
             <Link
@@ -217,7 +209,7 @@ export function VerifyEmailPage() {
               className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-sm font-semibold transition-colors"
             >
               <span>
-                {user ? 'Accéder à mon établissement' : 'Se connecter'}
+                {user ? t('verifyEmail.goToApp') : t('verifyEmail.signIn')}
               </span>
               <ArrowRight className="w-4 h-4" />
             </Link>
@@ -236,8 +228,8 @@ export function VerifyEmailPage() {
               )}
               <h1 className="text-xl font-extrabold text-[#1D2623]">
                 {status === 'error'
-                  ? 'Vérification requise'
-                  : 'Vérifiez votre adresse e-mail'}
+                  ? t('verifyEmail.errorTitle')
+                  : t('verifyEmail.pendingTitle')}
               </h1>
               {status === 'error' && message ? (
                 <p
@@ -249,12 +241,12 @@ export function VerifyEmailPage() {
               ) : (
                 <p className="text-xs text-[#5B6662] leading-relaxed">
                   {user
-                    ? `Un lien et un code de validation ont été envoyés à `
-                    : 'Saisissez le code de vérification reçu par e-mail pour activer votre compte.'}
+                    ? t('verifyEmail.pendingWithUserPrefix')
+                    : t('verifyEmail.pendingNoUser')}
                   {user && (
                     <strong className="text-[#1D2623]">{user.email}</strong>
                   )}
-                  {user ? ' avant l’activation de votre restaurant.' : ''}
+                  {user ? t('verifyEmail.pendingWithUserSuffix') : ''}
                 </p>
               )}
             </div>
@@ -266,7 +258,7 @@ export function VerifyEmailPage() {
               >
                 <div className="flex items-center gap-1.5 font-bold text-amber-900">
                   <ShieldCheck className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
-                  <span>Aperçu de vérification (SMTP non configuré)</span>
+                  <span>{t('verifyEmail.previewTitle')}</span>
                 </div>
                 <p className="text-amber-800 font-mono break-all text-[11px] bg-white/80 px-2.5 py-1.5 rounded border border-amber-200">
                   {pendingVerifyToken}
@@ -279,8 +271,8 @@ export function VerifyEmailPage() {
                   className="w-full py-2 rounded-lg bg-[#2E8A73] hover:bg-[#23725E] text-white font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {submittingCode
-                    ? 'Activation…'
-                    : 'Valider et activer mon compte'}
+                    ? t('verifyEmail.activating')
+                    : t('verifyEmail.quickActivateBtn')}
                 </button>
               </div>
             )}
@@ -288,7 +280,7 @@ export function VerifyEmailPage() {
             <form onSubmit={handleManualVerify} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Code de vérification
+                  {t('verifyEmail.codeLabel')}
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -297,7 +289,7 @@ export function VerifyEmailPage() {
                     required
                     value={manualCode}
                     onChange={(e) => setManualCode(e.target.value)}
-                    placeholder="Collez le code reçu par e-mail"
+                    placeholder={t('verifyEmail.codePlaceholder')}
                     data-testid="verify-email-code-input"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-xs font-mono text-[#1D2623] focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
@@ -310,8 +302,8 @@ export function VerifyEmailPage() {
                 className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {submittingCode
-                  ? 'Vérification…'
-                  : 'Valider mon adresse e-mail'}
+                  ? t('verifyEmail.checking')
+                  : t('verifyEmail.submitBtn')}
               </button>
             </form>
 
@@ -329,10 +321,10 @@ export function VerifyEmailPage() {
                   />
                   <span>
                     {resending
-                      ? 'Envoi…'
+                      ? t('verifyEmail.sending')
                       : cooldownSec > 0
-                        ? `Renvoyer (${cooldownSec}s)`
-                        : 'Renvoyer l’e-mail'}
+                        ? t('verifyEmail.resendCooldown', { sec: cooldownSec })
+                        : t('verifyEmail.resendBtn')}
                   </span>
                 </button>
                 <button
@@ -341,7 +333,7 @@ export function VerifyEmailPage() {
                   className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 text-xs font-medium text-[#5B6662] hover:text-[#1D2623] hover:bg-slate-50 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Changer de compte</span>
+                  <span>{t('verifyEmail.switchAccount')}</span>
                 </button>
               </div>
             ) : (
@@ -350,13 +342,13 @@ export function VerifyEmailPage() {
                   to="/activer-proprietaire"
                   className="block text-xs font-semibold text-[#1D2623] hover:text-[#1F6F5C]"
                 >
-                  Activer mon accès propriétaire avec un jeton d’invitation
+                  {t('verifyEmail.activateOwnerLink')}
                 </Link>
                 <Link
                   to="/connexion"
                   className="block text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline"
                 >
-                  Se connecter pour demander un nouveau lien
+                  {t('verifyEmail.signInForNewLink')}
                 </Link>
               </div>
             )}

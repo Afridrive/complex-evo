@@ -10,10 +10,13 @@ import {
   Lock,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { apiFetch } from '../services/api';
 import { useToast } from '../components/Toast';
+import { useTranslation } from 'react-i18next';
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -82,11 +85,11 @@ export function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hasMinLen) {
-      notify('Le mot de passe doit contenir au moins 8 caractères.', 'error');
+      notify(t('authFlows.resetMinLenError'), 'error');
       return;
     }
     if (!passwordsMatch) {
-      notify('Les mots de passe ne correspondent pas.', 'error');
+      notify(t('authFlows.resetMismatchError'), 'error');
       return;
     }
     setSubmitting(true);
@@ -96,10 +99,10 @@ export function ResetPasswordPage() {
         body: JSON.stringify({ token: token.trim(), newPassword }),
       });
       setDone(true);
-      notify('Mot de passe réinitialisé avec succès.', 'success');
+      notify(t('authFlows.resetSuccessToast'), 'success');
       setTimeout(() => navigate('/connexion'), 1800);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Lien invalide ou expiré.', 'error');
+      notify(err instanceof Error ? err.message : t('authFlows.resetInvalidToast'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -108,24 +111,25 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-screen bg-[#F5F5F1] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full mx-auto">
-        <div className="mb-6">
+        <div className="mb-6 flex items-center justify-between gap-4">
           <Link
             to="/connexion"
             className="inline-flex items-center gap-2 text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Retour à la connexion</span>
+            <span>{t('authFlows.backToLogin')}</span>
           </Link>
+          <LanguageSwitcher variant="light" />
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-6">
           <div>
             <BrandLogo theme="light" />
             <h1 className="mt-4 text-2xl font-extrabold text-[#1D2623]">
-              Nouveau mot de passe
+              {t('authFlows.resetTitle')}
             </h1>
             <p className="mt-1 text-sm text-[#5B6662]">
-              Choisissez un nouveau mot de passe d’au moins 8 caractères pour votre compte.
+              {t('authFlows.resetSubtitle')}
             </p>
           </div>
 
@@ -133,13 +137,13 @@ export function ResetPasswordPage() {
             <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
               <div>
-                <p className="font-bold">Mot de passe mis à jour !</p>
-                <p>Vos sessions précédentes ont été révoquées par sécurité. Redirection vers la connexion...</p>
+                <p className="font-bold">{t('authFlows.resetDoneTitle')}</p>
+                <p>{t('authFlows.resetDoneDesc')}</p>
               </div>
             </div>
           ) : tokenCheck.checking ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#5B6662]">
-              Vérification du lien de réinitialisation sécurisé...
+              {t('authFlows.resetChecking')}
             </div>
           ) : tokenCheck.valid === false ? (
             <div className="space-y-4">
@@ -148,13 +152,13 @@ export function ResetPasswordPage() {
                 <div className="space-y-1">
                   <p className="font-bold">
                     {tokenCheck.reason === 'EXPIRED'
-                      ? 'Ce lien de réinitialisation a expiré.'
+                      ? t('authFlows.resetExpired')
                       : tokenCheck.reason === 'USED'
-                        ? 'Ce lien de réinitialisation a déjà été utilisé.'
-                        : 'Ce lien de réinitialisation est invalide.'}
+                        ? t('authFlows.resetUsed')
+                        : t('authFlows.resetInvalid')}
                   </p>
                   <p className="text-rose-700">
-                    Par sécurité, les liens temporaires expirent après 30 minutes et sont à usage unique.
+                    {t('authFlows.resetSecurityNote')}
                   </p>
                 </div>
               </div>
@@ -162,7 +166,7 @@ export function ResetPasswordPage() {
                 to="/mot-de-passe-oublie"
                 className="block w-full text-center py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold"
               >
-                Demander un nouveau lien
+                {t('authFlows.resetRequestNew')}
               </Link>
             </div>
           ) : (
@@ -170,24 +174,21 @@ export function ResetPasswordPage() {
               {tokenCheck.valid && expiresMinutes && (
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
                   <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    Jeton temporaire valide · Expire dans environ{' '}
-                    <strong>{expiresMinutes} min</strong>
-                  </span>
+                  <span>{t('authFlows.resetTokenValid', { min: expiresMinutes })}</span>
                 </div>
               )}
 
               {!initialToken && (
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Jeton de réinitialisation
+                    {t('authFlows.resetTokenLabel')}
                   </label>
                   <input
                     required
                     type="text"
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
-                    placeholder="Collez le code reçu par e-mail"
+                    placeholder={t('authFlows.resetTokenPlaceholder')}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                 </div>
@@ -195,7 +196,7 @@ export function ResetPasswordPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Nouveau mot de passe
+                  {t('authFlows.resetNewPwdLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -205,13 +206,13 @@ export function ResetPasswordPage() {
                     type={showPwd ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 8 caractères"
+                    placeholder={t('authFlows.resetNewPwdPlaceholder')}
                     className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
-                    aria-label="Afficher le mot de passe"
+                    aria-label={t('authFlows.resetShowPwd')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -221,7 +222,7 @@ export function ResetPasswordPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Confirmer le mot de passe
+                  {t('authFlows.resetConfirmPwdLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -237,7 +238,7 @@ export function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPwd((v) => !v)}
-                    aria-label="Afficher la confirmation"
+                    aria-label={t('authFlows.resetShowConfirm')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -247,13 +248,13 @@ export function ResetPasswordPage() {
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
                 <p className={hasMinLen ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
-                  {hasMinLen ? '✓' : '•'} Au moins 8 caractères
+                  {hasMinLen ? '✓' : '•'} {t('authFlows.resetRuleMinLen')}
                 </p>
                 <p className={hasLetterAndDigit ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
-                  {hasLetterAndDigit ? '✓' : '•'} Contient lettres et chiffres (recommandé)
+                  {hasLetterAndDigit ? '✓' : '•'} {t('authFlows.resetRuleAlnum')}
                 </p>
                 <p className={passwordsMatch ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
-                  {passwordsMatch ? '✓' : '•'} Confirmation identique
+                  {passwordsMatch ? '✓' : '•'} {t('authFlows.resetRuleMatch')}
                 </p>
               </div>
 
@@ -262,7 +263,7 @@ export function ResetPasswordPage() {
                 disabled={submitting}
                 className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
-                {submitting ? 'Validation...' : 'Enregistrer le mot de passe'}
+                {submitting ? t('authFlows.resetSubmitting') : t('authFlows.resetSubmit')}
               </button>
             </form>
           )}

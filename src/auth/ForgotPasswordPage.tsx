@@ -5,8 +5,10 @@ import { BrandLogo } from '../components/BrandLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { apiFetch } from '../services/api';
 import { useToast } from '../components/Toast';
+import { useTranslation } from 'react-i18next';
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -49,9 +51,9 @@ export function ForgotPasswordPage() {
         setPreviewResetToken(null);
         setPreviewResetUrl(null);
       }
-      notify('Demande traitée avec succès.', 'success');
+      notify(t('authFlows.forgotSuccessToast'), 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur lors de la demande.', 'error');
+      notify(err instanceof Error ? err.message : t('authFlows.forgotErrorToast'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -71,7 +73,7 @@ export function ForgotPasswordPage() {
             className="inline-flex items-center gap-2 text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Retour à la connexion</span>
+            <span>{t('authFlows.backToLogin')}</span>
           </Link>
           <LanguageSwitcher variant="light" />
         </div>
@@ -80,10 +82,10 @@ export function ForgotPasswordPage() {
           <div>
             <BrandLogo theme="light" />
             <h1 className="mt-4 text-2xl font-extrabold text-[#1D2623]">
-              Mot de passe oublié
+              {t('authFlows.forgotTitle')}
             </h1>
             <p className="mt-1 text-sm text-[#5B6662]">
-              Saisissez votre adresse e-mail professionnelle pour recevoir un lien temporaire sécurisé via SMTP.
+              {t('authFlows.forgotSubtitle')}
             </p>
           </div>
 
@@ -95,17 +97,17 @@ export function ForgotPasswordPage() {
                   <p className="font-semibold">{sentMessage}</p>
                   <p className="text-emerald-700">
                     {emailStatus === 'SENT' && smtpConfigured
-                      ? 'L’e-mail sécurisé vient d’être expédié via notre serveur SMTP. Vérifiez votre boîte de réception et vos courriers indésirables.'
-                      : 'Le jeton temporaire a été généré (valable 30 minutes, usage unique).'}
+                      ? t('authFlows.forgotSentSmtp')
+                      : t('authFlows.forgotSentToken')}
                   </p>
                 </div>
               </div>
 
               {previewResetUrl && (
                 <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2.5">
-                  <p className="font-bold">Mode aperçu développement (SMTP non configuré) :</p>
+                  <p className="font-bold">{t('authFlows.forgotPreviewTitle')}</p>
                   <p>
-                    Jeton temporaire généré :{' '}
+                    {t('authFlows.forgotPreviewToken')}{' '}
                     <code className="font-mono font-bold bg-amber-100 px-1.5 py-0.5 rounded">
                       {previewResetToken}
                     </code>
@@ -114,7 +116,7 @@ export function ForgotPasswordPage() {
                     to={previewResetUrl}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1F6F5C] text-white font-semibold hover:bg-[#185849]"
                   >
-                    Ouvrir le formulaire de réinitialisation
+                    {t('authFlows.forgotOpenReset')}
                   </Link>
                 </div>
               )}
@@ -129,15 +131,15 @@ export function ForgotPasswordPage() {
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>
                     {cooldownSec > 0
-                      ? `Renvoyer (${cooldownSec}s)`
-                      : 'Renvoyer un nouveau lien'}
+                      ? t('authFlows.forgotResendCooldown', { sec: cooldownSec })
+                      : t('authFlows.forgotResend')}
                   </span>
                 </button>
                 <Link
                   to="/reinitialiser-mot-de-passe"
                   className="flex-1 text-center py-2.5 px-3 rounded-lg bg-[#1D2623] text-xs font-semibold text-white hover:bg-[#27332F]"
                 >
-                  Saisir un code reçu
+                  {t('authFlows.forgotEnterCode')}
                 </Link>
               </div>
 
@@ -145,14 +147,14 @@ export function ForgotPasswordPage() {
                 to="/connexion"
                 className="block w-full text-center py-2 text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
               >
-                Revenir à la connexion
+                {t('authFlows.returnToLogin')}
               </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Adresse e-mail
+                  {t('authFlows.emailLabel')}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -161,7 +163,7 @@ export function ForgotPasswordPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nom@restaurant.ci"
+                    placeholder={t('authFlows.emailPlaceholder')}
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                 </div>
@@ -172,19 +174,19 @@ export function ForgotPasswordPage() {
                 disabled={submitting}
                 className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
-                {submitting ? 'Envoi en cours...' : 'Envoyer le lien de réinitialisation'}
+                {submitting ? t('authFlows.forgotSending') : t('authFlows.forgotSubmit')}
               </button>
 
               <div className="pt-2 flex items-center justify-between text-xs text-[#5B6662]">
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-                  <span>Jeton chiffré SHA-256 · 30 min</span>
+                  <span>{t('authFlows.forgotTokenNote')}</span>
                 </span>
                 <Link
                   to="/reinitialiser-mot-de-passe"
                   className="font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline"
                 >
-                  J’ai déjà un code
+                  {t('authFlows.forgotHaveCode')}
                 </Link>
               </div>
             </form>

@@ -510,7 +510,7 @@ test('4. Dedicated /api/cron/run auth fail-closed, reservation expiry, subscript
     created_at: new Date().toISOString(),
   });
 
-  // 4d. Seed tenant 2: PAST_DUE past grace days -> SUSPENDED + session_version bump
+  // 4d. Seed tenant 2: PAST_DUE past grace days -> EXPIRED (restaurant stays ACTIVE for renewal)
   const rSuspend = generateId('rest');
   await conn('tenants').insert({
     id: rSuspend,
@@ -666,15 +666,15 @@ test('4. Dedicated /api/cron/run auth fail-closed, reservation expiry, subscript
     status: string;
     expired_at: string | null;
   };
-  assert.equal(sub2After.status, 'SUSPENDED');
+  assert.equal(sub2After.status, 'EXPIRED');
   assert.ok(sub2After.expired_at);
 
   const rest2After = (await conn('restaurants').where('id', rSuspend).first()) as { status: string };
-  assert.equal(rest2After.status, 'SUSPENDED');
+  assert.equal(rest2After.status, 'ACTIVE');
   const ownerAfter = (await conn('users').where('id', ownerExpiredId).first()) as {
     token_version: number;
   };
-  assert.equal(Number(ownerAfter.token_version), 2);
+  assert.equal(Number(ownerAfter.token_version), 1);
 
   assert.equal(await conn('auth_tokens').where('id', expTokId).first(), undefined);
   assert.ok(await conn('auth_tokens').where('id', validTokId).first());

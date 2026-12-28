@@ -11,11 +11,13 @@ import {
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { formatDateTimeFr } from '../../utils/format';
+import { useTranslation } from 'react-i18next';
 import type { AuditChainVerificationResult, AuditLog } from '../../types';
 
 const PAGE_SIZE = 15;
 
 export function AuditChainSettingsSection() {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [page, setPage] = useState(1);
@@ -50,12 +52,12 @@ export function AuditChainSettingsSection() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Impossible de charger le journal d’audit.',
+          : t('auditChain.loadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, [page, search, targetType]);
+  }, [page, search, targetType, t]);
 
   useEffect(() => {
     void load();
@@ -70,12 +72,12 @@ export function AuditChainSettingsSection() {
       setReport(verification);
       if (verification.valid) {
         notify(
-          `Journal d'audit vérifié : ${verification.checkedCount} entrée(s) intègre(s).`,
+          t('auditChain.verifyOkToast', { count: verification.checkedCount }),
           'success',
         );
       } else {
         notify(
-          `Rupture d'intégrité détectée (${verification.brokenLinks.length} anomalie(s)).`,
+          t('auditChain.verifyFailToast', { count: verification.brokenLinks.length }),
           'error',
         );
       }
@@ -83,7 +85,7 @@ export function AuditChainSettingsSection() {
       notify(
         err instanceof Error
           ? err.message
-          : 'Erreur lors de la vérification du journal d’audit.',
+          : t('auditChain.verifyErrorToast'),
         'error',
       );
     } finally {
@@ -99,10 +101,10 @@ export function AuditChainSettingsSection() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-[var(--rm-ink)]">
-            Journal d’audit &amp; chaîne d’intégrité
+            {t('auditChain.title')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-            Historique immuable chaîné (SHA-256 + signature HMAC) des opérations sensibles de votre établissement.
+            {t('auditChain.subtitle')}
           </p>
         </div>
         <button
@@ -117,7 +119,7 @@ export function AuditChainSettingsSection() {
           ) : (
             <ShieldCheck className="w-3.5 h-3.5" />
           )}
-          <span>Vérifier l’intégrité du journal</span>
+          <span>{t('auditChain.verifyBtn')}</span>
         </button>
       </div>
 
@@ -139,8 +141,8 @@ export function AuditChainSettingsSection() {
               )}
               <span>
                 {report.valid
-                  ? 'Chaîne cryptographique intègre — aucune altération détectée'
-                  : `${report.brokenLinks.length} rupture(s) détectée(s) dans le journal`}
+                  ? t('auditChain.chainValid')
+                  : t('auditChain.chainBroken', { count: report.brokenLinks.length })}
               </span>
             </div>
             <span className="text-[11px] font-mono text-[var(--rm-ink-muted)] tabular-nums">
@@ -149,12 +151,12 @@ export function AuditChainSettingsSection() {
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
             <span>
-              Entrées chaînées vérifiées :{' '}
+              {t('auditChain.checkedLabel')}{' '}
               <strong className="text-[var(--rm-ink)]">{report.checkedCount}</strong>
             </span>
             {report.legacyCount > 0 && (
               <span>
-                Entrées historiques antérieures :{' '}
+                {t('auditChain.legacyLabel')}{' '}
                 <strong className="text-[var(--rm-ink)]">{report.legacyCount}</strong>
               </span>
             )}
@@ -181,7 +183,7 @@ export function AuditChainSettingsSection() {
               setPage(1);
               setSearch(e.target.value);
             }}
-            placeholder="Rechercher par action, acteur ou détail..."
+            placeholder={t('auditChain.searchPlaceholder')}
             className="w-full pl-8 pr-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
           />
         </div>
@@ -193,7 +195,7 @@ export function AuditChainSettingsSection() {
           }}
           className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
         >
-          <option value="">Tous les types d’objet</option>
+          <option value="">{t('auditChain.allObjectTypes')}</option>
           <option value="ORDER">ORDER</option>
           <option value="PAYMENT">PAYMENT</option>
           <option value="FNE_INVOICE">FNE_INVOICE</option>
@@ -213,7 +215,7 @@ export function AuditChainSettingsSection() {
             onClick={() => void load()}
             className="px-2.5 py-1 rounded border border-[#D93F31]/40 font-semibold cursor-pointer"
           >
-            Réessayer
+            {t('auditChain.retry')}
           </button>
         </div>
       ) : (
@@ -222,12 +224,12 @@ export function AuditChainSettingsSection() {
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">Date</th>
-                  <th className="px-4 py-2.5 font-semibold">Seq</th>
-                  <th className="px-4 py-2.5 font-semibold">Acteur</th>
-                  <th className="px-4 py-2.5 font-semibold">Action</th>
-                  <th className="px-4 py-2.5 font-semibold">Cible</th>
-                  <th className="px-4 py-2.5 font-semibold">Détails</th>
+                  <th className="px-4 py-2.5 font-semibold">{t('auditChain.colDate')}</th>
+                  <th className="px-4 py-2.5 font-semibold">{t('auditChain.colSeq')}</th>
+                  <th className="px-4 py-2.5 font-semibold">{t('auditChain.colActor')}</th>
+                  <th className="px-4 py-2.5 font-semibold">{t('auditChain.colAction')}</th>
+                  <th className="px-4 py-2.5 font-semibold">{t('auditChain.colTarget')}</th>
+                  <th className="px-4 py-2.5 font-semibold">{t('auditChain.colDetails')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)]">
@@ -237,7 +239,7 @@ export function AuditChainSettingsSection() {
                       colSpan={6}
                       className="px-4 py-6 text-center text-[var(--rm-ink-muted)]"
                     >
-                      Chargement du journal d’audit...
+                      {t('auditChain.loading')}
                     </td>
                   </tr>
                 ) : logs.length === 0 ? (
@@ -246,7 +248,7 @@ export function AuditChainSettingsSection() {
                       colSpan={6}
                       className="px-4 py-6 text-center text-[var(--rm-ink-muted)]"
                     >
-                      Aucun événement enregistré pour ces critères.
+                      {t('auditChain.empty')}
                     </td>
                   </tr>
                 ) : (
@@ -284,7 +286,7 @@ export function AuditChainSettingsSection() {
           </div>
           <div className="px-4 py-2.5 border-t border-[var(--rm-border)] flex items-center justify-between text-xs text-[var(--rm-ink-muted)] tabular-nums">
             <span>
-              Page {page} / {totalPages} · {total} événement(s)
+              {t('auditChain.pagination', { page, totalPages, total })}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -294,7 +296,7 @@ export function AuditChainSettingsSection() {
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--rm-border)] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Précédent</span>
+                <span>{t('auditChain.prev')}</span>
               </button>
               <button
                 type="button"
@@ -302,7 +304,7 @@ export function AuditChainSettingsSection() {
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--rm-border)] disabled:opacity-40 cursor-pointer"
               >
-                <span>Suivant</span>
+                <span>{t('auditChain.next')}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>

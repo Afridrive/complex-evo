@@ -5,6 +5,7 @@ import { apiFetch } from '../services/api';
 import { useAuth } from '../app/providers/AuthProvider';
 import { useToast } from './Toast';
 import { formatFcfa } from '../utils/format';
+import { useTranslation } from 'react-i18next';
 
 interface ConsolidatedVenueRow {
   restaurantId: string;
@@ -37,6 +38,7 @@ export function MultiVenueModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { user, switchVenue, refreshUser, hasFeature } = useAuth();
   const navigate = useNavigate();
   const canUseMultiSite = hasFeature('multi_site');
@@ -61,7 +63,7 @@ export function MultiVenueModal({
       );
       setData(res);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement multi-sites.', 'error');
+      notify(err instanceof Error ? err.message : t('multiVenue.loadErr'), 'error');
     } finally {
       setLoading(false);
     }
@@ -83,17 +85,17 @@ export function MultiVenueModal({
             <Lock className="w-6 h-6" />
           </div>
           <h2 className="text-base font-bold text-[var(--rm-ink)]">
-            Option Multi-sites non incluse
+            {t('multiVenue.notIncludedTitle')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)] leading-relaxed">
-            Votre formule actuelle ne comprend pas la gestion multi-établissements. Vous pouvez mettre à niveau votre abonnement depuis l’espace Organisation.
+            {t('multiVenue.notIncludedDesc')}
           </p>
           <button
             type="button"
             onClick={onClose}
             className="w-full py-2 rounded-xl bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] text-xs font-semibold hover:brightness-95 cursor-pointer"
           >
-            Fermer
+            {t('multiVenue.close')}
           </button>
         </div>
       </div>
@@ -104,13 +106,13 @@ export function MultiVenueModal({
     setSwitchingId(restaurantId);
     try {
       await switchVenue(restaurantId);
-      notify('Établissement actif changé.', 'success');
+      notify(t('multiVenue.switchSuccess'), 'success');
       onClose();
       navigate(window.location.pathname.startsWith('/app/hotel') ? '/app/hotel' : window.location.pathname, {
         replace: true,
       });
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Impossible de basculer.', 'error');
+      notify(err instanceof Error ? err.message : t('multiVenue.switchErr'), 'error');
     } finally {
       setSwitchingId(null);
     }
@@ -127,13 +129,13 @@ export function MultiVenueModal({
         method: 'POST',
         body: JSON.stringify(form),
       });
-      notify(`Établissement « ${res.venue.name} » créé.`, 'success');
+      notify(t('multiVenue.createSuccess', { name: res.venue.name }), 'success');
       setForm({ name: '', city: 'Abidjan', address: '', phone: '' });
       setShowCreate(false);
       await refreshUser();
       await loadConsolidated();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création filiale.', 'error');
+      notify(err instanceof Error ? err.message : t('multiVenue.createErr'), 'error');
     } finally {
       setCreating(false);
     }
@@ -146,15 +148,16 @@ export function MultiVenueModal({
           <div>
             <h2 className="text-lg font-bold text-[var(--rm-ink)] flex items-center gap-2">
               <Building2 className="w-5 h-5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-              <span>Groupe & Vue consolidée multi-établissements</span>
+              <span>{t('multiVenue.title')}</span>
             </h2>
             <p className="text-xs text-[var(--rm-ink-muted)] mt-1">
-              Pilotez l’ensemble de vos points de vente et basculez d’un établissement à l’autre.
+              {t('multiVenue.subtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('multiVenue.close')}
             className="p-1.5 rounded-lg hover:bg-[var(--rm-surface-hover)] text-[var(--rm-ink-muted)] cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -163,7 +166,7 @@ export function MultiVenueModal({
 
         {loading && !data ? (
           <div className="py-10 text-center text-sm text-[var(--rm-ink-muted)]">
-            Chargement de la vue consolidée…
+            {t('multiVenue.loading')}
           </div>
         ) : (
           data && (
@@ -171,7 +174,7 @@ export function MultiVenueModal({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3.5">
                   <p className="text-[11px] uppercase font-semibold text-[var(--rm-ink-muted)]">
-                    Établissements
+                    {t('multiVenue.kpiVenues')}
                   </p>
                   <p className="text-xl font-bold text-[var(--rm-ink)] tabular-nums mt-1">
                     {data.totals.venuesCount}
@@ -179,7 +182,7 @@ export function MultiVenueModal({
                 </div>
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3.5">
                   <p className="text-[11px] uppercase font-semibold text-[var(--rm-ink-muted)]">
-                    CA Consolidé
+                    {t('multiVenue.kpiRevenue')}
                   </p>
                   <p className="text-xl font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums mt-1">
                     {formatFcfa(data.totals.totalRevenueXof)}
@@ -187,7 +190,7 @@ export function MultiVenueModal({
                 </div>
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3.5">
                   <p className="text-[11px] uppercase font-semibold text-[var(--rm-ink-muted)]">
-                    Commandes totales
+                    {t('multiVenue.kpiOrders')}
                   </p>
                   <p className="text-xl font-bold text-[var(--rm-ink)] tabular-nums mt-1">
                     {data.totals.totalOrdersCount}
@@ -195,7 +198,7 @@ export function MultiVenueModal({
                 </div>
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3.5">
                   <p className="text-[11px] uppercase font-semibold text-[var(--rm-ink-muted)]">
-                    Alertes stocks
+                    {t('multiVenue.kpiAlerts')}
                   </p>
                   <p className="text-xl font-bold text-amber-600 tabular-nums mt-1">
                     {data.totals.totalLowStocksCount}
@@ -224,7 +227,7 @@ export function MultiVenueModal({
                           {isCurrent && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F6F5C] dark:text-[#56C0A6]">
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              Site actif
+                              {t('multiVenue.activeSite')}
                             </span>
                           )}
                         </div>
@@ -233,9 +236,12 @@ export function MultiVenueModal({
                             <MapPin className="w-3.5 h-3.5" />
                             {v.city}
                           </span>
-                          <span>Vitrine : /c/{v.slug}</span>
+                          <span>{t('multiVenue.storefrontPrefix')} /c/{v.slug}</span>
                           <span>
-                            Tables : {v.occupiedTables}/{v.totalTables} occupées
+                            {t('multiVenue.tablesStatus', {
+                              occupied: v.occupiedTables,
+                              total: v.totalTables,
+                            })}
                           </span>
                         </p>
                       </div>
@@ -246,7 +252,10 @@ export function MultiVenueModal({
                             {formatFcfa(v.totalRevenueXof)}
                           </p>
                           <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                            {v.ordersCount} cmd · {v.lowStocksCount} alerte(s)
+                            {t('multiVenue.venueStats', {
+                              orders: v.ordersCount,
+                              alerts: v.lowStocksCount,
+                            })}
                           </p>
                         </div>
                         {!isCurrent && (
@@ -256,7 +265,7 @@ export function MultiVenueModal({
                             onClick={() => handleSwitch(v.restaurantId)}
                             className="px-3 py-1.5 rounded-lg bg-[#1D2623] text-white text-xs font-semibold hover:bg-[#27332F] cursor-pointer disabled:opacity-50"
                           >
-                            {switchingId === v.restaurantId ? 'Bascule…' : 'Basculer'}
+                            {switchingId === v.restaurantId ? t('multiVenue.switching') : t('multiVenue.switchBtn')}
                           </button>
                         )}
                       </div>
@@ -278,7 +287,7 @@ export function MultiVenueModal({
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--rm-accent)] text-[var(--rm-accent-ink)] text-xs font-semibold hover:brightness-95 cursor-pointer transition-all"
               >
                 <Plus className="w-4 h-4" />
-                <span>Ouvrir un nouvel établissement / filiale</span>
+                <span>{t('multiVenue.openBranchBtn')}</span>
               </button>
             ) : (
               <form
@@ -287,42 +296,42 @@ export function MultiVenueModal({
               >
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-bold text-[var(--rm-ink)]">
-                    Nouveau point de vente rattaché au groupe
+                    {t('multiVenue.newBranchTitle')}
                   </h4>
                   <button
                     type="button"
                     onClick={() => setShowCreate(false)}
                     className="text-xs text-[var(--rm-ink-muted)] hover:underline cursor-pointer"
                   >
-                    Annuler
+                    {t('multiVenue.cancel')}
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     type="text"
                     required
-                    placeholder="Nom de l'établissement (ex: Maquis Zone 4)"
+                    placeholder={t('multiVenue.namePlaceholder')}
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className="px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)]"
                   />
                   <input
                     type="text"
-                    placeholder="Ville"
+                    placeholder={t('multiVenue.cityPlaceholder')}
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     className="px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)]"
                   />
                   <input
                     type="text"
-                    placeholder="Adresse / Quartier"
+                    placeholder={t('multiVenue.addressPlaceholder')}
                     value={form.address}
                     onChange={(e) => setForm({ ...form, address: e.target.value })}
                     className="px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)]"
                   />
                   <input
                     type="text"
-                    placeholder="Téléphone"
+                    placeholder={t('multiVenue.phonePlaceholder')}
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     className="px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)]"
@@ -333,7 +342,7 @@ export function MultiVenueModal({
                   disabled={creating}
                   className="px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold hover:bg-[#23725E] cursor-pointer disabled:opacity-50"
                 >
-                  {creating ? 'Création en cours…' : 'Créer l’établissement'}
+                  {creating ? t('multiVenue.creating') : t('multiVenue.createBtn')}
                 </button>
               </form>
             )}

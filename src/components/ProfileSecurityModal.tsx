@@ -6,6 +6,7 @@ import { useAuth } from '../app/providers/AuthProvider';
 import { useToast } from './Toast';
 import { PasswordInput } from './PasswordInput';
 import { getRoleLabel } from '../utils/format';
+import { useTranslation } from 'react-i18next';
 
 export function ProfileSecurityModal({
   open,
@@ -14,6 +15,7 @@ export function ProfileSecurityModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { user, refreshUser, sendVerificationEmail } = useAuth();
   const { notify } = useToast();
 
@@ -34,11 +36,11 @@ export function ProfileSecurityModal({
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword.length < 8) {
-      notify('Le nouveau mot de passe doit contenir au moins 8 caractères.', 'error');
+      notify(t('profileSecurity.pwdMinLenErr'), 'error');
       return;
     }
     if (newPassword !== confirmPassword) {
-      notify('La confirmation ne correspond pas.', 'error');
+      notify(t('profileSecurity.pwdMismatchErr'), 'error');
       return;
     }
     setSavingPwd(true);
@@ -47,12 +49,12 @@ export function ProfileSecurityModal({
         method: 'POST',
         body: JSON.stringify({ currentPassword, newPassword }),
       });
-      notify('Mot de passe modifié avec succès.', 'success');
+      notify(t('profileSecurity.pwdSuccess'), 'success');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur modification mot de passe.', 'error');
+      notify(err instanceof Error ? err.message : t('profileSecurity.pwdError'), 'error');
     } finally {
       setSavingPwd(false);
     }
@@ -61,7 +63,7 @@ export function ProfileSecurityModal({
   const handleSavePin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{4,6}$/.test(pin.trim())) {
-      notify('Le code PIN doit contenir entre 4 et 6 chiffres.', 'error');
+      notify(t('profileSecurity.pinFormatErr'), 'error');
       return;
     }
     setSavingPin(true);
@@ -70,12 +72,12 @@ export function ProfileSecurityModal({
         method: 'POST',
         body: JSON.stringify({ pin: pin.trim(), currentPassword: pinPassword }),
       });
-      notify('Code PIN caisse enregistré.', 'success');
+      notify(t('profileSecurity.pinSuccess'), 'success');
       setPin('');
       setPinPassword('');
       await refreshUser();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur enregistrement PIN.', 'error');
+      notify(err instanceof Error ? err.message : t('profileSecurity.pinError'), 'error');
     } finally {
       setSavingPin(false);
     }
@@ -86,9 +88,9 @@ export function ProfileSecurityModal({
     try {
       const res = await sendVerificationEmail();
       if (res.alreadyVerified) {
-        notify('Votre e-mail est déjà vérifié.', 'info');
+        notify(t('profileSecurity.alreadyVerified'), 'info');
       } else {
-        notify('E-mail de vérification envoyé.', 'success');
+        notify(t('profileSecurity.verifySent'), 'success');
         if (res.previewVerifyToken) {
           setPreviewVerifyUrl(
             `/verifier-email?token=${encodeURIComponent(res.previewVerifyToken)}`,
@@ -96,7 +98,7 @@ export function ProfileSecurityModal({
         }
       }
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur envoi vérification.', 'error');
+      notify(err instanceof Error ? err.message : t('profileSecurity.verifyError'), 'error');
     } finally {
       setSendingVerify(false);
     }
@@ -118,7 +120,7 @@ export function ProfileSecurityModal({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold">Mon profil & Sécurité</h2>
+              <h2 className="text-base font-extrabold">{t('profileSecurity.title')}</h2>
               <p className="text-xs text-[var(--rm-ink-muted)]">
                 {user.fullName} · {getRoleLabel(user.role)}
               </p>
@@ -127,7 +129,7 @@ export function ProfileSecurityModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('profileSecurity.close')}
             className="p-1.5 rounded-lg text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -143,12 +145,12 @@ export function ProfileSecurityModal({
             {!user.email ? (
               <span className="inline-flex items-center gap-1 text-[#2E8A73] dark:text-[#56C0A6] font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Identifiant simple actif
+                {t('profileSecurity.simpleIdActive')}
               </span>
             ) : user.emailVerified ? (
               <span className="inline-flex items-center gap-1 text-[#2E8A73] dark:text-[#56C0A6] font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                E-mail vérifié
+                {t('profileSecurity.emailVerified')}
               </span>
             ) : (
               <button
@@ -158,7 +160,7 @@ export function ProfileSecurityModal({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1F6F5C] text-white font-semibold hover:bg-[#185849] cursor-pointer disabled:opacity-60"
               >
                 <MailCheck className="w-3.5 h-3.5" />
-                <span>{sendingVerify ? 'Envoi...' : 'Vérifier mon e-mail'}</span>
+                <span>{sendingVerify ? t('profileSecurity.sending') : t('profileSecurity.verifyEmailBtn')}</span>
               </button>
             )}
           </div>
@@ -169,7 +171,7 @@ export function ProfileSecurityModal({
                 onClick={onClose}
                 className="text-[#1F6F5C] dark:text-[#56C0A6] font-semibold hover:underline"
               >
-                Ouvrir le lien de vérification e-mail généré →
+                {t('profileSecurity.openVerifyLink')}
               </Link>
             </div>
           )}
@@ -179,12 +181,12 @@ export function ProfileSecurityModal({
         <form onSubmit={handleChangePassword} className="space-y-3 border-t border-[var(--rm-border)] pt-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--rm-ink-muted)]">
             <Lock className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-            <span>Changer mon mot de passe</span>
+            <span>{t('profileSecurity.changePwdSection')}</span>
           </div>
           <PasswordInput
             required
             autoComplete="current-password"
-            placeholder="Mot de passe actuel"
+            placeholder={t('profileSecurity.currentPwdPlaceholder')}
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -194,7 +196,7 @@ export function ProfileSecurityModal({
               required
               minLength={8}
               autoComplete="new-password"
-              placeholder="Nouveau (8+ car.)"
+              placeholder={t('profileSecurity.newPwdPlaceholder')}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -203,7 +205,7 @@ export function ProfileSecurityModal({
               required
               minLength={8}
               autoComplete="new-password"
-              placeholder="Confirmer"
+              placeholder={t('profileSecurity.confirmPlaceholder')}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -220,14 +222,14 @@ export function ProfileSecurityModal({
               }}
               className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
             >
-              Annuler
+              {t('profileSecurity.cancel')}
             </button>
             <button
               type="submit"
               disabled={savingPwd}
               className="px-4 py-2 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
             >
-              {savingPwd ? 'Enregistrement...' : 'Mettre à jour le mot de passe'}
+              {savingPwd ? t('profileSecurity.saving') : t('profileSecurity.updatePwdBtn')}
             </button>
           </div>
         </form>
@@ -238,10 +240,10 @@ export function ProfileSecurityModal({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--rm-ink-muted)]">
                 <KeyRound className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-                <span>Code PIN caisse / bascule rapide</span>
+                <span>{t('profileSecurity.pinSection')}</span>
               </div>
               <span className="text-[11px] font-semibold text-[#2E8A73] dark:text-[#56C0A6]">
-                {user.hasPin ? 'PIN configuré' : 'Non défini'}
+                {user.hasPin ? t('profileSecurity.pinConfigured') : t('profileSecurity.pinNotSet')}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -250,7 +252,7 @@ export function ProfileSecurityModal({
                 inputMode="numeric"
                 pattern="\d{4,6}"
                 maxLength={6}
-                placeholder="Code PIN (4 à 6 chiffres)"
+                placeholder={t('profileSecurity.pinPlaceholder')}
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs font-mono"
@@ -258,7 +260,7 @@ export function ProfileSecurityModal({
               <PasswordInput
                 required
                 autoComplete="current-password"
-                placeholder="Mot de passe actuel"
+                placeholder={t('profileSecurity.currentPwdPlaceholder')}
                 value={pinPassword}
                 onChange={(e) => setPinPassword(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -274,14 +276,14 @@ export function ProfileSecurityModal({
                 }}
                 className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
               >
-                Annuler
+                {t('profileSecurity.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={savingPin}
                 className="px-4 py-2 rounded-lg bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                {savingPin ? 'Validation...' : user.hasPin ? 'Modifier mon PIN' : 'Activer mon PIN'}
+                {savingPin ? t('profileSecurity.validating') : user.hasPin ? t('profileSecurity.editPinBtn') : t('profileSecurity.enablePinBtn')}
               </button>
             </div>
           </form>
