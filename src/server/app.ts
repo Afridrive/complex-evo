@@ -222,8 +222,7 @@ export function createExpressApp() {
       res.setHeader('Cache-Control', 'no-store');
       res.json({ status: 'ok', service: 'restomax' });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erreur base de données';
-      console.error('[Healthcheck] Base de données indisponible:', message);
+      logStructured('error', 'healthcheck.db_unavailable', { error: err });
       res.status(503).json({ status: 'error', service: 'restomax' });
     }
   });

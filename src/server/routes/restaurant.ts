@@ -9,12 +9,14 @@ import {
 } from '../auth.ts';
 import { restaurantController } from '../controllers/restaurantController.ts';
 import { operationsController } from '../controllers/operationsController.ts';
+import { resolveSafeBaseUrl } from '../controllers/authController.ts';
 import {
   exportWorkspaceCsv,
   getWorkspaceActivitySummary,
   globalWorkspaceSearch,
 } from '../services/workspaceService.ts';
 import { handleControllerError } from '../services/errors.ts';
+import { listUnifiedCrmContacts } from '../services/restaurant/unifiedCrmService.ts';
 import { posOfflineVaultRouter } from './posOfflineVault.ts';
 import { hotelRouter } from './hotel.ts';
 import { validateBody, validateQuery } from '../validation/validate.ts';
@@ -118,6 +120,10 @@ import {
   customerCreditTxSchema,
   updateCustomerCreditLimitSchema,
   updateFinancialSettingsSchema,
+  changeSubscriptionPlanSchema,
+  cancelSubscriptionSchema,
+  reactivateSubscriptionSchema,
+  createOrganizationEstablishmentSchema,
   runDiagnosticSchema,
   runIntegrityTestsSchema,
 } from '../validation/restaurantSchemas.ts';
@@ -583,6 +589,23 @@ restaurantRouter.delete(
   restaurantController.deleteCustomer,
 );
 restaurantRouter.get(
+  '/crm/unified',
+  requireAnyPermission(['customers:read', 'hotel:read']),
+  async (req, res) => {
+    try {
+      const data = await listUnifiedCrmContacts(req.auth!, {
+        search: typeof req.query.search === 'string' ? req.query.search : undefined,
+        source: typeof req.query.source === 'string' ? req.query.source : undefined,
+        limit:
+          req.query.limit !== undefined ? Number(req.query.limit) : undefined,
+      });
+      res.json(data);
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur chargement CRM unifié.');
+    }
+  },
+);
+restaurantRouter.get(
   '/reservations',
   requirePermission('reservations:read'),
   validateQuery(reservationsQuerySchema),
@@ -690,47 +713,44 @@ restaurantRouter.post(
 restaurantRouter.post(
   '/subscription/change-plan',
   requirePermission('settings:write'),
+  validateBody(changeSubscriptionPlanSchema),
   async (req, res) => {
     try {
       const { changeSubscriptionPlan } = await import('../services/saasBillingService.ts');
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
-      const result = await changeSubscriptionPlan(req.auth!, req.body || {}, baseUrl);
+      const baseUrl = resolveSafeBaseUrl(req);
+      const result = await changeSubscriptionPlan(req.auth!, req.body, baseUrl);
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur changement de formule.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur changement de formule.');
     }
   },
 );
 restaurantRouter.post(
   '/subscription/cancel',
   requirePermission('settings:write'),
+  validateBody(cancelSubscriptionSchema),
   async (req, res) => {
     try {
       const { cancelSubscription } = await import('../services/saasBillingService.ts');
-      const result = await cancelSubscription(req.auth!, req.body || {});
+      const result = await cancelSubscription(req.auth!, req.body);
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur résiliation abonnement.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur résiliation abonnement.');
     }
   },
 );
 restaurantRouter.post(
   '/subscription/reactivate',
   requirePermission('settings:write'),
+  validateBody(reactivateSubscriptionSchema),
   async (req, res) => {
     try {
       const { reactivateSubscription } = await import('../services/saasBillingService.ts');
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
-      const result = await reactivateSubscription(req.auth!, req.body || {}, baseUrl);
+      const baseUrl = resolveSafeBaseUrl(req);
+      const result = await reactivateSubscription(req.auth!, req.body, baseUrl);
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur réactivation abonnement.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur réactivation abonnement.');
     }
   },
 );
@@ -742,10 +762,8 @@ restaurantRouter.get(
       const { listSaasBillingHistory } = await import('../services/saasBillingService.ts');
       const result = await listSaasBillingHistory(req.auth!.restaurantId!);
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur chargement historique.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur chargement historique.');
     }
   },
 );
@@ -757,10 +775,8 @@ restaurantRouter.post(
       const { markSaasNotificationRead } = await import('../services/saasBillingService.ts');
       const result = await markSaasNotificationRead(req.auth!, String(req.params.id));
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur notification.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur notification.');
     }
   },
 );
@@ -772,10 +788,8 @@ restaurantRouter.post(
       const { reconcileSaasInvoice } = await import('../services/saasBillingService.ts');
       const result = await reconcileSaasInvoice(req.auth!, String(req.params.id));
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur vérification facture.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur vérification facture.');
     }
   },
 );
@@ -795,25 +809,22 @@ restaurantRouter.get(
       const { getOrganizationOverview } = await import('../services/saasBillingService.ts');
       const result = await getOrganizationOverview(req.auth!.restaurantId!);
       res.json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur chargement organisation.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur chargement organisation.');
     }
   },
 );
 restaurantRouter.post(
   '/organization/establishments',
   requirePermission('settings:write'),
+  validateBody(createOrganizationEstablishmentSchema),
   async (req, res) => {
     try {
       const { createOrganizationEstablishment } = await import('../services/saasBillingService.ts');
-      const result = await createOrganizationEstablishment(req.auth!, req.body || {});
+      const result = await createOrganizationEstablishment(req.auth!, req.body);
       res.status(201).json(result);
-    } catch (err: unknown) {
-      const status = (err as { statusCode?: number; status?: number })?.statusCode || (err as { status?: number })?.status || 500;
-      const message = err instanceof Error ? err.message : 'Erreur création établissement.';
-      res.status(status).json({ error: message });
+    } catch (err) {
+      handleControllerError(res, err, 'Erreur création établissement.');
     }
   },
 );

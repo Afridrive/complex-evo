@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, X } from 'lucide-react';
 
 interface ConfirmDialogProps {
@@ -17,13 +18,16 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirmer',
-  cancelLabel = 'Annuler',
+  confirmLabel,
+  cancelLabel,
   tone = 'danger',
   busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
+  const resolvedConfirm = confirmLabel ?? t('commonActions.confirm');
+  const resolvedCancel = cancelLabel ?? t('commonActions.cancel');
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -79,7 +83,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            aria-label="Fermer"
+            aria-label={t('commonActions.close')}
             className="rounded-lg p-1 text-[var(--rm-ink-muted)] hover:bg-[var(--rm-surface-muted)] cursor-pointer disabled:opacity-50"
           >
             <X className="h-4 w-4" />
@@ -92,7 +96,7 @@ export function ConfirmDialog({
             onClick={onCancel}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3.5 py-2 text-xs font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer disabled:opacity-50"
           >
-            {cancelLabel}
+            {resolvedCancel}
           </button>
           <button
             type="button"
@@ -100,7 +104,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className={`rounded-xl px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50 ${confirmClasses}`}
           >
-            {busy ? 'Traitement…' : confirmLabel}
+            {busy ? t('commonActions.processing') : resolvedConfirm}
           </button>
         </div>
       </div>

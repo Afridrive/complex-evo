@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import knex, { type Knex } from 'knex';
 import { staticMigrationSource } from '../server/db/migrationSource.ts';
-import * as m010Rls from '../server/migrations/0010_multi_tenant_rls_and_fks.ts';
+import * as m010Rls from '../server/migrations/0010b_multi_tenant_rls_and_fks.ts';
 import * as m011 from '../server/migrations/0011_hotel_booking_reliability.ts';
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || '';

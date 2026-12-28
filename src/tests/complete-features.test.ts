@@ -552,22 +552,22 @@ test('6. Self-service SaaS subscription portal, WhatsApp connector & Super-Admin
   });
   const ownerToken = login.data.token as string;
 
-  // SaaS portal: self-service switching to a DIFFERENT plan must be forbidden (403)
+  // SaaS portal: self-service switching to another plan is supported
   const portal = await req('/api/restaurant/subscription', { token: ownerToken });
   assert.equal(portal.status, 200);
-  assert.equal(portal.data.canChangePlan, false);
+  assert.equal(portal.data.canChangePlan, true);
   assert.ok(Array.isArray(portal.data.plans) && portal.data.plans.length >= 2);
   const currentPlanId = portal.data.currentSubscription.planId as string;
   const otherPlan = portal.data.plans.find((p: { id: string }) => p.id !== currentPlanId) as { id: string };
 
-  const switchBlocked = await req('/api/restaurant/subscription/checkout', {
+  const switchRes = await req('/api/restaurant/subscription/checkout', {
     method: 'POST',
     token: ownerToken,
     body: { planId: otherPlan.id, billingCycle: 'YEARLY', paymentMethod: 'WAVE' },
   });
-  assert.equal(switchBlocked.status, 403);
+  assert.equal(switchRes.status, 201);
 
-  // Renewing the CURRENT plan continues to work (201)
+  // Switch back / renew the original plan (201)
   const checkout = await req('/api/restaurant/subscription/checkout', {
     method: 'POST',
     token: ownerToken,

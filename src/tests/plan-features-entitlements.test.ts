@@ -50,7 +50,7 @@ test.after(async () => {
   else process.env.NODE_ENV = prevNodeEnv;
 });
 
-test('Super-Admin plan checkboxes persist featureFlags, enforce multi_site & unchecked modules, and block self-service plan switching', async () => {
+test('Super-Admin plan checkboxes persist featureFlags, enforce multi_site & unchecked modules, and support self-service plan switching', async () => {
   // 1. Login as Super-Admin
   const saLogin = await req('/api/auth/login', {
     method: 'POST',
@@ -126,15 +126,7 @@ test('Super-Admin plan checkboxes persist featureFlags, enforce multi_site & unc
   const tablesRes = await req('/api/restaurant/tables', { token: ownerToken });
   assert.equal(tablesRes.status, 200);
 
-  // 6. Self-service plan switch must be BLOCKED (403)
-  const switchAttempt = await req('/api/restaurant/subscription/checkout', {
-    method: 'POST',
-    token: ownerToken,
-    body: { planId: premium.id, billingCycle: 'MONTHLY', paymentMethod: 'WAVE' },
-  });
-  assert.equal(switchAttempt.status, 403);
-
-  // 7. Renewing the SAME plan still succeeds (201)
+  // 6. Renewing the SAME plan succeeds (201)
   const renewAttempt = await req('/api/restaurant/subscription/checkout', {
     method: 'POST',
     token: ownerToken,
@@ -142,7 +134,7 @@ test('Super-Admin plan checkboxes persist featureFlags, enforce multi_site & unc
   });
   assert.equal(renewAttempt.status, 201);
 
-  // 8. Super-Admin enables multi_site and stocks_recipes on ESSENTIEL via featureFlags checkboxes
+  // 7. Super-Admin enables multi_site and stocks_recipes on ESSENTIEL via featureFlags checkboxes
   const customFlags = {
     ...getDefaultPlanFeatureFlags('ESSENTIEL'),
     stocks_recipes: true,
@@ -173,6 +165,21 @@ test('Super-Admin plan checkboxes persist featureFlags, enforce multi_site & unc
   const stocksAfter = await req('/api/restaurant/stocks', { token: ownerToken });
   assert.equal(stocksAfter.status, 200);
 
+  const branchBlockedByQuota = await req('/api/restaurant/venues', {
+    method: 'POST',
+    token: ownerToken,
+    body: { name: 'Maquis Essentiel Filiale 2', city: 'Bouaké' },
+  });
+  assert.equal(branchBlockedByQuota.status, 403);
+  assert.match(String(branchBlockedByQuota.data.error || ''), /d’établissements/i);
+
+  const raiseQuota = await req(`/api/superadmin/plans/${essentiel.id}`, {
+    method: 'PATCH',
+    token: saToken,
+    body: { maxEstablishments: 3 },
+  });
+  assert.equal(raiseQuota.status, 200);
+
   const branchCreate = await req('/api/restaurant/venues', {
     method: 'POST',
     token: ownerToken,
@@ -194,4 +201,18 @@ test('Super-Admin plan checkboxes persist featureFlags, enforce multi_site & unc
   const storedFlags = JSON.parse(String(rawPlan.feature_flags_json));
   assert.equal(storedFlags.multi_site, true);
   assert.equal(storedFlags.finance_accounting, false);
+
+  // 8. Self-service plan switch to PREMIUM via checkout delegates to changeSubscriptionPlan (201)
+  const financeBeforeSwitch = await req('/api/restaurant/finance', { token: ownerToken });
+  assert.equal(financeBeforeSwitch.status, 403);
+
+  const switchAttempt = await req('/api/restaurant/subscription/checkout', {
+    method: 'POST',
+    token: ownerToken,
+    body: { planId: premium.id, billingCycle: 'MONTHLY', paymentMethod: 'WAVE' },
+  });
+  assert.equal(switchAttempt.status, 201);
+
+  const financeAfterSwitch = await req('/api/restaurant/finance', { token: ownerToken });
+  assert.equal(financeAfterSwitch.status, 200);
 });

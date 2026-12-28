@@ -4,6 +4,7 @@ import { CheckCircle2, Download, Plus, Search, X } from 'lucide-react';
 import { SuperAdminLayout } from '../SuperAdminLayout';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
 import { downloadCsv } from '../csvExport';
 import {
@@ -44,6 +45,9 @@ export function PlatformBillingPage() {
 
   const [confirmInvoice, setConfirmInvoice] =
     useState<BillingInvoiceRow | null>(null);
+  const [confirmCancelInvoice, setConfirmCancelInvoice] =
+    useState<BillingInvoiceRow | null>(null);
+  const [cancellingInvoice, setCancellingInvoice] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [manualForm, setManualForm] = useState({
     restaurantId: '',
@@ -130,16 +134,21 @@ export function PlatformBillingPage() {
     }
   };
 
-  const cancelInvoice = async (id: string) => {
+  const cancelInvoice = async () => {
+    if (!confirmCancelInvoice) return;
+    setCancellingInvoice(true);
     try {
-      await apiFetch(`/api/superadmin/billing/${id}/status`, {
+      await apiFetch(`/api/superadmin/billing/${confirmCancelInvoice.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status: 'CANCELLED' }),
       });
       notify('Facture annulée.', 'info');
+      setConfirmCancelInvoice(null);
       load();
     } catch (err) {
       notify(err instanceof Error ? err.message : t('menu.errorGeneric'), 'error');
+    } finally {
+      setCancellingInvoice(false);
     }
   };
 
@@ -344,7 +353,7 @@ export function PlatformBillingPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => void cancelInvoice(inv.id)}
+                              onClick={() => setConfirmCancelInvoice(inv)}
                               className="text-xs font-semibold text-[#C24B4B] hover:underline cursor-pointer whitespace-nowrap"
                             >
                               Annuler
@@ -564,6 +573,21 @@ export function PlatformBillingPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmCancelInvoice)}
+        title="Annuler cette facture ?"
+        description={
+          confirmCancelInvoice
+            ? `La facture ${confirmCancelInvoice.invoiceNumber} (${formatFcfa(confirmCancelInvoice.amountXof)}) pour « ${confirmCancelInvoice.restaurantName} » passera au statut annulée.`
+            : ''
+        }
+        confirmLabel="Annuler la facture"
+        cancelLabel="Retour"
+        busy={cancellingInvoice}
+        onCancel={() => setConfirmCancelInvoice(null)}
+        onConfirm={() => void cancelInvoice()}
+      />
     </SuperAdminLayout>
   );
 }

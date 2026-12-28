@@ -24,6 +24,7 @@ import {
   parseIntInput,
   preventDecimalKeyDown,
 } from '../../utils/format';
+import { sanitizeExternalHref } from '../../utils/safeUrl';
 import type { DiningTable, Reservation } from '../../types';
 import {
   ReservationDailyCalendar,
@@ -406,15 +407,20 @@ export function ReservationsPage({ embedded = false }: { embedded?: boolean }) {
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <a
-                href={whatsappFallback.waMeLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#25D366] hover:opacity-90 text-white text-xs font-bold"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Ouvrir WhatsApp</span>
-              </a>
+              {(() => {
+                const safeWaHref = sanitizeExternalHref(whatsappFallback.waMeLink);
+                return safeWaHref ? (
+                  <a
+                    href={safeWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#25D366] hover:opacity-90 text-white text-xs font-bold"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Ouvrir WhatsApp</span>
+                  </a>
+                ) : null;
+              })()}
               <button
                 type="button"
                 onClick={() => setWhatsappFallback(null)}

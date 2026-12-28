@@ -604,6 +604,7 @@ export class SuperadminRepository extends BaseRepository {
       maxTables: number | null;
       maxStaff: number | null;
       maxMenuItems: number | null;
+      maxEstablishments?: number | null;
       featuresJson: string | null;
       featureFlagsJson: string | null;
       isFeatured: number | null;
@@ -620,6 +621,9 @@ export class SuperadminRepository extends BaseRepository {
     if (params.maxTables !== null) patch.max_tables = params.maxTables;
     if (params.maxStaff !== null) patch.max_staff = params.maxStaff;
     if (params.maxMenuItems !== null) patch.max_menu_items = params.maxMenuItems;
+    if (params.maxEstablishments !== undefined && params.maxEstablishments !== null) {
+      patch.max_establishments = params.maxEstablishments;
+    }
     if (params.featuresJson !== null) patch.features_json = params.featuresJson;
     if (params.featureFlagsJson !== null) patch.feature_flags_json = params.featureFlagsJson;
     if (params.isFeatured !== null) patch.is_featured = params.isFeatured;

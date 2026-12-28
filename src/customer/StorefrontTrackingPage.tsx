@@ -24,6 +24,7 @@ import {
   formatTimeFr,
   getDeliveryStatusLabel,
 } from '../utils/format';
+import { sanitizeExternalHref } from '../utils/safeUrl';
 import { ServiceRatingForm, type ServiceRatingPayload } from './ServiceRatingForm';
 import type { CustomerReview } from '../types';
 
@@ -148,9 +149,10 @@ export function StorefrontTrackingPage() {
         load();
         return;
       }
-      if (res.checkoutUrl && res.checkoutUrl.startsWith('https://')) {
+      const safeCheckoutUrl = sanitizeExternalHref(res.checkoutUrl);
+      if (safeCheckoutUrl) {
         notify('Redirection vers la page de paiement sécurisée…', 'info');
-        window.location.assign(res.checkoutUrl);
+        window.location.assign(safeCheckoutUrl);
         return;
       }
       if (res.requiresConfirmation || res.payment?.status === 'PENDING') {

@@ -272,6 +272,7 @@ export async function reverseGeocodeCoordinates(
     )}&language=fr&key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(url, {
       method: 'GET',
+      redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
 

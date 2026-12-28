@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { Knex } from 'knex';
 import { generateId } from '../../db.ts';
 import { getDbClientType } from '../../knex.ts';
@@ -463,6 +464,8 @@ export class SettingsBillingRepository extends BaseRepository {
       periodStart: string;
       periodEnd: string;
       now: string;
+      invoiceId?: string;
+      invoiceNumber?: string;
     },
     trx?: Knex | Knex.Transaction,
   ) {
@@ -517,10 +520,10 @@ export class SettingsBillingRepository extends BaseRepository {
     await conn('restaurants').where('id', params.rid).update({ status: 'ACTIVE' });
     await conn('tenants').where('id', params.rid).update({ status: 'ACTIVE' });
 
-    const invoiceId = generateId('inv');
+    const invoiceId = params.invoiceId || generateId('inv');
     const year = new Date().getFullYear();
-    const seq = Math.floor(1000 + Math.random() * 9000);
-    const invoiceNumber = `INV-${year}-${seq}`;
+    const invoiceNumber =
+      params.invoiceNumber || `INV-${year}-${crypto.randomInt(10000, 99999)}`;
 
     await conn('platform_invoices').insert({
       id: invoiceId,

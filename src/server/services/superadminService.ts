@@ -254,7 +254,7 @@ export class SuperadminService extends BaseService<SuperadminRepository> {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
-    const slug = `${slugBase || 'restaurant'}-${Math.floor(100 + Math.random() * 900)}`;
+    const slug = `${slugBase || 'restaurant'}-${crypto.randomInt(1000, 10000)}`;
     const internalPlaceholderSecret = crypto.randomBytes(18).toString('base64url');
     const resetCode = generateSecureTokenCode();
     const ownerInviteCode = generateSecureTokenCode();
@@ -604,6 +604,7 @@ export class SuperadminService extends BaseService<SuperadminRepository> {
       maxTables,
       maxStaff,
       maxMenuItems,
+      maxEstablishments,
       features,
       featureFlags: rawFeatureFlags,
       isFeatured,
@@ -648,6 +649,9 @@ export class SuperadminService extends BaseService<SuperadminRepository> {
         : null,
       maxMenuItems: Number.isFinite(Number(maxMenuItems))
         ? Math.max(1, Math.round(Number(maxMenuItems)))
+        : null,
+      maxEstablishments: Number.isFinite(Number(maxEstablishments))
+        ? Math.max(1, Math.round(Number(maxEstablishments)))
         : null,
       featuresJson,
       featureFlagsJson,
@@ -873,7 +877,7 @@ export class SuperadminService extends BaseService<SuperadminRepository> {
     }
 
     const id = generateId('pinv');
-    const invoiceNumber = `INV-SA-${Date.now().toString().slice(-6)}`;
+    const invoiceNumber = `INV-SA-${new Date().getFullYear()}-${crypto.randomInt(10000, 99999)}`;
     const now = new Date().toISOString();
 
     let activated: Awaited<ReturnType<typeof superadminRepository.markInvoicePaidAndActivate>> = null;

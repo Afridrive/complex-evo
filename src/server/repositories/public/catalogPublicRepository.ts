@@ -2,6 +2,10 @@ import type { Knex } from 'knex';
 import { generateId } from '../../db.ts';
 import { decryptSecret } from '../../secrets.ts';
 import { BaseRepository } from '../BaseRepository.ts';
+import {
+  hasPlanFeature,
+  normalizePlanFeatureFlags,
+} from '../../../shared/planFeatures.ts';
 
 export class CatalogPublicRepository extends BaseRepository {
   constructor() {
@@ -219,7 +223,41 @@ export class CatalogPublicRepository extends BaseRepository {
       .orderByRaw("CASE WHEN r.status = 'ACTIVE' THEN 0 ELSE 1 END ASC")
       .orderBy('r.name', 'asc')) as Array<Record<string, unknown>>;
 
-    return rows.map((r) => ({
+    if (rows.length === 0) return [];
+
+    const subRows = (await conn('subscriptions as s')
+      .join('plans as p', 'p.id', 's.plan_id')
+      .select('s.restaurant_id', 'p.code', 'p.feature_flags_json', 's.created_at')
+      .whereIn(
+        's.restaurant_id',
+        rows.map((r) => String(r.id)),
+      )
+      .orderBy('s.created_at', 'desc')) as Array<{
+      restaurant_id: string;
+      code?: string;
+      feature_flags_json?: string;
+    }>;
+
+    const latestPlanByRid = new Map<
+      string,
+      { code?: string; feature_flags_json?: string }
+    >();
+    for (const sr of subRows) {
+      if (!latestPlanByRid.has(sr.restaurant_id)) {
+        latestPlanByRid.set(sr.restaurant_id, sr);
+      }
+    }
+
+    const eligibleRows = rows.filter((r) => {
+      const planRow = latestPlanByRid.get(String(r.id));
+      const flags = normalizePlanFeatureFlags(
+        planRow?.feature_flags_json,
+        planRow?.code || 'ESSENTIEL',
+      );
+      return hasPlanFeature(flags, 'reservations');
+    });
+
+    return eligibleRows.map((r) => ({
       id: String(r.id),
       name: String(r.name),
       slug: String(r.slug),

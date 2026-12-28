@@ -294,6 +294,30 @@ export async function withTenantTransaction<T>(
   }
 }
 
+const RENAMED_MIGRATIONS: ReadonlyArray<[oldName: string, newName: string]> = [
+  ['0010_hotel_staff_separation.ts', '0010a_hotel_staff_separation.ts'],
+  ['0010_multi_tenant_rls_and_fks.ts', '0010b_multi_tenant_rls_and_fks.ts'],
+];
+
+async function reconcileRenamedMigrations(instance: Knex): Promise<void> {
+  if (!(await instance.schema.hasTable('knex_migrations'))) {
+    return;
+  }
+  for (const [oldName, newName] of RENAMED_MIGRATIONS) {
+    const existingNew = await instance('knex_migrations')
+      .select('id')
+      .where('name', newName)
+      .first();
+    if (!existingNew) {
+      await instance('knex_migrations')
+        .where('name', oldName)
+        .update({ name: newName });
+    } else {
+      await instance('knex_migrations').where('name', oldName).delete();
+    }
+  }
+}
+
 export async function runKnexMigrationsWithLock(kx?: Knex): Promise<void> {
   const instance = kx || getKnex();
   const clientType = getDbClientType(instance);
@@ -315,6 +339,7 @@ export async function runKnexMigrationsWithLock(kx?: Knex): Promise<void> {
     const lockId = 842910421;
     await instance.raw('SELECT pg_advisory_lock(?)', [lockId]);
     try {
+      await reconcileRenamedMigrations(instance);
       await instance.migrate.latest();
     } finally {
       try {
@@ -328,6 +353,7 @@ export async function runKnexMigrationsWithLock(kx?: Knex): Promise<void> {
 
   await instance.raw('PRAGMA foreign_keys = ON');
   await instance.raw('PRAGMA busy_timeout = 5000');
+  await reconcileRenamedMigrations(instance);
   await instance.migrate.latest();
 }
 

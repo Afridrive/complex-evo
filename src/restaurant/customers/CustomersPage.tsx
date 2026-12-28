@@ -24,6 +24,7 @@ import {
 } from '../../utils/format';
 import { ReservationsPage } from '../reservations/ReservationsPage';
 import { ReviewsPage } from './ReviewsPage';
+import { UnifiedCrmPanel } from './UnifiedCrmPanel';
 import type {
   CustomerProfile,
   CustomerReview,
@@ -31,7 +32,7 @@ import type {
   ReviewSummary,
 } from '../../types';
 
-export type ClientsHubTab = 'customers' | 'reservations' | 'reviews';
+export type ClientsHubTab = 'customers' | 'reservations' | 'reviews' | 'unified';
 
 export function CustomersPage({
   defaultTab = 'customers',
@@ -47,6 +48,7 @@ export function CustomersPage({
 
   const resolveTab = useCallback(
     (candidate: string | null | undefined): ClientsHubTab => {
+      if (candidate === 'unified' && (canReadCustomers || can('hotel:read'))) return 'unified';
       if (candidate === 'reservations' && canReadReservations) return 'reservations';
       if (candidate === 'reviews' && canReadCustomers) return 'reviews';
       if (candidate === 'customers' && canReadCustomers) return 'customers';
@@ -54,7 +56,7 @@ export function CustomersPage({
       if (canReadReservations) return 'reservations';
       return 'customers';
     },
-    [canReadCustomers, canReadReservations],
+    [can, canReadCustomers, canReadReservations],
   );
 
   const [activeTab, setActiveTab] = useState<ClientsHubTab>(() =>
@@ -317,7 +319,26 @@ export function CustomersPage({
               </span>
             </button>
           )}
+          {(canReadCustomers || can('hotel:read')) && (
+            <button
+              type="button"
+              data-testid="clients-tab-unified"
+              onClick={() => handleSelectTab('unified')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                activeTab === 'unified'
+                  ? 'bg-[#1D2623] dark:bg-[#1F6F5C] text-white'
+                  : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>{t('unifiedCrm.tabLabel')}</span>
+            </button>
+          )}
         </div>
+
+        {activeTab === 'unified' && (canReadCustomers || can('hotel:read')) && (
+          <UnifiedCrmPanel />
+        )}
 
         {activeTab === 'customers' && canReadCustomers && (
           <>

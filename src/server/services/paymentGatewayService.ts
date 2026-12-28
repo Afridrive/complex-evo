@@ -646,9 +646,21 @@ async function createHostedCheckoutSession(params: {
   const rawCheckoutUrl = String(
     data.checkout_url || data.payment_url || data.url || '',
   ).trim();
-  const checkoutUrl = rawCheckoutUrl.startsWith('https://')
-    ? rawCheckoutUrl
-    : '';
+  let checkoutUrl = '';
+  if (rawCheckoutUrl && !/[\u0000-\u001f\u007f]/.test(rawCheckoutUrl)) {
+    try {
+      const parsedCheckout = new URL(rawCheckoutUrl);
+      if (
+        parsedCheckout.protocol === 'https:' &&
+        !parsedCheckout.username &&
+        !parsedCheckout.password
+      ) {
+        checkoutUrl = parsedCheckout.toString();
+      }
+    } catch {
+      checkoutUrl = '';
+    }
+  }
 
   if (!resp.ok || !token || !checkoutUrl) {
     throw new Error(

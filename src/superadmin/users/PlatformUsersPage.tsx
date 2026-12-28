@@ -12,6 +12,7 @@ import {
 import { SuperAdminLayout } from '../SuperAdminLayout';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
 import { PasswordInput } from '../../components/PasswordInput';
 import { formatDateFr, getRoleLabel } from '../../utils/format';
@@ -53,6 +54,11 @@ export function PlatformUsersPage() {
   } | null>(null);
 
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    kind: 'revoke' | 'toggle';
+    user: PlatformUserRow;
+  } | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const load = useCallback(() => {
     setLoadError(null);
@@ -97,34 +103,35 @@ export function PlatformUsersPage() {
     });
   }, [users, search, roleFilter, statusFilter]);
 
-  const toggleUser = async (id: string, currentStatus: string) => {
-    const next = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+  const executeConfirmedAction = async () => {
+    if (!confirmAction) return;
+    const target = confirmAction.user;
+    setActionBusy(true);
     try {
-      await apiFetch(`/api/superadmin/users/${id}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: next }),
-      });
-      notify(
-        next === 'SUSPENDED'
-          ? t('superadminPages.users.suspendedToast')
-          : t('superadminPages.users.reactivatedToast'),
-        'info',
-      );
+      if (confirmAction.kind === 'revoke') {
+        await apiFetch(`/api/superadmin/users/${target.id}/revoke-sessions`, {
+          method: 'POST',
+        });
+        notify('Toutes les sessions actives de ce compte ont été révoquées.', 'info');
+      } else {
+        const next = target.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+        await apiFetch(`/api/superadmin/users/${target.id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: next }),
+        });
+        notify(
+          next === 'SUSPENDED'
+            ? t('superadminPages.users.suspendedToast')
+            : t('superadminPages.users.reactivatedToast'),
+          'info',
+        );
+      }
+      setConfirmAction(null);
       load();
     } catch (err) {
       notify(err instanceof Error ? err.message : t('menu.errorGeneric'), 'error');
-    }
-  };
-
-  const revokeSessions = async (id: string) => {
-    try {
-      await apiFetch(`/api/superadmin/users/${id}/revoke-sessions`, {
-        method: 'POST',
-      });
-      notify('Toutes les sessions actives de ce compte ont été révoquées.', 'info');
-      load();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : t('menu.errorGeneric'), 'error');
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -359,7 +366,7 @@ export function PlatformUsersPage() {
                               {(u.activeSessionsCount ?? 0) > 0 && (
                                 <button
                                   type="button"
-                                  onClick={() => void revokeSessions(u.id)}
+                                  onClick={() => setConfirmAction({ kind: 'revoke', user: u })}
                                   title="Révoquer toutes les sessions"
                                   className="inline-flex items-center gap-1 font-semibold text-[#B8862B] hover:underline cursor-pointer whitespace-nowrap"
                                 >
@@ -369,7 +376,7 @@ export function PlatformUsersPage() {
                               )}
                               <button
                                 type="button"
-                                onClick={() => void toggleUser(u.id, u.status)}
+                                onClick={() => setConfirmAction({ kind: 'toggle', user: u })}
                                 className="font-semibold text-[#C24B4B] hover:underline cursor-pointer whitespace-nowrap"
                               >
                                 {u.status === 'ACTIVE'
@@ -503,6 +510,41 @@ export function PlatformUsersPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        tone={
+          confirmAction?.kind === 'toggle' && confirmAction.user.status !== 'ACTIVE'
+            ? 'warning'
+            : 'danger'
+        }
+        title={
+          confirmAction?.kind === 'revoke'
+            ? 'Déconnecter cet utilisateur ?'
+            : confirmAction?.user.status === 'ACTIVE'
+              ? 'Suspendre ce compte ?'
+              : 'Réactiver ce compte ?'
+        }
+        description={
+          !confirmAction
+            ? ''
+            : confirmAction.kind === 'revoke'
+              ? `Toutes les sessions actives de « ${confirmAction.user.fullName} » seront immédiatement révoquées.`
+              : confirmAction.user.status === 'ACTIVE'
+                ? `L’accès de « ${confirmAction.user.fullName} » sera bloqué jusqu’à sa réactivation.`
+                : `L’accès de « ${confirmAction.user.fullName} » sera rétabli.`
+        }
+        confirmLabel={
+          confirmAction?.kind === 'revoke'
+            ? 'Déconnecter'
+            : confirmAction?.user.status === 'ACTIVE'
+              ? 'Suspendre'
+              : 'Réactiver'
+        }
+        busy={actionBusy}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => void executeConfirmedAction()}
+      />
     </SuperAdminLayout>
   );
 }

@@ -1147,7 +1147,7 @@ export async function payOrder(
       runningPaid += part.amountXof;
       const fullyPaidPart = runningPaid >= Number(order.total_xof);
       const paymentId = generateId('pay');
-      const reference = `${mode}-${part.method.slice(0, 4)}-${Math.floor(100000 + Math.random() * 900000)}`;
+      const reference = `${mode}-${part.method.slice(0, 4)}-${crypto.randomInt(100000, 1000000)}`;
       const partIdemKey = idempotencyKey
         ? parts.length === 1
           ? String(idempotencyKey)

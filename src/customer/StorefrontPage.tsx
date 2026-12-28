@@ -17,6 +17,7 @@ import type { GoogleMapsLocationValue } from './GoogleMapsDeliveryPicker';
 import type { ServiceRatingPayload } from './ServiceRatingForm';
 import type { DeliveryQuoteResult, MenuCombo, MenuPortion } from '../types';
 import { normalizeSearchText } from '../utils/format';
+import { sanitizeExternalHref } from '../utils/safeUrl';
 import {
   buildQuoteKey,
   computeOptionsSummaryAndDelta,
@@ -525,8 +526,9 @@ export function StorefrontPage() {
       setCart([]);
       refreshCheckoutKey();
       setCartOpen(false);
-      if (res.checkoutUrl && res.checkoutUrl.startsWith('https://')) {
-        window.location.assign(res.checkoutUrl);
+      const safeCheckoutUrl = sanitizeExternalHref(res.checkoutUrl);
+      if (safeCheckoutUrl) {
+        window.location.assign(safeCheckoutUrl);
         return;
       }
       navigate(`/c/${encodeURIComponent(slug)}/suivi/${res.order.id}#token=${encodeURIComponent(res.order.trackingToken)}`);

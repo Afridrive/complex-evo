@@ -5,6 +5,7 @@ import { recordAudit } from '../../auth.ts';
 import { publicRepository } from '../../repositories/publicRepository.ts';
 import { restaurantRepository } from '../../repositories/restaurantRepository.ts';
 import { broadcastRestaurantEvent } from '../../ws.ts';
+import { logStructured } from '../../logger.ts';
 import { AppError } from '../errors.ts';
 import { getHotelSettings } from '../restaurant/hotelSettingsService.ts';
 import { autoPostOperationalSourceInTx } from '../restaurant/accountingService.ts';
@@ -472,7 +473,13 @@ export async function submitPublicHotelRoomOrder(
         minThreshold: low.minThreshold,
         unit: low.unit,
         supplierName: low.supplierName || undefined,
-      }).catch(() => {});
+      }).catch((err: unknown) => {
+        logStructured('warn', 'hotel_room_qr.critical_stock_alert_failed', {
+          restaurantId: rid,
+          stockId: low.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
     }
   }
 

@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import { generateId, getKnex } from '../../db.ts';
 import { withTransaction } from '../../knex.ts';
+import { logStructured } from '../../logger.ts';
 import {
   createOrderTrackingToken,
   recordAudit,
@@ -469,14 +471,17 @@ export async function submitStorefrontOrder(
           },
         });
       } catch (err) {
-        throw new AppError(
-          502,
-          err instanceof Error ? err.message : 'Erreur d’initialisation du paiement en ligne.',
-        );
+        if (err instanceof AppError) throw err;
+        logStructured('error', 'storefront.payment_init_failed', {
+          restaurantId,
+          orderId: existingOrderId,
+          error: err,
+        });
+        throw new AppError(502, 'Erreur d’initialisation du paiement en ligne.');
       }
 
       const retryNow = new Date().toISOString();
-      const pendingRef = `WEB-${checkoutInit.mode}-${payMethod.slice(0, 4)}-${Math.floor(100000 + Math.random() * 900000)}`;
+      const pendingRef = `WEB-${checkoutInit.mode}-${payMethod.slice(0, 4)}-${crypto.randomInt(100000, 1000000)}`;
       await withTransaction(async (trx) => {
         await publicRepository.insertPublicOrderPayment(
           {
@@ -741,7 +746,7 @@ export async function submitStorefrontOrder(
 
       if (shouldPayNow && totalXof > 0 && !requiresExternalGateway) {
         const paymentId = generateId('pay');
-        const reference = `WEB-${restoMode}-${payMethod.slice(0, 4)}-${Math.floor(100000 + Math.random() * 900000)}`;
+        const reference = `WEB-${restoMode}-${payMethod.slice(0, 4)}-${crypto.randomInt(100000, 1000000)}`;
         await publicRepository.insertPublicOrderPayment(
           {
             paymentId,
@@ -866,13 +871,16 @@ export async function submitStorefrontOrder(
         },
       });
     } catch (err) {
-      throw new AppError(
-        502,
-        err instanceof Error ? err.message : 'Erreur d’initialisation du paiement en ligne.',
-      );
+      if (err instanceof AppError) throw err;
+      logStructured('error', 'storefront.payment_init_failed', {
+        restaurantId,
+        orderId,
+        error: err,
+      });
+      throw new AppError(502, 'Erreur d’initialisation du paiement en ligne.');
     }
 
-    const pendingRef = `WEB-${checkoutInit.mode}-${payMethod.slice(0, 4)}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const pendingRef = `WEB-${checkoutInit.mode}-${payMethod.slice(0, 4)}-${crypto.randomInt(100000, 1000000)}`;
     await withTransaction(async (trx) => {
       await publicRepository.insertPublicOrderPayment(
         {
@@ -1205,16 +1213,17 @@ export async function payStorefrontOrder(
       gatewayMode = checkoutInit.mode;
       gatewayProvider = checkoutInit.provider;
     } catch (err) {
-      throw new AppError(
-        502,
-        err instanceof Error
-          ? err.message
-          : 'Erreur lors de la création du paiement en ligne.',
-      );
+      if (err instanceof AppError) throw err;
+      logStructured('error', 'storefront.payment_create_failed', {
+        restaurantId: order.restaurant_id,
+        orderId,
+        error: err,
+      });
+      throw new AppError(502, 'Erreur lors de la création du paiement en ligne.');
     }
   }
 
-  const reference = `WEB-${gatewayMode}-${method.slice(0, 4)}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const reference = `WEB-${gatewayMode}-${method.slice(0, 4)}-${crypto.randomInt(100000, 1000000)}`;
 
   let txOutcome: {
     deduplicated: boolean;

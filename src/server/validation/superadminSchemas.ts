@@ -80,6 +80,7 @@ export const createPlanSchema = z
     maxTables: z.coerce.number().int().min(1).optional(),
     maxStaff: z.coerce.number().int().min(1).optional(),
     maxMenuItems: z.coerce.number().int().min(1).optional(),
+    maxEstablishments: z.coerce.number().int().min(1).optional(),
     features: z.array(z.string().trim().max(200)).optional(),
     featureFlags: z.record(z.string(), z.boolean()).optional(),
     isFeatured: z.boolean().optional(),

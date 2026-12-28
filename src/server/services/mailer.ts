@@ -230,6 +230,7 @@ async function sendViaEdgeRelay(
       'X-RestoMAX-Signature': signature,
     },
     body,
+    redirect: 'error',
     signal: AbortSignal.timeout(15000),
   });
   const result = (await response.json().catch(() => ({}))) as {

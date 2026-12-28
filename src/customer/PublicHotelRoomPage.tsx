@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatFcfa } from '../utils/format';
+import { sanitizeImageSrc } from '../utils/safeUrl';
 import type { HotelServiceRequestType } from '../shared/hotel';
 
 interface RoomPortalCategory {
@@ -105,16 +106,7 @@ function sanitizeTelHref(raw: string): string {
 }
 
 function getSafeImageUrl(raw?: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (
-    trimmed.startsWith('/') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://')
-  ) {
-    return trimmed;
-  }
-  return null;
+  return sanitizeImageSrc(raw);
 }
 
 export function PublicHotelRoomPage() {

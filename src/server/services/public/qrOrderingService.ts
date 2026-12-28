@@ -1,6 +1,8 @@
+import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { generateId, getKnex } from '../../db.ts';
 import { withTransaction } from '../../knex.ts';
+import { logStructured } from '../../logger.ts';
 import {
   createOrderTrackingToken,
   recordAudit,
@@ -1077,16 +1079,17 @@ export async function payQrOrder(
       gatewayMode = checkoutInit.mode;
       gatewayProvider = checkoutInit.provider;
     } catch (err) {
-      throw new AppError(
-        502,
-        err instanceof Error
-          ? err.message
-          : 'Erreur lors de la création du paiement en ligne.',
-      );
+      if (err instanceof AppError) throw err;
+      logStructured('error', 'qr_order.payment_create_failed', {
+        restaurantId: order.restaurant_id,
+        orderId,
+        error: err,
+      });
+      throw new AppError(502, 'Erreur lors de la création du paiement en ligne.');
     }
   }
 
-  const reference = `QR-${gatewayMode}-${method.slice(0, 4)}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const reference = `QR-${gatewayMode}-${method.slice(0, 4)}-${crypto.randomInt(100000, 1000000)}`;
 
   let txOutcome: {
     deduplicated: boolean;

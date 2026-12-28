@@ -353,7 +353,7 @@ export class AuthService extends BaseService<AuthRepository> {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
-    const slug = `${slugBase || 'restaurant'}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const slug = `${slugBase || 'restaurant'}-${crypto.randomInt(1000, 10000)}`;
     const passwordHash = await bcrypt.hash(password, 10);
 
     try {

@@ -1468,3 +1468,47 @@ export const runDiagnosticSchema = z
   .strip();
 
 export const runIntegrityTestsSchema = z.object({}).strip();
+
+const saasPaymentMethodEnum = z.enum([
+  'WAVE',
+  'ORANGE_MONEY',
+  'MTN_MOMO',
+  'MOOV_MONEY',
+  'CARD',
+  'BANK_TRANSFER',
+]);
+
+export const changeSubscriptionPlanSchema = z
+  .object({
+    planId: z.string().trim().min(1, 'Formule cible requise.').max(120),
+    billingCycle: z.enum(['MONTHLY', 'YEARLY']).optional(),
+    paymentMethod: saasPaymentMethodEnum.optional(),
+    provider: z.string().trim().max(60).optional(),
+  })
+  .strip();
+
+export const cancelSubscriptionSchema = z
+  .object({
+    reason: z.string().trim().max(500).optional(),
+    immediate: z.boolean().optional(),
+  })
+  .strip();
+
+export const reactivateSubscriptionSchema = z
+  .object({
+    planId: z.string().trim().max(120).optional(),
+    billingCycle: z.enum(['MONTHLY', 'YEARLY']).optional(),
+    paymentMethod: saasPaymentMethodEnum.optional(),
+    provider: z.string().trim().max(60).optional(),
+  })
+  .strip();
+
+export const createOrganizationEstablishmentSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Nom du nouvel établissement requis (min. 2 caractères).').max(160),
+    city: z.string().trim().max(120).optional(),
+    address: z.string().trim().max(260).optional(),
+    phone: z.string().trim().max(40).optional(),
+  })
+  .strip();
+

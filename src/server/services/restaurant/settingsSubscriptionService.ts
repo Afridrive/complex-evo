@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import { generateId, withTransaction } from '../../db.ts';
 import { type AuthContext, recordAudit } from '../../auth.ts';
+import { logStructured } from '../../logger.ts';
 import { restaurantRepository } from '../../repositories/restaurantRepository.ts';
 import { AppError } from '../errors.ts';
 import { isDisallowedInternalHost, sendRawBytesOverTcp } from '../printerRelay.ts';
@@ -222,8 +224,15 @@ export async function checkoutSubscription(
   const { resto } = await restaurantRepository.findRestaurantSettings(rid);
   const invoiceId = generateId('inv');
   const year = now.getFullYear();
-  const seq = Math.floor(1000 + Math.random() * 9000);
-  const invoiceNumber = `INV-${year}-${seq}`;
+  const invoiceNumber = `INV-${year}-${crypto.randomInt(10000, 99999)}`;
+  const effectiveBaseUrl = (
+    baseUrl ||
+    process.env.APP_URL ||
+    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000')
+  ).trim();
+  if (!effectiveBaseUrl) {
+    throw new AppError(503, 'URL publique de l’application non configurée.');
+  }
 
   let gatewayInit;
   try {
@@ -237,15 +246,21 @@ export async function checkoutSubscription(
       billingCycle: cycle,
       amountXof,
       paymentMethod: String(paymentMethod),
-      baseUrl: baseUrl || process.env.APP_URL || 'http://localhost:3000',
+      baseUrl: effectiveBaseUrl,
       isRenewal: renewalFlag,
     });
   } catch (err) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    logStructured('error', 'saas_checkout.gateway_error', {
+      restaurantId: rid,
+      invoiceId,
+      error: err,
+    });
     throw new AppError(
       502,
-      err instanceof Error
-        ? err.message
-        : 'Erreur de communication avec la passerelle de paiement.',
+      'Erreur de communication avec la passerelle de paiement.',
     );
   }
 
@@ -310,6 +325,8 @@ export async function checkoutSubscription(
         periodStart,
         periodEnd,
         now: now.toISOString(),
+        invoiceId,
+        invoiceNumber,
       },
       trx,
     );
