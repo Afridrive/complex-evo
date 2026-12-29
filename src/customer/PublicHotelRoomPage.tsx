@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   AlarmClock,
   BellRing,
@@ -68,38 +69,6 @@ interface RoomPortalContext {
   items: RoomPortalItem[];
 }
 
-const REQUEST_OPTIONS: Array<{
-  type: HotelServiceRequestType;
-  label: string;
-  desc: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  {
-    type: 'HOUSEKEEPING',
-    label: 'Ménage & Linge',
-    desc: 'Serviettes, draps ou nettoyage',
-    icon: Brush,
-  },
-  {
-    type: 'ROOM_SERVICE',
-    label: 'Demande repas / bar',
-    desc: 'Petit-déj, glace, couverts…',
-    icon: UtensilsCrossed,
-  },
-  {
-    type: 'WAKE_UP',
-    label: 'Réveil matinal',
-    desc: 'Programmer un appel de réveil',
-    icon: AlarmClock,
-  },
-  {
-    type: 'MAINTENANCE',
-    label: 'Assistance technique',
-    desc: 'Clim, TV, éclairage, plomberie',
-    icon: Wrench,
-  },
-];
-
 function sanitizeTelHref(raw: string): string {
   const cleaned = raw.replace(/[^\d+]/g, '');
   return cleaned ? `tel:${cleaned}` : '';
@@ -110,6 +79,7 @@ function getSafeImageUrl(raw?: string | null): string | null {
 }
 
 export function PublicHotelRoomPage() {
+  const { t } = useTranslation();
   const { slug = '', roomNumber = '' } = useParams();
   const decodedRoom = useMemo(() => {
     try {
@@ -118,6 +88,38 @@ export function PublicHotelRoomPage() {
       return roomNumber;
     }
   }, [roomNumber]);
+
+  const requestOptions: Array<{
+    type: HotelServiceRequestType;
+    label: string;
+    desc: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    {
+      type: 'HOUSEKEEPING',
+      label: t('publicHotelRoom.reqHousekeepingLabel'),
+      desc: t('publicHotelRoom.reqHousekeepingDesc'),
+      icon: Brush,
+    },
+    {
+      type: 'ROOM_SERVICE',
+      label: t('publicHotelRoom.reqRoomServiceLabel'),
+      desc: t('publicHotelRoom.reqRoomServiceDesc'),
+      icon: UtensilsCrossed,
+    },
+    {
+      type: 'WAKE_UP',
+      label: t('publicHotelRoom.reqWakeUpLabel'),
+      desc: t('publicHotelRoom.reqWakeUpDesc'),
+      icon: AlarmClock,
+    },
+    {
+      type: 'MAINTENANCE',
+      label: t('publicHotelRoom.reqMaintenanceLabel'),
+      desc: t('publicHotelRoom.reqMaintenanceDesc'),
+      icon: Wrench,
+    },
+  ];
 
   const [ctx, setCtx] = useState<RoomPortalContext | null>(null);
   const [loading, setLoading] = useState(true);
@@ -163,7 +165,7 @@ export function PublicHotelRoomPage() {
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data?.error || 'Impossible de charger l’espace chambre.');
+          throw new Error(data?.error || t('publicHotelRoom.loadError'));
         }
         return data as RoomPortalContext;
       })
@@ -177,7 +179,7 @@ export function PublicHotelRoomPage() {
       .catch((err) => {
         if (cancelled) return;
         setLoadError(
-          err instanceof Error ? err.message : 'Impossible de charger la chambre.',
+          err instanceof Error ? err.message : t('publicHotelRoom.loadFallback'),
         );
       })
       .finally(() => {
@@ -186,7 +188,7 @@ export function PublicHotelRoomPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug, decodedRoom]);
+  }, [slug, decodedRoom, t]);
 
   const filteredItems = useMemo(() => {
     if (!ctx) return [];
@@ -272,7 +274,7 @@ export function PublicHotelRoomPage() {
         },
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Commande impossible.');
+      if (!res.ok) throw new Error(data?.error || t('publicHotelRoom.orderError'));
       setOrderConfirmation({
         orderNumber: String(data.order?.orderNumber || ''),
         totalXof: Math.round(Number(data.order?.totalXof || cartTotalXof)),
@@ -282,7 +284,7 @@ export function PublicHotelRoomPage() {
       setOrderNotes('');
       setCartOpen(false);
     } catch (err) {
-      setOrderError(err instanceof Error ? err.message : 'Erreur lors de la commande.');
+      setOrderError(err instanceof Error ? err.message : t('publicHotelRoom.orderErrorGeneric'));
     } finally {
       setOrdering(false);
     }
@@ -307,11 +309,11 @@ export function PublicHotelRoomPage() {
         },
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Envoi impossible.');
+      if (!res.ok) throw new Error(data?.error || t('publicHotelRoom.reqError'));
       setReqSent(true);
       setMessage('');
     } catch (err) {
-      setReqError(err instanceof Error ? err.message : 'Erreur d’envoi.');
+      setReqError(err instanceof Error ? err.message : t('publicHotelRoom.reqErrorGeneric'));
     } finally {
       setSubmittingReq(false);
     }
@@ -330,7 +332,7 @@ export function PublicHotelRoomPage() {
               {safeLogoUrl ? (
                 <img
                   src={safeLogoUrl}
-                  alt={ctx?.hotel.name || 'Hôtel'}
+                  alt={ctx?.hotel.name || t('publicHotelRoom.hotelFallback')}
                   className="w-11 h-11 rounded-2xl object-cover bg-white/10 shrink-0"
                 />
               ) : (
@@ -340,10 +342,10 @@ export function PublicHotelRoomPage() {
               )}
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold text-[#5EEAD4] uppercase tracking-wider truncate">
-                  {ctx?.hotel.name || 'Portail Chambre'}
+                  {ctx?.hotel.name || t('publicHotelRoom.portalFallback')}
                 </p>
                 <h1 className="text-xl font-extrabold leading-tight">
-                  Chambre {decodedRoom}
+                  {t('publicHotelRoom.roomTitle', { num: decodedRoom })}
                 </h1>
                 {ctx && (
                   <p className="text-[11px] text-slate-300 truncate">
@@ -358,20 +360,20 @@ export function PublicHotelRoomPage() {
                 <a
                   href={telHref}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-medium text-white shrink-0"
-                  aria-label="Appeler la réception"
+                  aria-label={t('publicHotelRoom.callReceptionAria')}
                 >
                   <Phone className="w-3.5 h-3.5 text-[#5EEAD4]" />
-                  <span className="hidden sm:inline">Réception</span>
+                  <span className="hidden sm:inline">{t('publicHotelRoom.reception')}</span>
                 </a>
               )}
               <Link
                 to={slug ? `/hotel/${encodeURIComponent(slug)}` : '/'}
                 data-testid="room-portal-exit-btn"
                 className="inline-flex items-center gap-1 rounded-lg border border-white/20 hover:bg-white/10 px-2.5 py-1.5 text-[11px] font-medium text-white shrink-0"
-                aria-label="Quitter le portail chambre"
+                aria-label={t('publicHotelRoom.exitAria')}
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Quitter</span>
+                <span>{t('publicHotelRoom.exit')}</span>
               </Link>
             </div>
           </div>
@@ -381,8 +383,10 @@ export function PublicHotelRoomPage() {
               {(ctx.hotel.defaultCheckInTime || ctx.hotel.defaultCheckOutTime) && (
                 <span className="inline-flex items-center gap-1">
                   <Clock className="w-3 h-3 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                  Arrivée {ctx.hotel.defaultCheckInTime || '14:00'} · Départ{' '}
-                  {ctx.hotel.defaultCheckOutTime || '12:00'}
+                  {t('publicHotelRoom.checkinCheckout', {
+                    checkIn: ctx.hotel.defaultCheckInTime || '14:00',
+                    checkOut: ctx.hotel.defaultCheckOutTime || '12:00',
+                  })}
                 </span>
               )}
               {ctx.hotel.city && (
@@ -398,11 +402,13 @@ export function PublicHotelRoomPage() {
         {/* Loading / Error states */}
         {loading ? (
           <div className="rounded-3xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-500">
-            Chargement de votre espace chambre…
+            {t('publicHotelRoom.loading')}
           </div>
         ) : loadError ? (
           <div className="rounded-3xl bg-rose-50 border border-rose-200 p-6 text-center space-y-2">
-            <p className="text-sm font-extrabold text-rose-800">Espace indisponible</p>
+            <p className="text-sm font-extrabold text-rose-800">
+              {t('publicHotelRoom.unavailableTitle')}
+            </p>
             <p className="text-xs text-rose-700">{loadError}</p>
           </div>
         ) : (
@@ -419,7 +425,7 @@ export function PublicHotelRoomPage() {
                 }`}
               >
                 <UtensilsCrossed className="w-4 h-4" />
-                <span>Menu QR</span>
+                <span>{t('publicHotelRoom.tabMenu')}</span>
                 {cartCount > 0 && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
@@ -442,7 +448,7 @@ export function PublicHotelRoomPage() {
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Conciergerie</span>
+                <span>{t('publicHotelRoom.tabConcierge')}</span>
               </button>
             </div>
 
@@ -453,24 +459,26 @@ export function PublicHotelRoomPage() {
                   <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5 space-y-2 text-xs">
                     <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
                       <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                      <span>Commande envoyée ({orderConfirmation.orderNumber})</span>
+                      <span>
+                        {t('publicHotelRoom.orderSentTitle', { num: orderConfirmation.orderNumber })}
+                      </span>
                     </div>
                     <p className="text-emerald-700">
-                      Montant : <strong>{formatFcfa(orderConfirmation.totalXof)}</strong> ·{' '}
+                      {t('publicHotelRoom.amountLabel')}
+                      <strong>{formatFcfa(orderConfirmation.totalXof)}</strong> ·{' '}
                       {orderConfirmation.billingPreference === 'ROOM_FOLIO'
-                        ? 'Portée sur la note de votre chambre.'
-                        : 'Règlement à la livraison / réception.'}
+                        ? t('publicHotelRoom.billingFolioDesc')
+                        : t('publicHotelRoom.billingDeliveryDesc')}
                     </p>
                     <p className="text-[11px] text-emerald-700/90">
-                      La cuisine et la réception ont été notifiées en temps réel pour la
-                      chambre {decodedRoom}.
+                      {t('publicHotelRoom.orderSentFollowup', { num: decodedRoom })}
                     </p>
                     <button
                       type="button"
                       onClick={() => setOrderConfirmation(null)}
                       className="mt-1 inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
                     >
-                      Nouvelle commande
+                      {t('publicHotelRoom.newOrder')}
                     </button>
                   </div>
                 )}
@@ -482,7 +490,7 @@ export function PublicHotelRoomPage() {
                   >
                     <span className="inline-flex items-center gap-2">
                       <UtensilsCrossed className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                      <span>Ouvrir aussi le menu QR complet de la table associée</span>
+                      <span>{t('publicHotelRoom.linkedTableQr')}</span>
                     </span>
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </Link>
@@ -492,11 +500,10 @@ export function PublicHotelRoomPage() {
                   <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center space-y-3 text-xs">
                     <UtensilsCrossed className="w-8 h-8 mx-auto text-slate-300" />
                     <p className="font-extrabold text-slate-800">
-                      Menu digital indisponible pour le moment
+                      {t('publicHotelRoom.menuUnavailableTitle')}
                     </p>
                     <p className="text-slate-500">
-                      Vous pouvez envoyer une demande de Room Service directement depuis
-                      l’onglet Conciergerie.
+                      {t('publicHotelRoom.menuUnavailableDesc')}
                     </p>
                     <button
                       type="button"
@@ -506,7 +513,7 @@ export function PublicHotelRoomPage() {
                       }}
                       className="rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white cursor-pointer"
                     >
-                      Demander le Room Service
+                      {t('publicHotelRoom.requestRoomService')}
                     </button>
                   </div>
                 ) : (
@@ -519,7 +526,7 @@ export function PublicHotelRoomPage() {
                           type="search"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Rechercher un plat, une boisson…"
+                          placeholder={t('publicHotelRoom.searchPlaceholder')}
                           className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-xs font-medium outline-none focus:border-[#1F6F5C]"
                         />
                       </div>
@@ -534,7 +541,7 @@ export function PublicHotelRoomPage() {
                               : 'bg-white text-slate-600 border-slate-200'
                           }`}
                         >
-                          Tout ({ctx.items.length})
+                          {t('publicHotelRoom.allCount', { count: ctx.items.length })}
                         </button>
                         {ctx.categories.map((cat) => (
                           <button
@@ -556,7 +563,7 @@ export function PublicHotelRoomPage() {
                     {/* Menu Items List */}
                     {filteredItems.length === 0 ? (
                       <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-                        Aucun article ne correspond à votre recherche.
+                        {t('publicHotelRoom.noMatch')}
                       </div>
                     ) : (
                       <div className="space-y-2.5">
@@ -615,7 +622,7 @@ export function PublicHotelRoomPage() {
                                   <button
                                     type="button"
                                     onClick={() => updateCartQty(item.id, 1)}
-                                    aria-label={`Ajouter ${item.name}`}
+                                    aria-label={t('publicHotelRoom.addAria', { name: item.name })}
                                     className="w-9 h-9 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white flex items-center justify-center cursor-pointer"
                                   >
                                     <Plus className="w-4 h-4" />
@@ -625,7 +632,7 @@ export function PublicHotelRoomPage() {
                                     <button
                                       type="button"
                                       onClick={() => updateCartQty(item.id, -1)}
-                                      aria-label={`Retirer ${item.name}`}
+                                      aria-label={t('publicHotelRoom.removeAria', { name: item.name })}
                                       className="w-7 h-7 rounded-lg bg-white text-slate-700 flex items-center justify-center shadow-xs cursor-pointer"
                                     >
                                       <Minus className="w-3.5 h-3.5" />
@@ -636,7 +643,7 @@ export function PublicHotelRoomPage() {
                                     <button
                                       type="button"
                                       onClick={() => updateCartQty(item.id, 1)}
-                                      aria-label={`Ajouter un de plus de ${item.name}`}
+                                      aria-label={t('publicHotelRoom.addMoreAria', { name: item.name })}
                                       className="w-7 h-7 rounded-lg bg-[#1F6F5C] text-white flex items-center justify-center cursor-pointer"
                                     >
                                       <Plus className="w-3.5 h-3.5" />
@@ -660,17 +667,18 @@ export function PublicHotelRoomPage() {
                 {reqSent ? (
                   <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center space-y-4">
                     <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
-                    <h2 className="text-lg font-extrabold">Demande transmise</h2>
+                    <h2 className="text-lg font-extrabold">
+                      {t('publicHotelRoom.reqSentTitle')}
+                    </h2>
                     <p className="text-xs text-slate-600">
-                      Notre équipe a bien reçu votre demande pour la chambre {decodedRoom}{' '}
-                      et s’en occupe rapidement.
+                      {t('publicHotelRoom.reqSentDesc', { num: decodedRoom })}
                     </p>
                     <button
                       type="button"
                       onClick={() => setReqSent(false)}
                       className="rounded-xl bg-[#2E8A73] text-white px-5 py-2.5 text-xs font-bold cursor-pointer"
                     >
-                      Faire une autre demande
+                      {t('publicHotelRoom.anotherRequest')}
                     </button>
                   </div>
                 ) : (
@@ -679,10 +687,10 @@ export function PublicHotelRoomPage() {
                     className="rounded-3xl border border-slate-200 bg-white p-5 space-y-4 text-xs shadow-sm"
                   >
                     <p className="font-extrabold text-slate-800">
-                      Comment notre conciergerie peut-elle vous aider ?
+                      {t('publicHotelRoom.conciergePrompt')}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
-                      {REQUEST_OPTIONS.map((opt) => {
+                      {requestOptions.map((opt) => {
                         const Icon = opt.icon;
                         const active = requestType === opt.type;
                         return (
@@ -707,7 +715,7 @@ export function PublicHotelRoomPage() {
                     {requestType === 'WAKE_UP' && (
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1">
-                          Heure souhaitée
+                          {t('publicHotelRoom.desiredTime')}
                         </label>
                         <input
                           type="time"
@@ -720,13 +728,13 @@ export function PublicHotelRoomPage() {
 
                     <div>
                       <label className="block font-semibold text-slate-700 mb-1">
-                        Précisions (optionnel)
+                        {t('publicHotelRoom.detailsOptional')}
                       </label>
                       <textarea
                         rows={3}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
-                        placeholder="Ex. 2 serviettes supplémentaires, café à 8h…"
+                        placeholder={t('publicHotelRoom.detailsPlaceholder')}
                         className="w-full rounded-xl border border-slate-300 px-3 py-2"
                       />
                     </div>
@@ -742,7 +750,7 @@ export function PublicHotelRoomPage() {
                       disabled={submittingReq}
                       className="w-full rounded-xl bg-[#2E8A73] hover:bg-[#23725E] text-white py-3 font-extrabold disabled:opacity-50 cursor-pointer"
                     >
-                      {submittingReq ? 'Envoi…' : 'Envoyer à la conciergerie'}
+                      {submittingReq ? t('publicHotelRoom.sending') : t('publicHotelRoom.sendConcierge')}
                     </button>
                   </form>
                 )}
@@ -766,7 +774,7 @@ export function PublicHotelRoomPage() {
                   {cartCount}
                 </span>
                 <ShoppingBag className="w-4 h-4 text-[#5EEAD4]" />
-                <span>Voir ma commande chambre</span>
+                <span>{t('publicHotelRoom.viewRoomOrder')}</span>
               </span>
               <span className="text-sm font-extrabold tabular-nums">
                 {formatFcfa(cartTotalXof)}
@@ -783,16 +791,16 @@ export function PublicHotelRoomPage() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
               <div>
                 <h2 className="text-sm font-extrabold text-slate-900">
-                  Commande Room Service · Ch. {decodedRoom}
+                  {t('publicHotelRoom.cartTitle', { num: decodedRoom })}
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Transmise à la cuisine et à la réception
+                  {t('publicHotelRoom.cartSubtitle')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                aria-label="Fermer le panier"
+                aria-label={t('publicHotelRoom.closeCartAria')}
                 className="rounded-lg p-1.5 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -826,7 +834,9 @@ export function PublicHotelRoomPage() {
               </div>
 
               <div className="space-y-2">
-                <p className="font-bold text-slate-700">Mode de règlement souhaité</p>
+                <p className="font-bold text-slate-700">
+                  {t('publicHotelRoom.billingMethodTitle')}
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -837,8 +847,12 @@ export function PublicHotelRoomPage() {
                         : 'border-slate-200'
                     }`}
                   >
-                    <p className="font-extrabold text-slate-900">Note de chambre</p>
-                    <p className="text-[10px] text-slate-500">À régler au check-out</p>
+                    <p className="font-extrabold text-slate-900">
+                      {t('publicHotelRoom.folioTitle')}
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      {t('publicHotelRoom.folioDesc')}
+                    </p>
                   </button>
                   <button
                     type="button"
@@ -849,8 +863,12 @@ export function PublicHotelRoomPage() {
                         : 'border-slate-200'
                     }`}
                   >
-                    <p className="font-extrabold text-slate-900">À la livraison</p>
-                    <p className="text-[10px] text-slate-500">Espèces / Mobile Money</p>
+                    <p className="font-extrabold text-slate-900">
+                      {t('publicHotelRoom.onDeliveryTitle')}
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      {t('publicHotelRoom.onDeliveryDesc')}
+                    </p>
                   </button>
                 </div>
               </div>
@@ -858,19 +876,19 @@ export function PublicHotelRoomPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">
-                    Votre nom (optionnel)
+                    {t('publicHotelRoom.yourNameLabel')}
                   </label>
                   <input
                     type="text"
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Ex. M. Koné"
+                    placeholder={t('publicHotelRoom.yourNamePlaceholder')}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-600 mb-1">
-                    Téléphone (optionnel)
+                    {t('publicHotelRoom.phoneLabel')}
                   </label>
                   <input
                     type="tel"
@@ -884,13 +902,13 @@ export function PublicHotelRoomPage() {
 
               <div>
                 <label className="block font-semibold text-slate-600 mb-1">
-                  Instructions / allergies (optionnel)
+                  {t('publicHotelRoom.notesLabel')}
                 </label>
                 <textarea
                   rows={2}
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
-                  placeholder="Ex. sans piment, livrer vers 20h…"
+                  placeholder={t('publicHotelRoom.notesPlaceholder')}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2"
                 />
               </div>
@@ -902,7 +920,9 @@ export function PublicHotelRoomPage() {
               )}
 
               <div className="flex items-center justify-between pt-2 border-t border-slate-200">
-                <span className="text-slate-600 font-semibold">Total estimé TTC</span>
+                <span className="text-slate-600 font-semibold">
+                  {t('publicHotelRoom.totalEstimatedTtc')}
+                </span>
                 <span className="text-lg font-extrabold text-[#1D2623] tabular-nums">
                   {formatFcfa(cartTotalXof)}
                 </span>
@@ -913,7 +933,7 @@ export function PublicHotelRoomPage() {
                 disabled={ordering || cartLines.length === 0}
                 className="w-full rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white py-3 font-extrabold disabled:opacity-50 cursor-pointer"
               >
-                {ordering ? 'Envoi en cuisine…' : 'Commander en chambre'}
+                {ordering ? t('publicHotelRoom.sendingKitchen') : t('publicHotelRoom.orderToRoom')}
               </button>
             </form>
           </div>

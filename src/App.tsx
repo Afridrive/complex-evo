@@ -8,6 +8,7 @@ import {
   useLocation,
 } from 'react-router-dom';
 import { AlertTriangle, Download, Smartphone, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './app/providers/AuthProvider';
 import { ProtectedRoute } from './app/guards/ProtectedRoute';
 import { ToastProvider, useToast } from './components/Toast';
@@ -321,14 +322,15 @@ const PlatformSettingsPage = lazy(() =>
 );
 
 function PageLoader() {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
-      aria-label="Chargement"
+      aria-label={t('appShell.loadingAria')}
       className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-xs font-semibold text-[#5B6662]"
     >
       <div className="w-8 h-8 rounded-full border-2 border-[#1F6F5C]/25 border-t-[#1F6F5C] animate-spin" />
-      <span>Chargement de l’interface Resto’MAX…</span>
+      <span>{t('appShell.loadingText')}</span>
     </div>
   );
 }
@@ -374,6 +376,7 @@ function MobileInstallFloatingTrigger({
   isInstalled: boolean;
   onTriggerInstall: () => Promise<boolean>;
 }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const { notify } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -416,7 +419,7 @@ function MobileInstallFloatingTrigger({
     if (isInstallable) {
       const ok = await onTriggerInstall();
       if (ok) {
-        notify('Resto’MAX est en cours d’installation.', 'success');
+        notify(t('appShell.installStarted'), 'success');
       }
       return;
     }
@@ -455,12 +458,12 @@ function MobileInstallFloatingTrigger({
               <Download className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-extrabold truncate">
-                  Télécharger l’app
+                  {t('appShell.downloadApp')}
                 </p>
                 <p className="text-[10px] text-[var(--rm-ink-muted)] truncate">
                   {isInstallable
-                    ? 'Installation directe Android / PWA'
-                    : 'Android & iOS · Serveur & Cuisine'}
+                    ? t('appShell.directInstallSub')
+                    : t('appShell.mobilePlatformsSub')}
                 </p>
               </div>
             </button>
@@ -473,10 +476,10 @@ function MobileInstallFloatingTrigger({
               <Smartphone className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-extrabold truncate">
-                  Choisir mon service
+                  {t('appShell.chooseService')}
                 </p>
                 <p className="text-[10px] text-[var(--rm-ink-muted)] truncate">
-                  Serveur ou Cuisine selon le poste
+                  {t('appShell.chooseServiceSub')}
                 </p>
               </div>
             </Link>
@@ -497,13 +500,13 @@ function MobileInstallFloatingTrigger({
             className="min-h-[44px] pl-3.5 pr-2.5 flex items-center gap-2 text-xs font-extrabold cursor-pointer active:scale-[0.98] transition-transform"
           >
             <Download className="w-4 h-4 text-[#2E8A73] dark:text-white shrink-0" />
-            <span className="whitespace-nowrap">Télécharger l’app</span>
+            <span className="whitespace-nowrap">{t('appShell.downloadApp')}</span>
           </button>
           <button
             type="button"
             onClick={handleDismiss}
             data-testid="mobile-pwa-floating-dismiss-btn"
-            aria-label="Masquer le bouton d’installation"
+            aria-label={t('appShell.hideInstallAria')}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center border-l border-white/15 hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -526,6 +529,7 @@ function MobileInstallFloatingTrigger({
 }
 
 export default function App() {
+  const { t } = useTranslation();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState<boolean>(() =>
@@ -548,10 +552,7 @@ export default function App() {
 
     const handleGmpQuotaExceeded = (e: Event) => {
       const detail = (e as CustomEvent<{ message?: string }>).detail;
-      setGmpQuotaMessage(
-        detail?.message ||
-          'Google Maps a atteint sa limite temporaire : saisissez votre adresse manuellement pour finaliser la livraison.',
-      );
+      setGmpQuotaMessage(detail?.message || t('appShell.mapsQuotaFallback'));
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -565,7 +566,7 @@ export default function App() {
       window.removeEventListener('appinstalled', handleAppInstalled);
       window.removeEventListener('gmp-quota-exceeded', handleGmpQuotaExceeded);
     };
-  }, []);
+  }, [t]);
 
   const handleTriggerInstall = useCallback(async () => {
     if (!deferredPrompt) return false;
@@ -599,7 +600,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setGmpQuotaMessage(null)}
-                    aria-label="Fermer l’alerte Google Maps"
+                    aria-label={t('appShell.closeMapsAlertAria')}
                     className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white shrink-0 cursor-pointer"
                   >
                     <X className="w-4 h-4" />

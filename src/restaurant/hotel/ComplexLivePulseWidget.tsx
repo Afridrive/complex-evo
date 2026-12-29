@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import { apiFetch } from '../../services/api';
@@ -11,6 +12,7 @@ interface ComplexLivePulseWidgetProps {
 }
 
 function OccupancyRing({ percent }: { percent: number }) {
+  const { t } = useTranslation();
   const safe = Math.max(0, Math.min(100, Math.round(percent)));
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
@@ -22,7 +24,7 @@ function OccupancyRing({ percent }: { percent: number }) {
         viewBox="0 0 84 84"
         className="w-full h-full -rotate-90"
         role="img"
-        aria-label={`Taux d'occupation hôtel : ${safe}%`}
+        aria-label={t('complexLivePulse.occupancyAria', { percent: safe })}
       >
         <circle
           cx="42"
@@ -58,6 +60,7 @@ export function ComplexLivePulseWidget({
   refreshSignal = 0,
   showDirectionLink = true,
 }: ComplexLivePulseWidgetProps) {
+  const { t } = useTranslation();
   const [pulse, setPulse] = useState<ComplexLivePulse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,12 +77,12 @@ export function ComplexLivePulseWidget({
       setError(
         err instanceof Error
           ? err.message
-          : 'Indicateurs temps réel indisponibles.',
+          : t('complexLivePulse.unavailable'),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadPulse();
@@ -104,12 +107,12 @@ export function ComplexLivePulseWidget({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--rm-border-subtle)]">
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-[var(--rm-ink)] tracking-tight">
-            Pilotage unifié du complexe
+            {t('complexLivePulse.title')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums mt-0.5">
-            Occupation hôtelière et chiffre d’affaires restaurant du jour
+            {t('complexLivePulse.subtitle')}
             {pulse?.updatedAt
-              ? ` · Actualisé à ${formatTimeFr(pulse.updatedAt)}`
+              ? t('complexLivePulse.updatedAt', { time: formatTimeFr(pulse.updatedAt) })
               : ''}
           </p>
         </div>
@@ -119,18 +122,18 @@ export function ComplexLivePulseWidget({
             type="button"
             onClick={() => void loadPulse()}
             disabled={loading}
-            aria-label="Actualiser les indicateurs en direct"
+            aria-label={t('complexLivePulse.refreshAria')}
             className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Actualiser</span>
+            <span className="hidden sm:inline">{t('complexLivePulse.refresh')}</span>
           </button>
           {showDirectionLink && (
             <Link
               to="/app/hotel/direction"
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--rm-accent)] hover:bg-[var(--rm-accent-hover)] text-xs font-medium text-[var(--rm-accent-ink)] transition-colors whitespace-nowrap"
             >
-              <span>Direction Groupe</span>
+              <span>{t('complexLivePulse.groupDirection')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           )}
@@ -150,32 +153,32 @@ export function ComplexLivePulseWidget({
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                  Occupation hôtel
+                  {t('complexLivePulse.hotelOccupancy')}
                 </span>
                 <Link
                   to="/app/hotel"
                   className="text-xs font-medium text-[var(--rm-accent)] hover:underline shrink-0"
                 >
-                  Ouvrir PMS
+                  {t('complexLivePulse.openPms')}
                 </Link>
               </div>
               <div className="text-2xl font-semibold tracking-tight text-[var(--rm-ink)] tabular-nums">
                 {pulse.hotel.occupiedRooms} / {pulse.hotel.sellableRooms}
                 <span className="ml-2 text-xs font-normal text-[var(--rm-ink-muted)]">
-                  chambre(s) occupée(s)
+                  {t('complexLivePulse.roomsOccupied')}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--rm-ink-muted)] tabular-nums">
-                <span>{pulse.hotel.availableRooms} libre(s)</span>
+                <span>{t('complexLivePulse.available', { count: pulse.hotel.availableRooms })}</span>
                 <span aria-hidden="true">·</span>
-                <span>{pulse.hotel.arrivalsToday} arrivée(s)</span>
+                <span>{t('complexLivePulse.arrivals', { count: pulse.hotel.arrivalsToday })}</span>
                 <span aria-hidden="true">·</span>
-                <span>{pulse.hotel.departuresToday} départ(s)</span>
+                <span>{t('complexLivePulse.departures', { count: pulse.hotel.departuresToday })}</span>
                 {pulse.hotel.todayCollectedXof > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="text-[var(--rm-accent)] font-medium">
-                      Encaissé {formatFcfa(pulse.hotel.todayCollectedXof)}
+                      {t('complexLivePulse.collected', { amount: formatFcfa(pulse.hotel.todayCollectedXof) })}
                     </span>
                   </>
                 )}
@@ -187,13 +190,13 @@ export function ComplexLivePulseWidget({
           <div className="lg:pl-8 flex flex-col justify-center space-y-1.5 pt-5 border-t border-[var(--rm-border-subtle)] lg:pt-0 lg:border-t-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                Chiffre d’affaires restaurant (aujourd’hui)
+                {t('complexLivePulse.restaurantRevenue')}
               </span>
               <Link
                 to="/app/pos"
                 className="text-xs font-medium text-[var(--rm-accent)] hover:underline shrink-0"
               >
-                Ouvrir POS
+                {t('complexLivePulse.openPos')}
               </Link>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -201,22 +204,21 @@ export function ComplexLivePulseWidget({
                 {formatFcfa(pulse.restaurant.todayRevenueXof)}
               </div>
               <span className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-                {pulse.restaurant.todayOrdersCount} commande(s)
+                {t('complexLivePulse.orders', { count: pulse.restaurant.todayOrdersCount })}
                 {pulse.restaurant.pendingOrdersCount > 0
-                  ? ` · ${pulse.restaurant.pendingOrdersCount} en cours`
+                  ? t('complexLivePulse.inProgress', { count: pulse.restaurant.pendingOrdersCount })
                   : ''}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--rm-ink-muted)] tabular-nums">
-              <span>Encaissé {formatFcfa(pulse.restaurant.todayCollectedXof)}</span>
+              <span>{t('complexLivePulse.collected', { amount: formatFcfa(pulse.restaurant.todayCollectedXof) })}</span>
               <span aria-hidden="true">·</span>
               <span>
-                Ticket moy. {formatFcfa(pulse.restaurant.todayAvgBasketXof)}
+                {t('complexLivePulse.avgTicket', { amount: formatFcfa(pulse.restaurant.todayAvgBasketXof) })}
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-[var(--rm-accent)] font-medium">
-                Imputé chambres{' '}
-                {formatFcfa(pulse.restaurant.todayRoomChargedXof)}
+                {t('complexLivePulse.roomCharged', { amount: formatFcfa(pulse.restaurant.todayRoomChargedXof) })}
               </span>
             </div>
           </div>

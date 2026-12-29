@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -77,6 +78,7 @@ import {
 import type { HotelStaysController } from './useHotelStaysController';
 
 export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
+  const { t } = useTranslation();
   const {
     can,
     notify,
@@ -192,24 +194,35 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                    Folio {selectedStay.reference}
+                    {t('stayDetailModal.folioTitle', { ref: selectedStay.reference })}
                   </h3>
                   <span
                     className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${STAY_STATUS_BADGE[selectedStay.status]}`}
                   >
-                    {HOTEL_STAY_STATUS_LABELS[selectedStay.status]}
+                    {t(`hotelEnums.stayStatus.${selectedStay.status}`, {
+                      defaultValue: HOTEL_STAY_STATUS_LABELS[selectedStay.status],
+                    })}
                   </span>
                   {selectedStay.blacklistOverrideAt && (
                     <span
                       className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700"
-                      title={selectedStay.blacklistOverrideReason || 'Dérogation liste noire'}
+                      title={
+                        selectedStay.blacklistOverrideReason ||
+                        t('stayDetailModal.blacklistOverride')
+                      }
                     >
-                      <Ban className="w-2.5 h-2.5" /> Dérogation liste noire
+                      <Ban className="w-2.5 h-2.5" /> {t('stayDetailModal.blacklistOverride')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                  {selectedStay.guestName} · Ch. {selectedStay.roomNumber} ({selectedStay.roomTypeName}) · {formatShortDateFr(selectedStay.checkInDate)} → {formatShortDateFr(selectedStay.checkOutDate)}
+                  {t('stayDetailModal.subtitle', {
+                    guest: selectedStay.guestName,
+                    room: selectedStay.roomNumber,
+                    roomType: selectedStay.roomTypeName,
+                    checkIn: formatShortDateFr(selectedStay.checkInDate),
+                    checkOut: formatShortDateFr(selectedStay.checkOutDate),
+                  })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 no-print">
@@ -219,7 +232,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                 >
                   <History className="w-3.5 h-3.5" />
-                  <span>Historique</span>
+                  <span>{t('stayDetailModal.history')}</span>
                 </button>
                 <button
                   type="button"
@@ -227,7 +240,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Message</span>
+                  <span>{t('stayDetailModal.message')}</span>
                 </button>
                 <button
                   type="button"
@@ -235,7 +248,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                   className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>Facture PDF</span>
+                  <span>{t('stayDetailModal.invoicePdf')}</span>
                 </button>
                 <button
                   type="button"
@@ -243,7 +256,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Imprimer</span>
+                  <span>{t('stayDetailModal.print')}</span>
                 </button>
                 <button
                   type="button"
@@ -260,7 +273,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-3">
                   <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-                    Total facturé
+                    {t('stayDetailModal.totalCharged')}
                   </p>
                   <p className="mt-1 text-base font-extrabold text-[var(--rm-ink)]">
                     {formatFcfa(selectedStay.totalChargesXof)}
@@ -268,7 +281,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-3">
                   <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-                    Total encaissé
+                    {t('stayDetailModal.totalPaid')}
                   </p>
                   <p className="mt-1 text-base font-extrabold text-emerald-600 dark:text-emerald-400">
                     {formatFcfa(selectedStay.totalPaidXof)}
@@ -276,7 +289,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-3">
                   <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-                    Reste dû
+                    {t('stayDetailModal.balanceDue')}
                   </p>
                   <p
                     className={`mt-1 text-base font-extrabold ${
@@ -293,39 +306,56 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
               {/* Décomposition tarifaire certifiée */}
               <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)]/70 p-3 space-y-1.5">
                 <div className="text-[11px] font-extrabold text-[var(--rm-ink)]">
-                  Tarification certifiée (snapshot serveur XOF)
+                  {t('stayDetailModal.certifiedPricing')}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px] tabular-nums">
                   <div>
-                    <span className="text-[var(--rm-ink-muted)] block">Sous-total base</span>
+                    <span className="text-[var(--rm-ink-muted)] block">
+                      {t('stayDetailModal.baseSubtotal')}
+                    </span>
                     <strong>{formatFcfa(selectedStay.baseSubtotalXof ?? 0)}</strong>
                   </div>
                   <div>
-                    <span className="text-[var(--rm-ink-muted)] block">Majorations</span>
+                    <span className="text-[var(--rm-ink-muted)] block">
+                      {t('stayDetailModal.surcharges')}
+                    </span>
                     <strong>{formatFcfa(selectedStay.surchargeXof ?? 0)}</strong>
                   </div>
                   <div>
-                    <span className="text-[var(--rm-ink-muted)] block">Remises</span>
+                    <span className="text-[var(--rm-ink-muted)] block">
+                      {t('stayDetailModal.discounts')}
+                    </span>
                     <strong className="text-emerald-600 dark:text-emerald-400">
                       -{formatFcfa(selectedStay.discountXof ?? 0)}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-[var(--rm-ink-muted)] block">Hébergement TTC</span>
+                    <span className="text-[var(--rm-ink-muted)] block">
+                      {t('stayDetailModal.roomTotal')}
+                    </span>
                     <strong>{formatFcfa(selectedStay.roomTotalXof ?? 0)}</strong>
                   </div>
                   <div>
-                    <span className="text-[var(--rm-ink-muted)] block">TVA ({selectedStay.vatRatePercent ?? 18}%)</span>
+                    <span className="text-[var(--rm-ink-muted)] block">
+                      {t('stayDetailModal.vatLabel', { rate: selectedStay.vatRatePercent ?? 18 })}
+                    </span>
                     <strong>{formatFcfa(selectedStay.vatAmountXof ?? 0)}</strong>
                   </div>
                   <div>
-                    <span className="text-[var(--rm-ink-muted)] block">Taxe séjour</span>
+                    <span className="text-[var(--rm-ink-muted)] block">
+                      {t('stayDetailModal.cityTax')}
+                    </span>
                     <strong>{formatFcfa(selectedStay.cityTaxTotalXof ?? 0)}</strong>
                   </div>
                 </div>
                 {selectedStay.cancellationReason && (
                   <p className="text-[11px] text-rose-700 dark:text-rose-300 pt-1 border-t border-[var(--rm-border)]">
-                    Motif ({HOTEL_STAY_STATUS_LABELS[selectedStay.status]}) : {selectedStay.cancellationReason}
+                    {t('stayDetailModal.reasonLine', {
+                      status: t(`hotelEnums.stayStatus.${selectedStay.status}`, {
+                        defaultValue: HOTEL_STAY_STATUS_LABELS[selectedStay.status],
+                      }),
+                      reason: selectedStay.cancellationReason,
+                    })}
                   </p>
                 )}
               </div>
@@ -340,7 +370,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>Modifier dates / chambre</span>
+                    <span>{t('stayDetailModal.editDatesRoom')}</span>
                   </button>
                   {selectedStay.status === 'RESERVED' && (
                     <>
@@ -351,7 +381,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
                       >
                         <LogIn className="w-3.5 h-3.5" />
-                        <span>Effectuer le Check-in</span>
+                        <span>{t('stayDetailModal.checkInBtn')}</span>
                       </button>
                       <button
                         type="button"
@@ -366,7 +396,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                         }}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 font-bold text-amber-800 dark:text-amber-300 cursor-pointer"
                       >
-                        <span>No-show</span>
+                        <span>{t('stayDetailModal.noShowBtn')}</span>
                       </button>
                       <button
                         type="button"
@@ -382,7 +412,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                         className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 px-3 py-2 font-bold text-rose-700 dark:text-rose-300 cursor-pointer"
                       >
                         <Ban className="w-3.5 h-3.5" />
-                        <span>Annuler</span>
+                        <span>{t('stayDetailModal.cancelBtn')}</span>
                       </button>
                     </>
                   )}
@@ -395,7 +425,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F5C] px-4 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        <span>Clôturer le séjour (Check-out)</span>
+                        <span>{t('stayDetailModal.checkOutBtn')}</span>
                       </button>
                       {selectedStay.balanceDueXof > 0 && (
                         <label className="inline-flex items-center gap-2 font-semibold text-[var(--rm-ink)]">
@@ -404,7 +434,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                             checked={allowPendingBalance}
                             onChange={(e) => setAllowPendingBalance(e.target.checked)}
                           />
-                          <span>Autoriser le départ avec solde en attente</span>
+                          <span>{t('stayDetailModal.allowPendingBalance')}</span>
                         </label>
                       )}
                     </div>
@@ -418,7 +448,13 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                 selectedStay.status === 'NO_SHOW') && (
                 <div className="flex items-center gap-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--rm-ink-muted)] no-print">
                   <Lock className="w-3.5 h-3.5 shrink-0" />
-                  <span>Ce séjour est clôturé ({HOTEL_STAY_STATUS_LABELS[selectedStay.status]}) et ne peut plus être modifié ni rouvert.</span>
+                  <span>
+                    {t('stayDetailModal.closedBanner', {
+                      status: t(`hotelEnums.stayStatus.${selectedStay.status}`, {
+                        defaultValue: HOTEL_STAY_STATUS_LABELS[selectedStay.status],
+                      }),
+                    })}
+                  </span>
                 </div>
               )}
 
@@ -430,7 +466,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-extrabold text-[var(--rm-ink)]">
-                      Modifier la réservation (recalcul tarifaire automatique)
+                      {t('stayDetailModal.editStayTitle')}
                     </span>
                     <button
                       type="button"
@@ -449,7 +485,10 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                     >
                       {rooms.map((r) => (
                         <option key={r.id} value={r.id}>
-                          Ch. {r.number} — {r.roomTypeName}
+                          {t('stayDetailModal.roomOption', {
+                            number: r.number,
+                            roomType: r.roomTypeName,
+                          })}
                         </option>
                       ))}
                     </select>
@@ -485,10 +524,11 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       }
                       className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                     >
-                      <option value="">Sans fiche CRM liée</option>
+                      <option value="">{t('stayDetailModal.noCrmGuest')}</option>
                       {guests.map((g) => (
                         <option key={g.id} value={g.id}>
-                          {g.fullName} {g.blacklisted ? '(Liste noire)' : ''}
+                          {g.fullName}{' '}
+                          {g.blacklisted ? t('stayDetailModal.blacklistedTag') : ''}
                         </option>
                       ))}
                     </select>
@@ -504,7 +544,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       }
                       className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                     >
-                      <option value="">Tarif individuel</option>
+                      <option value="">{t('stayDetailModal.individualRate')}</option>
                       {companies.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -526,13 +566,15 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                           }
                           className="accent-rose-600"
                         />
-                        Dérogation liste noire pour {editSelectedGuest.fullName}
+                        {t('stayDetailModal.blacklistOverrideFor', {
+                          name: editSelectedGuest.fullName,
+                        })}
                       </label>
                       {editStayForm.allowBlacklistedOverride && (
                         <input
                           required
                           type="text"
-                          placeholder="Motif obligatoire (min. 5 caractères) *"
+                          placeholder={t('stayDetailModal.overrideReasonPlaceholder')}
                           value={editStayForm.blacklistOverrideReason}
                           onChange={(e) =>
                             setEditStayForm({
@@ -551,14 +593,14 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       onClick={() => setEditStayOpen(false)}
                       className="rounded-xl border border-[var(--rm-border)] px-3 py-1.5 font-semibold text-[var(--rm-ink)] cursor-pointer"
                     >
-                      Annuler
+                      {t('stayDetailModal.cancelBtn')}
                     </button>
                     <button
                       type="submit"
                       disabled={busy}
                       className="rounded-xl bg-[#1F6F5C] px-4 py-1.5 font-bold text-white cursor-pointer"
                     >
-                      Enregistrer
+                      {t('stayDetailModal.save')}
                     </button>
                   </div>
                 </form>
@@ -567,17 +609,17 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
               {/* Prestations du folio */}
               <div className="space-y-2.5">
                 <h4 className="font-extrabold text-[var(--rm-ink)]">
-                  Détail des prestations & consommations
+                  {t('stayDetailModal.servicesTitle')}
                 </h4>
                 <div className="rounded-xl border border-[var(--rm-border)] overflow-hidden">
                   <table className="w-full text-left">
                     <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                       <tr>
-                        <th className="px-3 py-2 font-bold">Catégorie</th>
-                        <th className="px-3 py-2 font-bold">Description</th>
-                        <th className="px-3 py-2 font-bold text-right">Qté</th>
-                        <th className="px-3 py-2 font-bold text-right">PU</th>
-                        <th className="px-3 py-2 font-bold text-right">Total</th>
+                        <th className="px-3 py-2 font-bold">{t('stayDetailModal.colCategory')}</th>
+                        <th className="px-3 py-2 font-bold">{t('stayDetailModal.colDescription')}</th>
+                        <th className="px-3 py-2 font-bold text-right">{t('stayDetailModal.colQty')}</th>
+                        <th className="px-3 py-2 font-bold text-right">{t('stayDetailModal.colUnitPrice')}</th>
+                        <th className="px-3 py-2 font-bold text-right">{t('stayDetailModal.colTotal')}</th>
                         {canWrite && selectedStay.status !== 'CHECKED_OUT' && (
                           <th className="px-3 py-2 w-10 no-print" />
                         )}
@@ -587,7 +629,9 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       {(selectedStay.folioItems || []).map((item) => (
                         <tr key={item.id}>
                           <td className="px-3 py-2 font-semibold text-[var(--rm-ink-muted)]">
-                            {HOTEL_FOLIO_CATEGORY_LABELS[item.category]}
+                            {t(`hotelEnums.folioCategory.${item.category}`, {
+                              defaultValue: HOTEL_FOLIO_CATEGORY_LABELS[item.category],
+                            })}
                           </td>
                           <td className="px-3 py-2 text-[var(--rm-ink)]">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -599,7 +643,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                                   className="inline-flex items-center gap-1 rounded bg-[#2E8A73]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#1B5B4B] dark:text-[#5EEAD4] hover:bg-[#2E8A73]/20 cursor-pointer no-print"
                                 >
                                   <PenLine className="w-2.5 h-2.5" />
-                                  <span>Signé</span>
+                                  <span>{t('stayDetailModal.signed')}</span>
                                 </button>
                               )}
                             </div>
@@ -621,7 +665,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                                     })
                                   }
                                   className="text-rose-500 hover:text-rose-700 cursor-pointer"
-                                  aria-label="Supprimer la ligne"
+                                  aria-label={t('stayDetailModal.deleteLineAria')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -662,14 +706,16 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                           ] as HotelFolioCategory[]
                         ).map((cat) => (
                           <option key={cat} value={cat}>
-                            {HOTEL_FOLIO_CATEGORY_LABELS[cat]}
+                            {t(`hotelEnums.folioCategory.${cat}`, {
+                              defaultValue: HOTEL_FOLIO_CATEGORY_LABELS[cat],
+                            })}
                           </option>
                         ))}
                       </select>
                       <input
                         required
                         type="text"
-                        placeholder="Ex. Dîner room service"
+                        placeholder={t('stayDetailModal.extraPlaceholder')}
                         value={folioForm.description}
                         onChange={(e) =>
                           setFolioForm({ ...folioForm, description: e.target.value })
@@ -705,7 +751,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                         disabled={busy}
                         className="sm:col-span-2 rounded-xl bg-[#1D2623] dark:bg-[#1F6F5C] px-3 py-2 font-bold text-white cursor-pointer"
                       >
-                        + Extra
+                        {t('stayDetailModal.addExtraBtn')}
                       </button>
                     </form>
                   )}
@@ -718,7 +764,9 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       className="rounded-xl border border-[var(--rm-accent-border)] bg-[var(--rm-accent-soft)] p-3 space-y-2 no-print"
                     >
                       <div className="text-[11px] font-extrabold text-orange-700 dark:text-orange-400">
-                        Commander au restaurant (Chambre {selectedStay.roomNumber || '?'}) — Enregistrement restaurant + facture globale
+                        {t('stayDetailModal.restoOrderTitle', {
+                          room: selectedStay.roomNumber || '?',
+                        })}
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                         <select
@@ -731,15 +779,15 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                           }
                           className="sm:col-span-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                         >
-                          <option value="ROOM_SERVICE">Room Service</option>
-                          <option value="BREAKFAST">Petit-déjeuner</option>
-                          <option value="MINIBAR">Minibar</option>
-                          <option value="OTHER">Autre resto</option>
+                          <option value="ROOM_SERVICE">{t('stayDetailModal.restoRoomService')}</option>
+                          <option value="BREAKFAST">{t('stayDetailModal.restoBreakfast')}</option>
+                          <option value="MINIBAR">{t('stayDetailModal.restoMinibar')}</option>
+                          <option value="OTHER">{t('stayDetailModal.restoOther')}</option>
                         </select>
                         <input
                           required
                           type="text"
-                          placeholder="Plat / Boisson commandé"
+                          placeholder={t('stayDetailModal.restoItemPlaceholder')}
                           value={restoOrderForm.description}
                           onChange={(e) =>
                             setRestoOrderForm({ ...restoOrderForm, description: e.target.value })
@@ -775,7 +823,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                           disabled={busy}
                           className="sm:col-span-2 rounded-xl bg-[#1F6F5C] px-3 py-2 font-bold text-white cursor-pointer"
                         >
-                          Envoyer
+                          {t('stayDetailModal.sendBtn')}
                         </button>
                       </div>
                     </form>
@@ -785,7 +833,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
               {/* Paiements */}
               <div className="space-y-2.5">
                 <h4 className="font-extrabold text-[var(--rm-ink)]">
-                  Historique des encaissements
+                  {t('stayDetailModal.paymentsHistoryTitle')}
                 </h4>
                 {(selectedStay.payments || []).length > 0 ? (
                   <div className="space-y-1.5">
@@ -797,7 +845,9 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                           <span className="font-bold text-[var(--rm-ink)]">
-                            {HOTEL_PAYMENT_METHOD_LABELS[pay.method]}
+                            {t(`hotelEnums.paymentMethod.${pay.method}`, {
+                              defaultValue: HOTEL_PAYMENT_METHOD_LABELS[pay.method],
+                            })}
                           </span>
                           {pay.reference && (
                             <span className="font-mono text-[11px] text-[var(--rm-ink-muted)]">
@@ -813,7 +863,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                   </div>
                 ) : (
                   <p className="text-[var(--rm-ink-muted)]">
-                    Aucun règlement enregistré pour ce séjour.
+                    {t('stayDetailModal.noPayments')}
                   </p>
                 )}
 
@@ -833,7 +883,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                           amountXof: Number(e.target.value),
                         })
                       }
-                      placeholder="Montant"
+                      placeholder={t('stayDetailModal.amountPlaceholder')}
                       className="sm:col-span-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-[var(--rm-ink)]"
                     />
                     <select
@@ -849,14 +899,16 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       {(Object.keys(HOTEL_PAYMENT_METHOD_LABELS) as HotelPaymentMethod[]).map(
                         (m) => (
                           <option key={m} value={m}>
-                            {HOTEL_PAYMENT_METHOD_LABELS[m]}
+                            {t(`hotelEnums.paymentMethod.${m}`, {
+                              defaultValue: HOTEL_PAYMENT_METHOD_LABELS[m],
+                            })}
                           </option>
                         ),
                       )}
                     </select>
                     <input
                       type="text"
-                      placeholder="Réf. paiement"
+                      placeholder={t('stayDetailModal.paymentRefPlaceholder')}
                       value={paymentForm.reference}
                       onChange={(e) =>
                         setPaymentForm({ ...paymentForm, reference: e.target.value })
@@ -869,7 +921,7 @@ export function StayDetailModal({ ctrl }: { ctrl: HotelStaysController }) {
                       className="sm:col-span-3 inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 py-2 font-bold text-white hover:bg-emerald-700 cursor-pointer"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
-                      <span>Encaisser</span>
+                      <span>{t('stayDetailModal.collectBtn')}</span>
                     </button>
                   </form>
                 )}

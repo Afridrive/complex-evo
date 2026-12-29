@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -80,6 +81,7 @@ export function WorkspaceSpacesModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { user, can, hasFeature } = useAuth();
   const [query, setQuery] = useState('');
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
@@ -116,7 +118,7 @@ export function WorkspaceSpacesModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Tous les espaces de travail"
+      aria-label={t('uiShared.workspaceSpaces.dialogAria')}
       data-testid="workspace-spaces-modal"
       className="fixed inset-0 z-[65] flex items-center justify-center p-4 no-print"
     >
@@ -132,17 +134,17 @@ export function WorkspaceSpacesModal({
             </span>
             <div className="min-w-0">
               <h2 className="text-base font-semibold tracking-tight text-[var(--rm-ink)]">
-                Espaces de gestion
+                {t('uiShared.workspaceSpaces.title')}
               </h2>
               <p className="text-xs text-[var(--rm-ink-muted)] truncate">
-                Accès organisé selon vos permissions et les modules actifs de l’établissement.
+                {t('uiShared.workspaceSpaces.subtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('uiShared.workspaceSpaces.closeAria')}
             className="p-2 rounded-lg text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -156,7 +158,7 @@ export function WorkspaceSpacesModal({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filtrer un espace (réception, maintenance, finance, stocks, CRM…)"
+              placeholder={t('uiShared.workspaceSpaces.searchPlaceholder')}
               data-testid="workspace-spaces-search"
               className="w-full pl-9 pr-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)] placeholder:text-[var(--rm-ink-muted)] outline-none focus:border-[var(--rm-accent)]"
             />
@@ -167,14 +169,14 @@ export function WorkspaceSpacesModal({
           {grouped.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <p className="text-sm font-medium text-[var(--rm-ink)]">
-                Aucun espace trouvé pour « {query} »
+                {t('uiShared.workspaceSpaces.empty', { query })}
               </p>
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 className="text-xs font-medium text-[var(--rm-accent)] hover:underline cursor-pointer"
               >
-                Réinitialiser le filtre
+                {t('uiShared.workspaceSpaces.resetFilter')}
               </button>
             </div>
           ) : (

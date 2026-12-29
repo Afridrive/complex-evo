@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Play,
@@ -32,15 +33,15 @@ interface ComplexOperationsPanelProps {
 
 type SubView = 'orders' | 'catalog';
 
-const CATEGORY_OPTIONS: Array<{ value: 'ALL' | HotelComplexServiceCategory; label: string }> = [
-  { value: 'ALL', label: 'Toutes' },
-  { value: 'ROOM_SERVICE', label: 'Room service' },
-  { value: 'LAUNDRY', label: 'Blanchisserie' },
-  { value: 'SPA', label: 'Spa' },
-  { value: 'POOL', label: 'Piscine' },
-  { value: 'ACTIVITY', label: 'Activités' },
-  { value: 'EVENT', label: 'Événementiel' },
-  { value: 'OTHER', label: 'Annexes' },
+const CATEGORY_KEYS: Array<'ALL' | HotelComplexServiceCategory> = [
+  'ALL',
+  'ROOM_SERVICE',
+  'LAUNDRY',
+  'SPA',
+  'POOL',
+  'ACTIVITY',
+  'EVENT',
+  'OTHER',
 ];
 
 const ORDER_STATUS_TEXT: Record<HotelComplexServiceOrder['status'], string> = {
@@ -58,6 +59,7 @@ export function ComplexOperationsPanel({
   refreshTick,
   onChanged,
 }: ComplexOperationsPanelProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [subView, setSubView] = useState<SubView>('orders');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | HotelComplexServiceCategory>('ALL');
@@ -87,7 +89,7 @@ export function ComplexOperationsPanel({
     name: '',
     description: '',
     unitPriceXof: 15000,
-    unitLabel: 'prestation',
+    unitLabel: t('complexOps.defaultUnitLabel'),
   });
 
   const [billModalOrder, setBillModalOrder] = useState<HotelComplexServiceOrder | null>(null);
@@ -107,9 +109,9 @@ export function ComplexOperationsPanel({
       setOrders(ordersRes.orders || []);
       setCatalog(catalogRes.items || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur de chargement.', 'error');
+      notify(err instanceof Error ? err.message : t('complexOps.loadError'), 'error');
     }
-  }, [categoryFilter, notify]);
+  }, [categoryFilter, notify, t]);
 
   useEffect(() => {
     void loadData();
@@ -143,7 +145,7 @@ export function ComplexOperationsPanel({
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orderForm.title.trim()) {
-      notify('Veuillez saisir le libellé de la prestation.', 'error');
+      notify(t('complexOps.titleRequired'), 'error');
       return;
     }
     try {
@@ -165,7 +167,7 @@ export function ComplexOperationsPanel({
           billToFolioNow: Boolean(orderForm.billToFolioNow && orderForm.stayId),
         }),
       });
-      notify('Prestation enregistrée.', 'success');
+      notify(t('complexOps.orderCreated'), 'success');
       setShowCreateOrder(false);
       setOrderForm({
         catalogItemId: '',
@@ -184,7 +186,7 @@ export function ComplexOperationsPanel({
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Création impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('complexOps.createError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -200,11 +202,18 @@ export function ComplexOperationsPanel({
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      notify(`Prestation → ${HOTEL_COMPLEX_SERVICE_STATUS_LABELS[status]}`, 'success');
+      notify(
+        t('complexOps.statusUpdated', {
+          status: t(`hotelEnums.complexServiceStatus.${status}`, {
+            defaultValue: HOTEL_COMPLEX_SERVICE_STATUS_LABELS[status],
+          }),
+        }),
+        'success',
+      );
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Mise à jour impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('complexOps.updateError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -223,12 +232,12 @@ export function ComplexOperationsPanel({
         method: 'POST',
         body: JSON.stringify({ stayId: resolvedStayId }),
       });
-      notify('Prestation facturée sur le folio client.', 'success');
+      notify(t('complexOps.billedSuccess'), 'success');
       setBillModalOrder(null);
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Facturation folio impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('complexOps.billError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -237,7 +246,7 @@ export function ComplexOperationsPanel({
   const handleSaveCatalogItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catalogForm.name.trim()) {
-      notify('Veuillez indiquer un nom.', 'error');
+      notify(t('complexOps.nameRequired'), 'error');
       return;
     }
     try {
@@ -249,21 +258,21 @@ export function ComplexOperationsPanel({
           name: catalogForm.name.trim(),
           description: catalogForm.description.trim(),
           unitPriceXof: Math.max(0, Math.round(Number(catalogForm.unitPriceXof) || 0)),
-          unitLabel: catalogForm.unitLabel.trim() || 'prestation',
+          unitLabel: catalogForm.unitLabel.trim() || t('complexOps.defaultUnitLabel'),
         }),
       });
-      notify('Prestation ajoutée au catalogue.', 'success');
+      notify(t('complexOps.catalogAdded'), 'success');
       setShowCreateCatalog(false);
       setCatalogForm({
         category: 'SPA',
         name: '',
         description: '',
         unitPriceXof: 15000,
-        unitLabel: 'prestation',
+        unitLabel: t('complexOps.defaultUnitLabel'),
       });
       await loadData();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur d’enregistrement.', 'error');
+      notify(err instanceof Error ? err.message : t('complexOps.saveError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -275,10 +284,10 @@ export function ComplexOperationsPanel({
       await apiFetch(`/api/restaurant/hotel/complex-services/catalog/${item.id}`, {
         method: 'DELETE',
       });
-      notify('Prestation retirée du catalogue.', 'success');
+      notify(t('complexOps.catalogDeleted'), 'success');
       await loadData();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('complexOps.deleteError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -297,16 +306,17 @@ export function ComplexOperationsPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--rm-ink-muted)] tabular-nums">
           <span>
-            En cours : <strong className="text-[var(--rm-ink)]">{totals.pending}</strong>
+            {t('complexOps.kpiPending')}{' '}
+            <strong className="text-[var(--rm-ink)]">{totals.pending}</strong>
           </span>
           <span>·</span>
           <span>
-            CA prestations :{' '}
+            {t('complexOps.kpiRevenue')}{' '}
             <strong className="text-[var(--rm-ink)]">{formatFcfa(totals.revenue)}</strong>
           </span>
           <span>·</span>
           <span>
-            Facturé au folio :{' '}
+            {t('complexOps.kpiBilled')}{' '}
             <strong className="text-emerald-700 dark:text-emerald-300">
               {formatFcfa(totals.billed)}
             </strong>
@@ -324,7 +334,7 @@ export function ComplexOperationsPanel({
                   : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
               }`}
             >
-              Prestations ({orders.length})
+              {t('complexOps.tabOrders', { count: orders.length })}
             </button>
             <button
               type="button"
@@ -335,7 +345,7 @@ export function ComplexOperationsPanel({
                   : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
               }`}
             >
-              Catalogue ({catalog.length})
+              {t('complexOps.tabCatalog', { count: catalog.length })}
             </button>
           </div>
 
@@ -346,7 +356,7 @@ export function ComplexOperationsPanel({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Nouvelle prestation</span>
+              <span>{t('complexOps.newOrder')}</span>
             </button>
           )}
           {subView === 'catalog' && canManage && (
@@ -356,7 +366,7 @@ export function ComplexOperationsPanel({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Ajouter au catalogue</span>
+              <span>{t('complexOps.addCatalog')}</span>
             </button>
           )}
         </div>
@@ -364,18 +374,18 @@ export function ComplexOperationsPanel({
 
       {/* Filtre par pôle */}
       <div className="flex flex-wrap gap-1.5">
-        {CATEGORY_OPTIONS.map((opt) => (
+        {CATEGORY_KEYS.map((key) => (
           <button
-            key={opt.value}
+            key={key}
             type="button"
-            onClick={() => setCategoryFilter(opt.value)}
+            onClick={() => setCategoryFilter(key)}
             className={`min-h-[36px] rounded-lg border px-3 text-xs font-semibold transition-colors cursor-pointer ${
-              categoryFilter === opt.value
+              categoryFilter === key
                 ? 'border-[#1D2623] bg-[#1D2623] text-white dark:border-[#2E8A73] dark:bg-[#2E8A73]'
                 : 'border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
             }`}
           >
-            {opt.label}
+            {t(`complexOps.categories.${key}`)}
           </button>
         ))}
       </div>
@@ -388,7 +398,7 @@ export function ComplexOperationsPanel({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-              Enregistrer une prestation complexe
+              {t('complexOps.createOrderTitle')}
             </h3>
             <button
               type="button"
@@ -401,13 +411,15 @@ export function ComplexOperationsPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Prestation du catalogue</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.catalogItemLabel')}
+              </span>
               <select
                 value={orderForm.catalogItemId}
                 onChange={(e) => handleSelectCatalogItem(e.target.value)}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               >
-                <option value="">Saisie libre</option>
+                <option value="">{t('complexOps.freeEntry')}</option>
                 {catalog.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ({formatFcfa(c.unitPriceXof)})
@@ -417,7 +429,9 @@ export function ComplexOperationsPanel({
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Catégorie</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.categoryLabel')}
+              </span>
               <select
                 value={orderForm.category}
                 onChange={(e) =>
@@ -431,7 +445,9 @@ export function ComplexOperationsPanel({
                 {(Object.keys(HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS) as HotelComplexServiceCategory[]).map(
                   (key) => (
                     <option key={key} value={key}>
-                      {HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[key]}
+                      {t(`hotelEnums.complexServiceCategory.${key}`, {
+                        defaultValue: HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[key],
+                      })}
                     </option>
                   ),
                 )}
@@ -439,35 +455,45 @@ export function ComplexOperationsPanel({
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Séjour client actif</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.activeStayLabel')}
+              </span>
               <select
                 value={orderForm.stayId}
                 onChange={(e) => handleSelectStay(e.target.value)}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               >
-                <option value="">Aucun séjour lié (client externe)</option>
+                <option value="">{t('complexOps.noStayExternal')}</option>
                 {activeStays.map((s) => (
                   <option key={s.id} value={s.id}>
-                    Ch. {s.roomNumber} · {s.guestName} ({s.reference})
+                    {t('complexOps.stayOption', {
+                      room: s.roomNumber,
+                      guest: s.guestName,
+                      ref: s.reference,
+                    })}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Libellé</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.titleLabel')}
+              </span>
               <input
                 type="text"
                 required
                 value={orderForm.title}
                 onChange={(e) => setOrderForm((prev) => ({ ...prev, title: e.target.value }))}
-                placeholder="Ex. Massage relaxant 60 min"
+                placeholder={t('complexOps.titlePlaceholder')}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Chambre (optionnel)</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.roomOptional')}
+              </span>
               <select
                 value={orderForm.roomId}
                 onChange={(e) => setOrderForm((prev) => ({ ...prev, roomId: e.target.value }))}
@@ -476,25 +502,29 @@ export function ComplexOperationsPanel({
                 <option value="">—</option>
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Chambre {r.number}
+                    {t('complexOps.roomOption', { number: r.number })}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Nom du client</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.guestNameLabel')}
+              </span>
               <input
                 type="text"
                 value={orderForm.guestName}
                 onChange={(e) => setOrderForm((prev) => ({ ...prev, guestName: e.target.value }))}
-                placeholder="Ex. M. Koné"
+                placeholder={t('complexOps.guestNamePlaceholder')}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Quantité</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.quantityLabel')}
+              </span>
               <input
                 type="number"
                 min={1}
@@ -508,7 +538,9 @@ export function ComplexOperationsPanel({
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Prix unitaire (FCFA)</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.unitPriceLabel')}
+              </span>
               <input
                 type="number"
                 min={0}
@@ -521,12 +553,14 @@ export function ComplexOperationsPanel({
             </label>
 
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Intervenant</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.assignedToLabel')}
+              </span>
               <input
                 type="text"
                 value={orderForm.assignedTo}
                 onChange={(e) => setOrderForm((prev) => ({ ...prev, assignedTo: e.target.value }))}
-                placeholder="Ex. Praticienne Spa"
+                placeholder={t('complexOps.assignedToPlaceholder')}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               />
             </label>
@@ -543,12 +577,12 @@ export function ComplexOperationsPanel({
                 }
                 className="h-4 w-4 accent-[#2E8A73]"
               />
-              <span>Facturer immédiatement sur le folio client</span>
+              <span>{t('complexOps.billNow')}</span>
             </label>
 
             <div className="flex items-center gap-3">
               <span className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-                Total :{' '}
+                {t('complexOps.totalLabel')}{' '}
                 <strong className="text-sm text-[var(--rm-ink)]">
                   {formatFcfa(orderForm.quantity * orderForm.unitPriceXof)}
                 </strong>
@@ -558,7 +592,7 @@ export function ComplexOperationsPanel({
                 disabled={busyId === 'create-order'}
                 className="min-h-[42px] rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-4 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50 cursor-pointer"
               >
-                Enregistrer
+                {t('complexOps.save')}
               </button>
             </div>
           </div>
@@ -573,7 +607,7 @@ export function ComplexOperationsPanel({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-              Nouvelle offre au catalogue
+              {t('complexOps.createCatalogTitle')}
             </h3>
             <button
               type="button"
@@ -585,7 +619,9 @@ export function ComplexOperationsPanel({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Catégorie</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.categoryLabel')}
+              </span>
               <select
                 value={catalogForm.category}
                 onChange={(e) =>
@@ -599,25 +635,31 @@ export function ComplexOperationsPanel({
                 {(Object.keys(HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS) as HotelComplexServiceCategory[]).map(
                   (key) => (
                     <option key={key} value={key}>
-                      {HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[key]}
+                      {t(`hotelEnums.complexServiceCategory.${key}`, {
+                        defaultValue: HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[key],
+                      })}
                     </option>
                   ),
                 )}
               </select>
             </label>
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Nom</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.nameLabel')}
+              </span>
               <input
                 type="text"
                 required
                 value={catalogForm.name}
                 onChange={(e) => setCatalogForm((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder="Ex. Pressing costume"
+                placeholder={t('complexOps.namePlaceholder')}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)]"
               />
             </label>
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Tarif (FCFA)</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.rateLabel')}
+              </span>
               <input
                 type="number"
                 min={0}
@@ -629,12 +671,14 @@ export function ComplexOperationsPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-semibold text-[var(--rm-ink-muted)]">Unité</span>
+              <span className="font-semibold text-[var(--rm-ink-muted)]">
+                {t('complexOps.unitLabel')}
+              </span>
               <input
                 type="text"
                 value={catalogForm.unitLabel}
                 onChange={(e) => setCatalogForm((prev) => ({ ...prev, unitLabel: e.target.value }))}
-                placeholder="séance, pièce, journée…"
+                placeholder={t('complexOps.unitPlaceholder')}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 text-[var(--rm-ink)]"
               />
             </label>
@@ -645,7 +689,7 @@ export function ComplexOperationsPanel({
               disabled={busyId === 'create-catalog'}
               className="min-h-[42px] rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-4 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50 cursor-pointer"
             >
-              Enregistrer l’offre
+              {t('complexOps.saveOffer')}
             </button>
           </div>
         </form>
@@ -657,7 +701,7 @@ export function ComplexOperationsPanel({
           {orders.length === 0 ? (
             <div className="p-10 text-center text-xs text-[var(--rm-ink-muted)]">
               <Sparkles className="mx-auto mb-2 h-6 w-6 opacity-40" />
-              Aucune prestation enregistrée pour cette catégorie.
+              {t('complexOps.emptyOrders')}
             </div>
           ) : (
             orders.map((order) => (
@@ -671,20 +715,26 @@ export function ComplexOperationsPanel({
                       {order.title}
                     </span>
                     <span className={`font-semibold ${ORDER_STATUS_TEXT[order.status]}`}>
-                      {HOTEL_COMPLEX_SERVICE_STATUS_LABELS[order.status]}
+                      {t(`hotelEnums.complexServiceStatus.${order.status}`, {
+                        defaultValue: HOTEL_COMPLEX_SERVICE_STATUS_LABELS[order.status],
+                      })}
                     </span>
                     {order.billedToFolio && (
                       <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                        · Facturée folio
+                        {t('complexOps.billedFolio')}
                       </span>
                     )}
                   </div>
                   <div className="text-[var(--rm-ink-muted)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
-                    <span>{HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[order.category]}</span>
+                    <span>
+                      {t(`hotelEnums.complexServiceCategory.${order.category}`, {
+                        defaultValue: HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[order.category],
+                      })}
+                    </span>
                     {order.roomNumber && (
                       <>
                         <span>·</span>
-                        <span>Ch. {order.roomNumber}</span>
+                        <span>{t('complexOps.roomShort', { room: order.roomNumber })}</span>
                       </>
                     )}
                     {order.guestName && (
@@ -721,7 +771,7 @@ export function ComplexOperationsPanel({
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer"
                     >
                       <Play className="h-3.5 w-3.5" />
-                      <span>Démarrer</span>
+                      <span>{t('complexOps.startBtn')}</span>
                     </button>
                   )}
 
@@ -733,7 +783,7 @@ export function ComplexOperationsPanel({
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Terminer</span>
+                      <span>{t('complexOps.completeBtn')}</span>
                     </button>
                   )}
 
@@ -745,7 +795,7 @@ export function ComplexOperationsPanel({
                       className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#1D2623] dark:bg-[#2E8A73] px-2.5 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
                     >
                       <Receipt className="h-3.5 w-3.5" />
-                      <span>Facturer au folio</span>
+                      <span>{t('complexOps.billToFolioBtn')}</span>
                     </button>
                   )}
                 </div>
@@ -757,7 +807,7 @@ export function ComplexOperationsPanel({
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] divide-y divide-[var(--rm-border)]">
           {catalog.length === 0 ? (
             <div className="p-10 text-center text-xs text-[var(--rm-ink-muted)]">
-              Aucune prestation configurée dans le catalogue.
+              {t('complexOps.emptyCatalog')}
             </div>
           ) : (
             catalog.map((item) => (
@@ -768,7 +818,10 @@ export function ComplexOperationsPanel({
                 <div className="space-y-0.5 min-w-0">
                   <p className="text-sm font-semibold text-[var(--rm-ink)]">{item.name}</p>
                   <p className="text-[var(--rm-ink-muted)]">
-                    {HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[item.category]} · par {item.unitLabel}
+                    {t(`hotelEnums.complexServiceCategory.${item.category}`, {
+                      defaultValue: HOTEL_COMPLEX_SERVICE_CATEGORY_LABELS[item.category],
+                    })}{' '}
+                    · {t('complexOps.perUnit', { unit: item.unitLabel })}
                     {item.description ? ` · ${item.description}` : ''}
                   </p>
                 </div>
@@ -782,7 +835,7 @@ export function ComplexOperationsPanel({
                       disabled={busyId === item.id}
                       onClick={() => void handleDeleteCatalogItem(item)}
                       className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
-                      title="Supprimer du catalogue"
+                      title={t('complexOps.deleteCatalogTitle')}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -801,7 +854,7 @@ export function ComplexOperationsPanel({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-                  Facturer sur un folio client
+                  {t('complexOps.billModalTitle')}
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
                   {billModalOrder.title} · {formatFcfa(billModalOrder.totalXof)}
@@ -818,11 +871,13 @@ export function ComplexOperationsPanel({
 
             {activeStays.length === 0 ? (
               <p className="text-xs text-rose-700 dark:text-rose-300">
-                Aucun séjour actuellement en cours (check-in) pour imputer cette prestation.
+                {t('complexOps.noActiveStay')}
               </p>
             ) : (
               <label className="block space-y-1 text-xs">
-                <span className="font-semibold text-[var(--rm-ink-muted)]">Séjour destinataire</span>
+                <span className="font-semibold text-[var(--rm-ink-muted)]">
+                  {t('complexOps.targetStayLabel')}
+                </span>
                 <select
                   value={billStayId}
                   onChange={(e) => setBillStayId(e.target.value)}
@@ -830,7 +885,11 @@ export function ComplexOperationsPanel({
                 >
                   {activeStays.map((s) => (
                     <option key={s.id} value={s.id}>
-                      Ch. {s.roomNumber} · {s.guestName} ({s.reference})
+                      {t('complexOps.stayOption', {
+                        room: s.roomNumber,
+                        guest: s.guestName,
+                        ref: s.reference,
+                      })}
                     </option>
                   ))}
                 </select>
@@ -843,7 +902,7 @@ export function ComplexOperationsPanel({
                 onClick={() => setBillModalOrder(null)}
                 className="min-h-[40px] rounded-xl border border-[var(--rm-border)] px-3.5 text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('complexOps.cancel')}
               </button>
               <button
                 type="button"
@@ -851,7 +910,7 @@ export function ComplexOperationsPanel({
                 onClick={() => void handleBillToFolio(billModalOrder, billStayId)}
                 className="min-h-[40px] rounded-xl bg-[#1D2623] dark:bg-[#2E8A73] px-4 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
               >
-                Imputer au folio
+                {t('complexOps.chargeToFolioBtn')}
               </button>
             </div>
           </div>

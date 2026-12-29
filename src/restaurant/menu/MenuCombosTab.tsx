@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../services/api';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../components/Toast';
@@ -46,6 +47,7 @@ export function MenuCombosTab({
   errorGenericText,
   canWrite,
 }: MenuCombosTabProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [editingComboId, setEditingComboId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -190,12 +192,12 @@ export function MenuCombosTab({
       return;
     }
     if (rawValue > 20) {
-      setDiscountError('La réduction maximale autorisée pour un combo est de 20 %.');
+      setDiscountError(t('menuCombos.discountMaxError'));
       setComboForm((prev) => ({ ...prev, discountPercent: 20 }));
       return;
     }
     if (rawValue < 0) {
-      setDiscountError('La réduction doit être comprise entre 0 % et 20 %.');
+      setDiscountError(t('menuCombos.discountRangeError'));
       setComboForm((prev) => ({ ...prev, discountPercent: 0 }));
       return;
     }
@@ -210,11 +212,11 @@ export function MenuCombosTab({
     e.preventDefault();
     const validItems = resolvedRows.filter((row) => row.label.trim().length > 0);
     if (validItems.length === 0) {
-      notify('Sélectionnez ou ajoutez au moins un article dans le combo.', 'error');
+      notify(t('menuCombos.noItemsError'), 'error');
       return;
     }
     if (realTotalXof <= 0) {
-      notify('Sélectionnez des articles ou renseignez leur prix réel.', 'error');
+      notify(t('menuCombos.zeroPriceError'), 'error');
       return;
     }
 
@@ -240,13 +242,13 @@ export function MenuCombosTab({
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        notify('Combo mis à jour.', 'success');
+        notify(t('menuCombos.updatedToast'), 'success');
       } else {
         await apiFetch('/api/restaurant/combos', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        notify('Combo créé et publié sur la carte.', 'success');
+        notify(t('menuCombos.createdToast'), 'success');
       }
       resetForm();
       onCloseForm();
@@ -278,7 +280,7 @@ export function MenuCombosTab({
         resetForm();
       }
       setPendingDelete(null);
-      notify('Formule supprimée.', 'info');
+      notify(t('menuCombos.deletedToast'), 'info');
       onReload();
     } catch (err) {
       notify(err instanceof Error ? err.message : errorGenericText, 'error');
@@ -300,10 +302,10 @@ export function MenuCombosTab({
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-bold text-[var(--rm-ink)]">
-                {editingComboId ? 'Modifier le combo' : 'Configurer un combo ou une formule'}
+                {editingComboId ? t('menuCombos.editTitle') : t('menuCombos.createTitle')}
               </h2>
               <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                Associez les articles de votre carte pour additionner leurs prix réels et appliquez une réduction jusqu’à 20 %.
+                {t('menuCombos.formSubtitle')}
               </p>
             </div>
             <button
@@ -312,7 +314,7 @@ export function MenuCombosTab({
                 resetForm();
                 onCloseForm();
               }}
-              aria-label="Fermer le formulaire combo"
+              aria-label={t('menuCombos.closeFormAria')}
               className="p-1.5 rounded-lg border border-[var(--rm-border)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -321,23 +323,23 @@ export function MenuCombosTab({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-5">
-              <label className="block text-xs font-semibold mb-1">Nom du combo *</label>
+              <label className="block text-xs font-semibold mb-1">{t('menuCombos.nameLabel')}</label>
               <input
                 required
                 type="text"
                 data-testid="combo-name-input"
-                placeholder="Ex : Combo Dîner Kedjenou & Choukouya"
+                placeholder={t('menuCombos.namePlaceholder')}
                 value={comboForm.name}
                 onChange={(e) => setComboForm({ ...comboForm, name: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
               />
             </div>
             <div className="md:col-span-4">
-              <label className="block text-xs font-semibold mb-1">Description courte</label>
+              <label className="block text-xs font-semibold mb-1">{t('menuCombos.descriptionLabel')}</label>
               <input
                 type="text"
                 data-testid="combo-desc-input"
-                placeholder="Ex : Kedjenou de poulet + Vin + Eau + Choukouya"
+                placeholder={t('menuCombos.descriptionPlaceholder')}
                 value={comboForm.description}
                 onChange={(e) =>
                   setComboForm({ ...comboForm, description: e.target.value })
@@ -353,7 +355,7 @@ export function MenuCombosTab({
                   setComboForm({ ...comboForm, isDailySpecial: e.target.checked })
                 }
               />
-              <span>Mettre en avant (Menu du jour)</span>
+              <span>{t('menuCombos.dailySpecialLabel')}</span>
             </label>
           </div>
 
@@ -362,7 +364,7 @@ export function MenuCombosTab({
             <div className="p-3.5 rounded-xl bg-[var(--rm-bg)] border border-[var(--rm-border)] space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--rm-ink)]">
-                  Ajout rapide depuis vos articles
+                  {t('menuCombos.quickAddTitle')}
                 </span>
                 <div className="relative w-full sm:w-64">
                   <Search className="w-3.5 h-3.5 text-[var(--rm-ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -370,7 +372,7 @@ export function MenuCombosTab({
                     type="text"
                     value={quickSearch}
                     onChange={(e) => setQuickSearch(e.target.value)}
-                    placeholder="Rechercher un plat, vin, eau…"
+                    placeholder={t('menuCombos.quickSearchPlaceholder')}
                     className="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
                   />
                 </div>
@@ -399,7 +401,7 @@ export function MenuCombosTab({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--rm-ink)]">
-                Articles inclus et prix réels
+                {t('menuCombos.includedItemsTitle')}
               </span>
               <button
                 type="button"
@@ -414,7 +416,7 @@ export function MenuCombosTab({
                 }
                 className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer"
               >
-                + Ajouter une ligne
+                {t('menuCombos.addRowBtn')}
               </button>
             </div>
 
@@ -445,7 +447,7 @@ export function MenuCombosTab({
                     }}
                     className="sm:col-span-4 px-3 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
                   >
-                    <option value="">Choisir un article du menu…</option>
+                    <option value="">{t('menuCombos.selectItemPlaceholder')}</option>
                     {items.map((it) => (
                       <option key={it.id} value={it.id}>
                         {it.name} ({formatFcfa(getItemRealPrice(it))})
@@ -455,7 +457,7 @@ export function MenuCombosTab({
 
                   <input
                     type="text"
-                    placeholder="Libellé affiché sur la carte"
+                    placeholder={t('menuCombos.labelPlaceholder')}
                     value={ci.label}
                     onChange={(e) =>
                       setComboForm((prev) => ({
@@ -469,7 +471,7 @@ export function MenuCombosTab({
                   />
 
                   <div className="sm:col-span-2 flex items-center gap-1.5">
-                    <span className="text-[11px] text-[var(--rm-ink-muted)]">Qté</span>
+                    <span className="text-[11px] text-[var(--rm-ink-muted)]">{t('menuCombos.qtyLabel')}</span>
                     <input
                       type="number"
                       min={1}
@@ -511,7 +513,7 @@ export function MenuCombosTab({
                         step={50}
                         inputMode="numeric"
                         onKeyDown={(e) => preventDecimalKeyDown(e)}
-                        placeholder="Prix unitaire"
+                        placeholder={t('menuCombos.unitPricePlaceholder')}
                         value={ci.unitPriceXof || ''}
                         onChange={(e) =>
                           setComboForm((prev) => ({
@@ -540,7 +542,7 @@ export function MenuCombosTab({
                               : [{ label: '', quantity: 1, menuItemId: '', unitPriceXof: 0 }],
                         }))
                       }
-                      aria-label="Retirer cette ligne"
+                      aria-label={t('menuCombos.removeRowAria')}
                       className="p-1.5 text-[#C24B4B] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -559,7 +561,7 @@ export function MenuCombosTab({
                   htmlFor="combo-discount-input"
                   className="text-xs font-semibold text-[var(--rm-ink)]"
                 >
-                  Taux de réduction sur le combo (0 % à 20 % max)
+                  {t('menuCombos.discountRateLabel')}
                 </label>
                 <span className="text-xs font-bold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
                   -{clampedDiscount} %
@@ -585,7 +587,7 @@ export function MenuCombosTab({
                   min={0}
                   max={20}
                   step={1}
-                  aria-label="Curseur taux de réduction"
+                  aria-label={t('menuCombos.discountSliderAria')}
                   value={clampedDiscount}
                   onChange={(e) => handleDiscountChange(Number(e.target.value))}
                   className="flex-1 min-w-[140px] accent-[#1F6F5C] cursor-pointer"
@@ -615,20 +617,20 @@ export function MenuCombosTab({
 
             <div className="lg:col-span-5 p-3.5 rounded-xl bg-[var(--rm-bg)] border border-[var(--rm-border)] space-y-1.5">
               <div className="flex items-center justify-between text-xs text-[var(--rm-ink-muted)]">
-                <span>Prix réel cumulé des articles</span>
+                <span>{t('menuCombos.realTotalLabel')}</span>
                 <span data-testid="combo-real-total" className="font-semibold tabular-nums">
                   {formatFcfa(realTotalXof)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-[#2E8A73] dark:text-[#56C0A6]">
-                <span>Réduction appliquée (-{clampedDiscount} %)</span>
+                <span>{t('menuCombos.discountAppliedLabel', { pct: clampedDiscount })}</span>
                 <span data-testid="combo-savings-amount" className="font-semibold tabular-nums">
                   -{formatFcfa(savingsXof)}
                 </span>
               </div>
               <div className="pt-1.5 border-t border-[var(--rm-border-subtle)] flex items-center justify-between">
                 <span className="text-xs font-bold text-[var(--rm-ink)]">
-                  Prix final du combo
+                  {t('menuCombos.finalPriceLabel')}
                 </span>
                 <span
                   data-testid="combo-final-price"
@@ -649,7 +651,7 @@ export function MenuCombosTab({
               }}
               className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink-muted)] cursor-pointer"
             >
-              Annuler
+              {t('menuCombos.cancel')}
             </button>
             <button
               type="submit"
@@ -658,10 +660,10 @@ export function MenuCombosTab({
               className="px-4 py-2 rounded-lg bg-[#1F6F5C] hover:bg-[#EA580C] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               {saving
-                ? 'Enregistrement…'
+                ? t('menuCombos.saving')
                 : editingComboId
-                  ? 'Mettre à jour le combo'
-                  : 'Enregistrer le combo'}
+                  ? t('menuCombos.updateBtn')
+                  : t('menuCombos.saveBtn')}
             </button>
           </div>
         </form>
@@ -669,7 +671,7 @@ export function MenuCombosTab({
 
       {combos.length === 0 ? (
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-8 text-center text-sm text-[var(--rm-ink-muted)]">
-          Aucun combo configuré pour le moment. Composez un menu combiné pour proposer une remise jusqu’à 20 % sur vos plats et boissons.
+          {t('menuCombos.emptyState')}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -686,7 +688,7 @@ export function MenuCombosTab({
                 <div>
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-[#1F6F5C] dark:text-[#56C0A6]">
-                      {c.isDailySpecial ? 'Menu du jour' : 'Combo'}
+                      {c.isDailySpecial ? t('menuCombos.badgeDailySpecial') : t('menuCombos.badgeCombo')}
                       {hasDiscount ? ` · -${discountPct} %` : ''}
                     </span>
                     <span
@@ -696,7 +698,7 @@ export function MenuCombosTab({
                           : 'text-[#C24B4B] font-semibold'
                       }
                     >
-                      {c.active ? 'Actif' : 'Inactif'}
+                      {c.active ? t('menuCombos.active') : t('menuCombos.inactive')}
                     </span>
                   </div>
                   <h3 className="mt-1 text-base font-bold text-[var(--rm-ink)]">{c.name}</h3>
@@ -735,7 +737,7 @@ export function MenuCombosTab({
                       <button
                         type="button"
                         onClick={() => startEditingCombo(c)}
-                        aria-label={`Modifier ${c.name}`}
+                        aria-label={t('menuCombos.editAria', { name: c.name })}
                         className="p-1.5 rounded-lg border border-[var(--rm-border)] text-[var(--rm-ink-muted)] hover:border-[#1F6F5C] hover:text-[var(--rm-ink)] cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -745,13 +747,13 @@ export function MenuCombosTab({
                         onClick={() => void toggleComboActive(c)}
                         className="px-2.5 py-1 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
                       >
-                        {c.active ? 'Désactiver' : 'Activer'}
+                        {c.active ? t('menuCombos.disable') : t('menuCombos.enable')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setPendingDelete(c)}
                         className="p-1.5 text-[#C24B4B] cursor-pointer"
-                        aria-label={`Supprimer ${c.name}`}
+                        aria-label={t('menuCombos.deleteAria', { name: c.name })}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -766,9 +768,9 @@ export function MenuCombosTab({
       <ConfirmDialog
         open={pendingDelete !== null}
         busy={deleting}
-        title="Supprimer cette formule ?"
-        description={`Confirmez la suppression définitive de la formule « ${pendingDelete?.name || ''} ».`}
-        confirmLabel="Supprimer"
+        title={t('menuCombos.deleteTitle')}
+        description={t('menuCombos.deleteDesc', { name: pendingDelete?.name || '' })}
+        confirmLabel={t('menuCombos.deleteConfirm')}
         onCancel={() => {
           if (!deleting) setPendingDelete(null);
         }}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -70,6 +71,7 @@ interface TrackedStorefrontOrder {
 }
 
 export function StorefrontTrackingPage() {
+  const { t } = useTranslation();
   const { slug, orderId } = useParams<{ slug: string; orderId: string }>();
   const location = useLocation();
   const trackingToken = new URLSearchParams(location.hash.replace(/^#/, '')).get('token') || '';
@@ -87,7 +89,7 @@ export function StorefrontTrackingPage() {
   const load = useCallback(() => {
     if (!slug || !orderId) return;
     if (!trackingToken) {
-      setError('Lien de suivi invalide ou incomplet. Utilisez le lien reçu après votre commande.');
+      setError(t('storefrontTracking.invalidLink'));
       setLoading(false);
       return;
     }
@@ -100,10 +102,10 @@ export function StorefrontTrackingPage() {
         setError(null);
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Commande introuvable.');
+        setError(err instanceof Error ? err.message : t('storefrontTracking.notFound'));
       })
       .finally(() => setLoading(false));
-  }, [slug, orderId, trackingToken]);
+  }, [slug, orderId, trackingToken, t]);
 
   useEffect(() => {
     load();
@@ -140,33 +142,30 @@ export function StorefrontTrackingPage() {
         payIdempotencyRef.current = `storepay-${globalThis.crypto.randomUUID()}`;
       }
       if (['FAILED', 'CANCELLED'].includes(String(res.payment?.status || ''))) {
-        notify('Le paiement précédent a échoué ou a été annulé. Vous pouvez effectuer une nouvelle tentative.', 'error');
+        notify(t('storefrontTracking.payFailed'), 'error');
         load();
         return;
       }
       if (res.payment?.status === 'PAID') {
-        notify('Ce paiement est déjà confirmé. Merci pour votre règlement.', 'success');
+        notify(t('storefrontTracking.payAlreadyPaid'), 'success');
         load();
         return;
       }
       const safeCheckoutUrl = sanitizeExternalHref(res.checkoutUrl);
       if (safeCheckoutUrl) {
-        notify('Redirection vers la page de paiement sécurisée…', 'info');
+        notify(t('storefrontTracking.payRedirect'), 'info');
         window.location.assign(safeCheckoutUrl);
         return;
       }
       if (res.requiresConfirmation || res.payment?.status === 'PENDING') {
-        notify(
-          'Paiement initié ! En attente de confirmation définitive.',
-          'info',
-        );
+        notify(t('storefrontTracking.payPending'), 'info');
         load();
         return;
       }
-      notify('Paiement en ligne confirmé !', 'success');
+      notify(t('storefrontTracking.paySuccess'), 'success');
       load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur paiement.', 'error');
+      notify(err instanceof Error ? err.message : t('storefrontTracking.payError'), 'error');
     } finally {
       setPaying(false);
     }
@@ -187,10 +186,10 @@ export function StorefrontTrackingPage() {
           }),
         },
       );
-      notify('Merci pour votre avis !', 'success');
+      notify(t('storefrontTracking.reviewSuccess'), 'success');
       load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur avis client.', 'error');
+      notify(err instanceof Error ? err.message : t('storefrontTracking.reviewError'), 'error');
     } finally {
       setSubmittingReview(false);
     }
@@ -199,7 +198,7 @@ export function StorefrontTrackingPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--rm-canvas)] flex items-center justify-center p-6 text-sm text-[var(--rm-ink-muted)]">
-        Chargement du suivi…
+        {t('storefrontTracking.loading')}
       </div>
     );
   }
@@ -210,7 +209,7 @@ export function StorefrontTrackingPage() {
         <div className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] max-w-md w-full p-7 text-center space-y-3">
           <XCircle className="w-8 h-8 text-[#C24B4B] mx-auto" />
           <h1 className="text-base font-bold text-[var(--rm-ink)]">
-            Commande introuvable
+            {t('storefrontTracking.notFoundTitle')}
           </h1>
           <p className="text-xs text-[var(--rm-ink-muted)]">{error}</p>
           {slug && (
@@ -218,7 +217,7 @@ export function StorefrontTrackingPage() {
               to={`/c/${encodeURIComponent(slug)}`}
               className="inline-flex px-4 py-2 rounded-xl bg-[#1D2623] text-white text-xs font-semibold"
             >
-              Retour à la boutique
+              {t('storefrontTracking.backToShop')}
             </Link>
           )}
         </div>
@@ -237,7 +236,7 @@ export function StorefrontTrackingPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Boutique</span>
+            <span>{t('storefrontTracking.shop')}</span>
           </Link>
           <div className="flex items-center gap-2.5 min-w-0">
             <RestaurantLogoAvatar
@@ -261,17 +260,17 @@ export function StorefrontTrackingPage() {
               type="button"
               onClick={() => window.print()}
               data-testid="storefront-tracking-print-btn"
-              aria-label="Imprimer le reçu"
+              aria-label={t('storefrontTracking.printAria')}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/20 text-xs font-medium text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Imprimer</span>
+              <span className="hidden sm:inline">{t('storefrontTracking.print')}</span>
             </button>
             <button
               type="button"
               onClick={load}
               className="p-2 rounded-lg bg-white/10 hover:bg-white/15 cursor-pointer"
-              aria-label="Actualiser"
+              aria-label={t('storefrontTracking.refreshAria')}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -289,8 +288,8 @@ export function StorefrontTrackingPage() {
             )}
             <span>
               {order.orderType === 'DELIVERY'
-                ? `Livraison · ${order.deliveryZone}`
-                : `Click & Collect · Créneau ${order.scheduledSlot}`}
+                ? t('storefrontTracking.deliveryLine', { zone: order.deliveryZone })
+                : t('storefrontTracking.pickupLine', { slot: order.scheduledSlot })}
             </span>
           </div>
           <h2 className="text-2xl font-extrabold text-[#2E8A73] dark:text-[#56C0A6]">
@@ -300,16 +299,16 @@ export function StorefrontTrackingPage() {
             <div className="space-y-1.5 pt-1 text-xs text-slate-300">
               <p className="flex items-start gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0 mt-0.5" />
-                <span>Adresse : {order.deliveryAddress}</span>
+                <span>{t('storefrontTracking.addressLine', { address: order.deliveryAddress })}</span>
               </p>
               {typeof order.deliveryDistanceKm === 'number' && (
                 <p
                   data-testid="tracking-delivery-distance"
                   className="pl-5 text-[11px] font-semibold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums"
                 >
-                  Distance calculée : {order.deliveryDistanceKm.toFixed(1)} km
+                  {t('storefrontTracking.distanceLine', { km: order.deliveryDistanceKm.toFixed(1) })}
                   {typeof order.deliveryDurationMin === 'number'
-                    ? ` · ~${order.deliveryDurationMin} min de trajet`
+                    ? t('storefrontTracking.durationSuffix', { min: order.deliveryDurationMin })
                     : ''}
                 </p>
               )}
@@ -329,7 +328,7 @@ export function StorefrontTrackingPage() {
                       data-testid="tracking-google-maps-link"
                       className="inline-flex items-center gap-1 font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline"
                     >
-                      <span>Ouvrir dans Google Maps</span>
+                      <span>{t('storefrontTracking.openGoogleMaps')}</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
@@ -337,15 +336,19 @@ export function StorefrontTrackingPage() {
             </div>
           )}
           <div className="pt-1 text-[11px] text-slate-300 flex flex-wrap gap-3">
-            <span>Client : {order.customerName}</span>
-            {order.customerPhone && <span>Tél : {order.customerPhone}</span>}
-            {order.customerEmail && <span>E-mail : {order.customerEmail}</span>}
+            <span>{t('storefrontTracking.customerPrefix', { name: order.customerName })}</span>
+            {order.customerPhone && (
+              <span>{t('storefrontTracking.phonePrefix', { phone: order.customerPhone })}</span>
+            )}
+            {order.customerEmail && (
+              <span>{t('storefrontTracking.emailPrefix', { email: order.customerEmail })}</span>
+            )}
           </div>
         </section>
 
         <section className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] p-5 space-y-4">
           <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-            Détails de la commande
+            {t('storefrontTracking.detailsTitle')}
           </h3>
           <div className="divide-y divide-[var(--rm-border-subtle)] text-xs">
             {order.items.map((it) => (
@@ -369,7 +372,7 @@ export function StorefrontTrackingPage() {
             {order.deliveryFeeXof > 0 && (
               <div className="flex justify-between text-[var(--rm-ink-muted)]">
                 <span>
-                  Frais de livraison
+                  {t('storefrontTracking.deliveryFee')}
                   {typeof order.deliveryDistanceKm === 'number'
                     ? ` (${order.deliveryDistanceKm.toFixed(1)} km)`
                     : ''}
@@ -381,12 +384,12 @@ export function StorefrontTrackingPage() {
             )}
             {order.discountXof > 0 && (
               <div className="flex justify-between text-[#2E8A73] dark:text-[#56C0A6] font-semibold">
-                <span>Remise</span>
+                <span>{t('storefrontTracking.discount')}</span>
                 <span className="tabular-nums">-{formatFcfa(order.discountXof)}</span>
               </div>
             )}
             <div className="flex justify-between text-base font-extrabold text-[var(--rm-ink)] pt-1">
-              <span>Total TTC</span>
+              <span>{t('storefrontTracking.totalTtc')}</span>
               <span className="tabular-nums">{formatFcfa(order.totalXof)}</span>
             </div>
           </div>
@@ -394,15 +397,15 @@ export function StorefrontTrackingPage() {
           {remaining > 0 && order.status !== 'CANCELLED' ? (
             <div className="pt-3 border-t border-[var(--rm-border)] space-y-3">
               <p className="text-xs font-bold text-[var(--rm-ink)]">
-                Régler en ligne ({formatFcfa(remaining)})
+                {t('storefrontTracking.payOnlineTitle', { amount: formatFcfa(remaining) })}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    { id: 'WAVE', label: 'Wave' },
-                    { id: 'ORANGE_MONEY', label: 'Orange Money' },
-                    { id: 'MTN_MOMO', label: 'MTN MoMo' },
-                    { id: 'CARD', label: 'Carte' },
+                    { id: 'WAVE', label: t('storefrontTracking.methodWave') },
+                    { id: 'ORANGE_MONEY', label: t('storefrontTracking.methodOrange') },
+                    { id: 'MTN_MOMO', label: t('storefrontTracking.methodMtn') },
+                    { id: 'CARD', label: t('storefrontTracking.methodCard') },
                   ] as const
                 ).map((m) => (
                   <button
@@ -431,20 +434,20 @@ export function StorefrontTrackingPage() {
                 className="w-full h-11 rounded-xl bg-[#2E8A73] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 {paying
-                  ? 'Validation…'
-                  : `Payer maintenant (${formatFcfa(remaining)})`}
+                  ? t('storefrontTracking.validating')
+                  : t('storefrontTracking.payNow', { amount: formatFcfa(remaining) })}
               </button>
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-[#2E8A73]/10 border border-[#2E8A73]/30 text-xs text-[#2E8A73] dark:text-[#56C0A6] space-y-1">
               <div className="flex items-center gap-2 font-bold">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Commande payée en ligne</span>
+                <span>{t('storefrontTracking.paidOnline')}</span>
               </div>
               {order.loyaltyPointsEarned > 0 && (
                 <p className="flex items-center gap-1 pl-6 font-semibold">
                   <Gift className="w-3.5 h-3.5" />
-                  +{order.loyaltyPointsEarned} points fidélité cumulés
+                  {t('storefrontTracking.loyaltyEarned', { points: order.loyaltyPointsEarned })}
                 </p>
               )}
             </div>
@@ -455,19 +458,19 @@ export function StorefrontTrackingPage() {
           <section className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] p-5 space-y-3">
             <h3 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
               <Star className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] fill-[#1F6F5C]" />
-              <span>Votre avis sur cette commande</span>
+              <span>{t('storefrontTracking.reviewTitle')}</span>
             </h3>
             {order.review ? (
               <div className="space-y-2 text-xs">
                 <p className="font-bold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
-                  Note globale : {order.review.rating}/5 ★
+                  {t('storefrontTracking.overallRating', { rating: order.review.rating })}
                 </p>
                 <div className="flex flex-wrap gap-3 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                  <span>Service : {order.review.serviceRating ?? order.review.rating}/5</span>
-                  <span>Plats & Boissons : {order.review.foodRating ?? order.review.rating}/5</span>
-                  <span>Rapidité : {order.review.speedRating ?? order.review.rating}/5</span>
+                  <span>{t('storefrontTracking.serviceRating', { rating: order.review.serviceRating ?? order.review.rating })}</span>
+                  <span>{t('storefrontTracking.foodRating', { rating: order.review.foodRating ?? order.review.rating })}</span>
+                  <span>{t('storefrontTracking.speedRating', { rating: order.review.speedRating ?? order.review.rating })}</span>
                   {order.review.waiterName && (
-                    <span>Serveur : {order.review.waiterName}</span>
+                    <span>{t('storefrontTracking.waiterRating', { name: order.review.waiterName })}</span>
                   )}
                 </div>
                 {order.review.comment && (
@@ -477,7 +480,7 @@ export function StorefrontTrackingPage() {
                 )}
                 {order.review.reply && (
                   <div className="p-3 rounded-xl bg-[var(--rm-surface-muted)] text-[var(--rm-ink)]">
-                    <span className="font-bold">Réponse de l’établissement : </span>
+                    <span className="font-bold">{t('storefrontTracking.replyPrefix')}</span>
                     {order.review.reply}
                   </div>
                 )}
@@ -486,7 +489,7 @@ export function StorefrontTrackingPage() {
               <ServiceRatingForm
                 allowWaiterInput={false}
                 submitting={submittingReview}
-                submitLabel="Envoyer mon avis"
+                submitLabel={t('storefrontTracking.reviewSubmit')}
                 testIdPrefix="storefront-review"
                 onSubmit={handleSubmitReview}
               />

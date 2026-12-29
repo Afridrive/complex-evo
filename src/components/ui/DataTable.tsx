@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { LoadErrorBanner } from '../LoadErrorBanner';
 import { TableSkeleton } from '../LoadingSkeletons';
@@ -20,7 +21,7 @@ export function DataTable<T>({
   loading = false,
   error = null,
   onRetry,
-  emptyTitle = 'Aucune donnée disponible',
+  emptyTitle,
   emptyDescription,
   emptyAction,
   pageSize = 15,
@@ -40,15 +41,19 @@ export function DataTable<T>({
   onRowClick?: (row: T) => void;
   testId?: string;
 }) {
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const resolvedEmptyTitle = emptyTitle ?? t('uiShared.dataTable.emptyTitle');
 
   const sortedData = useMemo(() => {
     if (!sortCol) return data;
     const col = columns.find((c) => c.id === sortCol);
     if (!col || !col.sortValue) return data;
     const copy = [...data];
+    const locale = i18n.language?.startsWith('en') ? 'en' : 'fr';
     copy.sort((a, b) => {
       const av = col.sortValue!(a);
       const bv = col.sortValue!(b);
@@ -56,11 +61,11 @@ export function DataTable<T>({
         return sortDir === 'asc' ? av - bv : bv - av;
       }
       return sortDir === 'asc'
-        ? String(av).localeCompare(String(bv), 'fr')
-        : String(bv).localeCompare(String(av), 'fr');
+        ? String(av).localeCompare(String(bv), locale)
+        : String(bv).localeCompare(String(av), locale);
     });
     return copy;
-  }, [columns, data, sortCol, sortDir]);
+  }, [columns, data, i18n.language, sortCol, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -93,7 +98,7 @@ export function DataTable<T>({
   if (data.length === 0) {
     return (
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-6 py-12 text-center space-y-2">
-        <p className="text-sm font-semibold text-[var(--rm-ink)]">{emptyTitle}</p>
+        <p className="text-sm font-semibold text-[var(--rm-ink)]">{resolvedEmptyTitle}</p>
         {emptyDescription && (
           <p className="text-xs text-[var(--rm-ink-muted)] max-w-md mx-auto">
             {emptyDescription}
@@ -188,7 +193,10 @@ export function DataTable<T>({
       {totalPages > 1 && (
         <div className="px-4 py-2.5 border-t border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--rm-ink-muted)]">
           <span className="tabular-nums">
-            {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, sortedData.length)} sur{' '}
+            {t('uiShared.dataTable.rangeOf', {
+              from: (safePage - 1) * pageSize + 1,
+              to: Math.min(safePage * pageSize, sortedData.length),
+            })}
             <strong className="text-[var(--rm-ink)]">{sortedData.length}</strong>
           </span>
           <div className="flex items-center gap-1.5">
@@ -196,11 +204,11 @@ export function DataTable<T>({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              aria-label="Page précédente"
+              aria-label={t('uiShared.dataTable.prevAria')}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Préc.</span>
+              <span className="hidden sm:inline">{t('uiShared.dataTable.prevShort')}</span>
             </button>
             <span className="px-2 font-mono text-[11px] font-medium text-[var(--rm-ink)] tabular-nums">
               {safePage} / {totalPages}
@@ -209,10 +217,10 @@ export function DataTable<T>({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              aria-label="Page suivante"
+              aria-label={t('uiShared.dataTable.nextAria')}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
             >
-              <span className="hidden sm:inline">Suiv.</span>
+              <span className="hidden sm:inline">{t('uiShared.dataTable.nextShort')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>

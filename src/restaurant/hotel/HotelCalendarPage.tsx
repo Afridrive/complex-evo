@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -16,6 +17,7 @@ import { HotelRoomPlanningPanel } from './HotelRoomPlanningPanel';
 const DAYS_VISIBLE = 14;
 
 export function HotelCalendarPage() {
+  const { t } = useTranslation();
   const { notify } = useToast();
 
   const [startDate, setStartDate] = useState(addDaysIsoDate(todayIsoDate(), -2));
@@ -48,11 +50,11 @@ export function HotelCalendarPage() {
       );
       setBlocks(blocksRes.blocks || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement planning.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCalendar.loadError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, notify]);
+  }, [startDate, endDate, notify, t]);
 
   useEffect(() => {
     void load();
@@ -60,7 +62,7 @@ export function HotelCalendarPage() {
 
   return (
     <RestaurantLayout
-      title="Planning visuel"
+      title={t('hotelCalendar.title')}
       actions={
         <div className="flex items-center gap-2">
           <div className="inline-flex items-center p-0.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] no-print">
@@ -68,10 +70,10 @@ export function HotelCalendarPage() {
               to="/app/hotel/stays"
               className="px-2.5 py-1 rounded-md text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] transition-colors"
             >
-              Séjours
+              {t('hotelCalendar.staysTab')}
             </Link>
             <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--rm-surface)] text-[var(--rm-accent)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-              Planning
+              {t('hotelCalendar.planningTab')}
             </span>
           </div>
           <button
@@ -80,14 +82,14 @@ export function HotelCalendarPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-bold text-[var(--rm-ink)] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Actualiser</span>
+            <span className="hidden sm:inline">{t('hotelCalendar.refresh')}</span>
           </button>
           <Link
             to="/app/hotel/stays?new=1"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#23725E]"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Réserver</span>
+            <span>{t('hotelCalendar.reserve')}</span>
           </Link>
         </div>
       }
@@ -99,7 +101,7 @@ export function HotelCalendarPage() {
               type="button"
               onClick={() => setStartDate(addDaysIsoDate(startDate, -7))}
               className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
-              aria-label="Semaine précédente"
+              aria-label={t('hotelCalendar.prevWeek')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -108,13 +110,13 @@ export function HotelCalendarPage() {
               onClick={() => setStartDate(addDaysIsoDate(todayIsoDate(), -2))}
               className="rounded-lg border border-[var(--rm-border)] px-3 py-1.5 text-xs font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
             >
-              Aujourd’hui
+              {t('hotelCalendar.today')}
             </button>
             <button
               type="button"
               onClick={() => setStartDate(addDaysIsoDate(startDate, 7))}
               className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
-              aria-label="Semaine suivante"
+              aria-label={t('hotelCalendar.nextWeek')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>

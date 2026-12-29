@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Clock,
@@ -82,6 +83,7 @@ export function ManagementSuppliersSection({
   onReload: () => void;
   onNavigate: (sec: ManagementSectionKey) => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const activeAccounts = useMemo(() => accounts.filter((a) => a.active), [accounts]);
   const activeSuppliers = useMemo(() => suppliers.filter((s) => s.active), [suppliers]);
@@ -126,7 +128,7 @@ export function ManagementSuppliersSection({
         method: 'POST',
         body: JSON.stringify(supForm),
       });
-      notify('Fournisseur ajouté au répertoire.', 'success');
+      notify(t('mgmtSuppliers.toastCreated'), 'success');
       setShowAddSupplier(false);
       setSupForm({
         name: '',
@@ -141,7 +143,7 @@ export function ManagementSuppliersSection({
       });
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création fournisseur.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtSuppliers.errCreate'), 'error');
     }
   };
 
@@ -164,11 +166,11 @@ export function ManagementSuppliersSection({
           active: editingSupplier.active,
         }),
       });
-      notify('Fournisseur mis à jour.', 'success');
+      notify(t('mgmtSuppliers.toastUpdated'), 'success');
       setEditingSupplier(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur modification fournisseur.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtSuppliers.errUpdate'), 'error');
     }
   };
 
@@ -189,11 +191,11 @@ export function ManagementSuppliersSection({
           notes: payForm.notes,
         }),
       });
-      notify('Règlement fournisseur enregistré, trésorerie débitée et compte 401 apuré.', 'success');
+      notify(t('mgmtSuppliers.toastPoPaid'), 'success');
       setPayTarget(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur règlement fournisseur.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtSuppliers.errPay'), 'error');
     }
   };
 
@@ -211,11 +213,11 @@ export function ManagementSuppliersSection({
           notes: directPayForm.notes,
         }),
       });
-      notify('Règlement fournisseur enregistré et comptabilisé.', 'success');
+      notify(t('mgmtSuppliers.toastDirectPaid'), 'success');
       setShowDirectPay(false);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur règlement fournisseur.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtSuppliers.errPay'), 'error');
     }
   };
 
@@ -226,10 +228,10 @@ export function ManagementSuppliersSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[var(--rm-ink)]">
-            Achats, fournisseurs & dettes (compte 401)
+            {t('mgmtSuppliers.title')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)]">
-            Les réceptions de bons de commande créent une dette fournisseur et alimentent les stocks ; chaque règlement débite la trésorerie.
+            {t('mgmtSuppliers.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -239,7 +241,7 @@ export function ManagementSuppliersSection({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
           >
             <Truck className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-            <span>Bons de commande (Stocks)</span>
+            <span>{t('mgmtSuppliers.goToPo')}</span>
           </button>
           {canWriteFinance && activeSuppliers.length > 0 && (
             <button
@@ -264,7 +266,7 @@ export function ManagementSuppliersSection({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1D2623] dark:bg-[#27332F] text-white text-xs font-semibold cursor-pointer"
             >
               <Wallet className="w-3.5 h-3.5" />
-              <span>Règlement direct</span>
+              <span>{t('mgmtSuppliers.directPay')}</span>
             </button>
           )}
           {canEditSuppliers && (
@@ -274,7 +276,7 @@ export function ManagementSuppliersSection({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouveau fournisseur</span>
+              <span>{t('mgmtSuppliers.newSupplier')}</span>
             </button>
           )}
         </div>
@@ -282,19 +284,19 @@ export function ManagementSuppliersSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Fournisseurs actifs</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtSuppliers.kpiActive')}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {activeSuppliers.length}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Bons réceptionnés à régler</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtSuppliers.kpiUnpaidPos')}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {unpaidPurchaseOrders.length}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Encours total à payer</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtSuppliers.kpiPayables')}</p>
           <p className="mt-1 text-xl font-bold text-[#C24B4B] tabular-nums">
             {formatFcfa(totalPayablesXof)}
           </p>
@@ -307,17 +309,17 @@ export function ManagementSuppliersSection({
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Raison sociale
+            {t('mgmtSuppliers.fieldName')}
             <input
               required
               value={supForm.name}
               onChange={(e) => setSupForm({ ...supForm, name: e.target.value })}
-              placeholder="Ex. Sodiprix / Marché Adjamé"
+              placeholder={t('mgmtSuppliers.namePlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Contact
+            {t('mgmtSuppliers.fieldContact')}
             <input
               value={supForm.contactName}
               onChange={(e) => setSupForm({ ...supForm, contactName: e.target.value })}
@@ -325,7 +327,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Téléphone
+            {t('mgmtSuppliers.fieldPhone')}
             <input
               value={supForm.phone}
               onChange={(e) => setSupForm({ ...supForm, phone: e.target.value })}
@@ -333,7 +335,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Email
+            {t('mgmtSuppliers.fieldEmail')}
             <input
               type="email"
               value={supForm.email}
@@ -342,7 +344,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Catégorie
+            {t('mgmtSuppliers.fieldCategory')}
             <input
               value={supForm.category}
               onChange={(e) => setSupForm({ ...supForm, category: e.target.value })}
@@ -350,7 +352,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Délai (jours)
+            {t('mgmtSuppliers.fieldTerms')}
             <input
               type="number"
               inputMode="numeric"
@@ -369,25 +371,25 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            NCC / ID fiscal
+            {t('mgmtSuppliers.fieldTaxId')}
             <input
               value={supForm.taxId}
               onChange={(e) => setSupForm({ ...supForm, taxId: e.target.value })}
-              placeholder="Optionnel"
+              placeholder={t('mgmtSuppliers.optionalPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Adresse
+            {t('mgmtSuppliers.fieldAddress')}
             <input
               value={supForm.address}
               onChange={(e) => setSupForm({ ...supForm, address: e.target.value })}
-              placeholder="Zone / Ville"
+              placeholder={t('mgmtSuppliers.addressPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
           <label className="sm:col-span-2 lg:col-span-3 text-xs font-semibold text-[var(--rm-ink)]">
-            Notes internes
+            {t('mgmtSuppliers.fieldNotes')}
             <input
               value={supForm.notes}
               onChange={(e) => setSupForm({ ...supForm, notes: e.target.value })}
@@ -400,13 +402,13 @@ export function ManagementSuppliersSection({
               onClick={() => setShowAddSupplier(false)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtSuppliers.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
-              Créer fournisseur
+              {t('mgmtSuppliers.createBtn')}
             </button>
           </div>
         </form>
@@ -418,7 +420,7 @@ export function ManagementSuppliersSection({
           className="rounded-xl border border-[#1F6F5C]/60 bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Raison sociale
+            {t('mgmtSuppliers.fieldName')}
             <input
               required
               minLength={2}
@@ -428,7 +430,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Contact
+            {t('mgmtSuppliers.fieldContact')}
             <input
               value={editingSupplier.contactName}
               onChange={(e) =>
@@ -438,7 +440,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Téléphone
+            {t('mgmtSuppliers.fieldPhone')}
             <input
               value={editingSupplier.phone}
               onChange={(e) => setEditingSupplier({ ...editingSupplier, phone: e.target.value })}
@@ -446,7 +448,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Email
+            {t('mgmtSuppliers.fieldEmail')}
             <input
               type="email"
               value={editingSupplier.email}
@@ -455,7 +457,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Catégorie
+            {t('mgmtSuppliers.fieldCategory')}
             <input
               value={editingSupplier.category}
               onChange={(e) =>
@@ -465,7 +467,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Délai (jours)
+            {t('mgmtSuppliers.fieldTerms')}
             <input
               type="number"
               inputMode="numeric"
@@ -484,7 +486,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Adresse
+            {t('mgmtSuppliers.fieldAddress')}
             <input
               value={editingSupplier.address}
               onChange={(e) =>
@@ -494,7 +496,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            NCC / ID fiscal
+            {t('mgmtSuppliers.fieldTaxId')}
             <input
               value={editingSupplier.taxId}
               onChange={(e) => setEditingSupplier({ ...editingSupplier, taxId: e.target.value })}
@@ -502,7 +504,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="sm:col-span-2 text-xs font-semibold text-[var(--rm-ink)]">
-            Notes
+            {t('mgmtSuppliers.fieldNotesShort')}
             <input
               value={editingSupplier.notes}
               onChange={(e) => setEditingSupplier({ ...editingSupplier, notes: e.target.value })}
@@ -518,7 +520,7 @@ export function ManagementSuppliersSection({
               }
               className="w-4 h-4 accent-[#1F6F5C]"
             />
-            <span>Fournisseur actif</span>
+            <span>{t('mgmtSuppliers.activeSupplier')}</span>
           </label>
           <div className="flex gap-2">
             <button
@@ -526,13 +528,13 @@ export function ManagementSuppliersSection({
               onClick={() => setEditingSupplier(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtSuppliers.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
             >
-              Enregistrer
+              {t('mgmtSuppliers.save')}
             </button>
           </div>
         </form>
@@ -544,7 +546,7 @@ export function ManagementSuppliersSection({
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Fournisseur
+            {t('mgmtSuppliers.supplier')}
             <select
               required
               value={directPayForm.supplierId}
@@ -559,7 +561,7 @@ export function ManagementSuppliersSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant (FCFA)
+            {t('mgmtSuppliers.amountXof')}
             <input
               required
               type="number"
@@ -578,7 +580,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Compte débité
+            {t('mgmtSuppliers.debitAccount')}
             <select
               value={directPayForm.treasuryAccountId}
               onChange={(e) => {
@@ -600,7 +602,7 @@ export function ManagementSuppliersSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Mode de règlement
+            {t('mgmtSuppliers.paymentMethod')}
             <select
               value={directPayForm.paymentMethod}
               onChange={(e) =>
@@ -616,11 +618,11 @@ export function ManagementSuppliersSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Référence / Note
+            {t('mgmtSuppliers.refNote')}
             <input
               value={directPayForm.notes}
               onChange={(e) => setDirectPayForm({ ...directPayForm, notes: e.target.value })}
-              placeholder="Acompte ou solde"
+              placeholder={t('mgmtSuppliers.refNotePlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
@@ -628,7 +630,7 @@ export function ManagementSuppliersSection({
             type="submit"
             className="px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
           >
-            Régler
+            {t('mgmtSuppliers.settleBtn')}
           </button>
         </form>
       )}
@@ -640,17 +642,17 @@ export function ManagementSuppliersSection({
         >
           <div>
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Règlement bon de commande
+              {t('mgmtSuppliers.payPoTitle')}
             </p>
             <p className="text-xs font-bold text-[var(--rm-ink)]">
               {payTarget.poNumber} · {payTarget.supplierName}
             </p>
             <p className="text-[11px] text-[#C24B4B] tabular-nums">
-              Reste dû : {formatFcfa(payTarget.remainingXof)}
+              {t('mgmtSuppliers.remainingDue', { amount: formatFcfa(payTarget.remainingXof) })}
             </p>
           </div>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant versé (FCFA)
+            {t('mgmtSuppliers.amountPaidXof')}
             <input
               required
               type="number"
@@ -675,7 +677,7 @@ export function ManagementSuppliersSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Compte trésorerie
+            {t('mgmtSuppliers.treasuryAccount')}
             <select
               value={payForm.treasuryAccountId}
               onChange={(e) => {
@@ -697,7 +699,7 @@ export function ManagementSuppliersSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Mode de règlement
+            {t('mgmtSuppliers.paymentMethod')}
             <select
               value={payForm.paymentMethod}
               onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value })}
@@ -711,7 +713,7 @@ export function ManagementSuppliersSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Référence virement / reçu
+            {t('mgmtSuppliers.transferRef')}
             <input
               value={payForm.reference}
               onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })}
@@ -724,13 +726,13 @@ export function ManagementSuppliersSection({
               onClick={() => setPayTarget(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtSuppliers.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
             >
-              Valider
+              {t('mgmtSuppliers.validate')}
             </button>
           </div>
         </form>
@@ -740,19 +742,19 @@ export function ManagementSuppliersSection({
       {unpaidPurchaseOrders.length > 0 && (
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
           <div className="px-5 py-3 border-b border-[var(--rm-border)] text-xs font-bold text-[var(--rm-ink)]">
-            Réceptions de stock en attente de règlement ({unpaidPurchaseOrders.length})
+            {t('mgmtSuppliers.unpaidPosTitle', { count: unpaidPurchaseOrders.length })}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-2.5">N° Bon</th>
-                  <th className="px-4 py-2.5">Fournisseur</th>
-                  <th className="px-4 py-2.5">Échéance</th>
-                  <th className="px-4 py-2.5 text-right">Total</th>
-                  <th className="px-4 py-2.5 text-right">Payé</th>
-                  <th className="px-4 py-2.5 text-right">Reste dû</th>
-                  {canWriteFinance && <th className="px-4 py-2.5 text-right">Action</th>}
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colPoNumber')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colSupplier')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colDueDate')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colTotal')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colPaid')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colRemaining')}</th>
+                  {canWriteFinance && <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colAction')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
@@ -791,7 +793,7 @@ export function ManagementSuppliersSection({
                           }}
                           className="px-3 py-1 rounded-md bg-[#2E8A73] text-white text-[11px] font-semibold cursor-pointer"
                         >
-                          Régler
+                          {t('mgmtSuppliers.settleBtn')}
                         </button>
                       </td>
                     )}
@@ -807,7 +809,7 @@ export function ManagementSuppliersSection({
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--rm-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold text-[var(--rm-ink)]">
-            Répertoire fournisseurs ({displayedSuppliers.length})
+            {t('mgmtSuppliers.directoryTitle', { count: displayedSuppliers.length })}
           </span>
           {suppliers.some((s) => !s.active) && (
             <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--rm-ink-muted)] cursor-pointer">
@@ -817,7 +819,7 @@ export function ManagementSuppliersSection({
                 onChange={(e) => setShowArchivedSuppliers(e.target.checked)}
                 className="w-3.5 h-3.5 accent-[#1F6F5C]"
               />
-              <span>Afficher les archivés</span>
+              <span>{t('mgmtSuppliers.showArchived')}</span>
             </label>
           )}
         </div>
@@ -825,20 +827,20 @@ export function ManagementSuppliersSection({
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-2.5">Fournisseur</th>
-                <th className="px-4 py-2.5">Catégorie</th>
-                <th className="px-4 py-2.5">Contact</th>
-                <th className="px-4 py-2.5 text-right">Délai</th>
-                <th className="px-4 py-2.5 text-right">Facturé</th>
-                <th className="px-4 py-2.5 text-right">Solde dû</th>
-                {canEditSuppliers && <th className="px-4 py-2.5 text-right">Actions</th>}
+                <th className="px-4 py-2.5">{t('mgmtSuppliers.colSupplier')}</th>
+                <th className="px-4 py-2.5">{t('mgmtSuppliers.colCategory')}</th>
+                <th className="px-4 py-2.5">{t('mgmtSuppliers.colContact')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colTerms')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colBilled')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colBalanceDue')}</th>
+                {canEditSuppliers && <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colActions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
               {displayedSuppliers.length === 0 ? (
                 <tr>
                   <td colSpan={canEditSuppliers ? 7 : 6} className="px-4 py-6 text-center text-[var(--rm-ink-muted)]">
-                    Aucun fournisseur enregistré.
+                    {t('mgmtSuppliers.emptySuppliers')}
                   </td>
                 </tr>
               ) : (
@@ -848,7 +850,7 @@ export function ManagementSuppliersSection({
                       {s.name}
                       {!s.active && (
                         <span className="ml-2 text-[10px] font-mono text-[var(--rm-ink-muted)]">
-                          (Archivé)
+                          {t('mgmtSuppliers.archivedTag')}
                         </span>
                       )}
                     </td>
@@ -856,7 +858,7 @@ export function ManagementSuppliersSection({
                     <td className="px-4 py-2.5 text-[var(--rm-ink-muted)]">
                       {[s.contactName, s.phone].filter(Boolean).join(' · ') || '—'}
                     </td>
-                    <td className="px-4 py-2.5 text-right">{s.paymentTermsDays} j</td>
+                    <td className="px-4 py-2.5 text-right">{t('mgmtSuppliers.daysUnit', { days: s.paymentTermsDays })}</td>
                     <td className="px-4 py-2.5 text-right">{formatFcfa(s.totalBilledXof)}</td>
                     <td
                       className={`px-4 py-2.5 text-right font-bold ${
@@ -871,7 +873,7 @@ export function ManagementSuppliersSection({
                           type="button"
                           onClick={() => setEditingSupplier(s)}
                           className="inline-flex items-center text-[var(--rm-ink-muted)] hover:text-[#1F6F5C] cursor-pointer"
-                          aria-label={`Modifier ${s.name}`}
+                          aria-label={t('mgmtSuppliers.editSupplierAria', { name: s.name })}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -889,17 +891,17 @@ export function ManagementSuppliersSection({
       {supplierPayments.length > 0 && (
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
           <div className="px-5 py-3 border-b border-[var(--rm-border)] text-xs font-bold text-[var(--rm-ink)]">
-            Historique des règlements fournisseurs ({supplierPayments.length})
+            {t('mgmtSuppliers.historyTitle', { count: supplierPayments.length })}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-2.5">Date</th>
-                  <th className="px-4 py-2.5">Fournisseur</th>
-                  <th className="px-4 py-2.5">Bon lié</th>
-                  <th className="px-4 py-2.5">Compte / Mode</th>
-                  <th className="px-4 py-2.5 text-right">Montant</th>
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colDate')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colSupplier')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colLinkedPo')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtSuppliers.colAccountMethod')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('mgmtSuppliers.colAmount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
@@ -907,7 +909,7 @@ export function ManagementSuppliersSection({
                   <tr key={sp.id}>
                     <td className="px-4 py-2.5 text-[var(--rm-ink-muted)]">{formatDateFr(sp.paidAt)}</td>
                     <td className="px-4 py-2.5 font-semibold text-[var(--rm-ink)]">{sp.supplierName}</td>
-                    <td className="px-4 py-2.5 font-mono text-[var(--rm-ink-muted)]">{sp.poNumber || 'Direct'}</td>
+                    <td className="px-4 py-2.5 font-mono text-[var(--rm-ink-muted)]">{sp.poNumber || t('mgmtSuppliers.directLabel')}</td>
                     <td className="px-4 py-2.5 text-[var(--rm-ink-muted)]">
                       {sp.accountLabel
                         ? `${sp.accountLabel} (${getPaymentMethodLabel(sp.paymentMethod)})`
@@ -924,4 +926,3 @@ export function ManagementSuppliersSection({
     </div>
   );
 }
-

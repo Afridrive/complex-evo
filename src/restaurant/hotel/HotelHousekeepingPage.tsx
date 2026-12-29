@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import {
   Brush,
@@ -75,6 +76,7 @@ const ROLE_VISIBLE_TABS: Record<HotelOpsRoleView, OpsTab[]> = {
 };
 
 export function HotelHousekeepingPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
   const { notify } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -152,11 +154,11 @@ export function HotelHousekeepingPage() {
       setSummary(summaryRes.summary);
       setNotifications(notifRes.notifications || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur de chargement.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelHousekeeping.loadError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void loadAll();
@@ -208,13 +210,16 @@ export function HotelHousekeepingPage() {
         }),
       });
       notify(
-        `Chambre ${room.number} → ${HOTEL_ROOM_STATUS_LABELS[nextStatus]}`,
+        t('hotelHousekeeping.statusUpdated', {
+          number: room.number,
+          status: t(`hotelEnums.roomStatus.${nextStatus}`, { defaultValue: HOTEL_ROOM_STATUS_LABELS[nextStatus] }),
+        }),
         'success',
       );
       await loadAll();
-      setRefreshTick((t) => t + 1);
+      setRefreshTick((tk) => tk + 1);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Mise à jour impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelHousekeeping.updateError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -250,7 +255,7 @@ export function HotelHousekeepingPage() {
 
   return (
     <RestaurantLayout
-      title="Opérations Hôtel — Ménage, Maintenance & Complexe"
+      title={t('hotelHousekeeping.title')}
       onRealtimeEvent={handleRealtime}
       actions={
         <div className="flex items-center gap-2">
@@ -265,7 +270,7 @@ export function HotelHousekeepingPage() {
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Actualiser</span>
+            <span className="hidden sm:inline">{t('hotelHousekeeping.refresh')}</span>
           </button>
         </div>
       }
@@ -285,7 +290,7 @@ export function HotelHousekeepingPage() {
                     : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
                 }`}
               >
-                {HOTEL_OPS_ROLE_VIEW_LABELS[rv]}
+                {t(`hotelEnums.opsRoleView.${rv}`, { defaultValue: HOTEL_OPS_ROLE_VIEW_LABELS[rv] })}
               </button>
             ))}
           </div>
@@ -293,19 +298,19 @@ export function HotelHousekeepingPage() {
           {summary && roleView === 'DIRECTION' && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--rm-ink-muted)] tabular-nums">
               <span>
-                Tâches jour :{' '}
+                {t('hotelHousekeeping.tasksToday')}{' '}
                 <strong className="text-[var(--rm-ink)]">
                   {summary.tasksTodayCompleted}/{summary.tasksTodayTotal}
                 </strong>
               </span>
               <span>·</span>
               <span>
-                Temps moyen :{' '}
+                {t('hotelHousekeeping.avgTime')}{' '}
                 <strong className="text-[var(--rm-ink)]">{summary.avgCleaningMinutes} min</strong>
               </span>
               <span>·</span>
               <span>
-                Maintenance :{' '}
+                {t('hotelHousekeeping.maintenanceLabel')}{' '}
                 <strong className="text-[var(--rm-ink)]">
                   {formatFcfa(summary.maintenanceTotalCostXof)}
                 </strong>
@@ -318,55 +323,55 @@ export function HotelHousekeepingPage() {
         {summary && roleView === 'DIRECTION' && (
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3.5">
-              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">À nettoyer</p>
+              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiToClean')}</p>
               <p className="mt-1 text-xl font-bold text-rose-700 dark:text-rose-300 tabular-nums">
                 {summary.roomsByStatus.DIRTY || 0}
               </p>
               <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                {summary.roomsByStatus.CLEANING || 0} en cours
+                {t('hotelHousekeeping.kpiInProgress', { count: summary.roomsByStatus.CLEANING || 0 })}
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3.5">
-              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">Contrôle qualité</p>
+              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiQuality')}</p>
               <p className="mt-1 text-xl font-bold text-sky-700 dark:text-sky-300 tabular-nums">
                 {summary.tasksPendingInspection}
               </p>
               <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                {summary.tasksWithAnomalies} anomalie{summary.tasksWithAnomalies > 1 ? 's' : ''}
+                {t('hotelHousekeeping.kpiAnomalies', { count: summary.tasksWithAnomalies })}
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3.5">
-              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">Propres & libres</p>
+              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiCleanFree')}</p>
               <p className="mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                 {summary.roomsByStatus.AVAILABLE || 0}
               </p>
               <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                {summary.roomsByStatus.OCCUPIED || 0} occupées
+                {t('hotelHousekeeping.kpiOccupied', { count: summary.roomsByStatus.OCCUPIED || 0 })}
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3.5">
-              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">Tickets ouverts</p>
+              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiOpenTickets')}</p>
               <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
                 {summary.openMaintenanceTickets}
               </p>
               <p className="text-[11px] text-rose-700 dark:text-rose-300 tabular-nums">
-                {summary.overdueMaintenanceTickets} délai dépassé
+                {t('hotelHousekeeping.kpiOverdue', { count: summary.overdueMaintenanceTickets })}
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3.5">
-              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">Objets oubliés</p>
+              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiLostItems')}</p>
               <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
                 {summary.lostItemsOpenCount}
               </p>
-              <p className="text-[11px] text-[var(--rm-ink-muted)]">en consigne</p>
+              <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiInStorage')}</p>
             </div>
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3.5">
-              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">CA complexe</p>
+              <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('hotelHousekeeping.kpiComplexRevenue')}</p>
               <p className="mt-1 text-lg font-bold text-[var(--rm-ink)] tabular-nums">
                 {formatFcfa(summary.complexServicesRevenueXof)}
               </p>
               <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                {summary.complexServicesPendingCount} en attente
+                {t('hotelHousekeeping.kpiPending', { count: summary.complexServicesPendingCount })}
               </p>
             </div>
           </div>
@@ -375,20 +380,23 @@ export function HotelHousekeepingPage() {
         {/* Navigation par onglets adaptée au rôle */}
         {visibleTabs.length > 1 && (
           <div className="inline-flex flex-wrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-1 gap-1">
-            {visibleTabs.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => selectTab(item.id)}
-                className={`min-h-[38px] rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                  tab === item.id
-                    ? 'bg-[#1D2623] text-white dark:bg-[#2E8A73]'
-                    : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
-                }`}
-              >
-                {item.id === 'rooms' ? `${item.label} (${rooms.length})` : item.label}
-              </button>
-            ))}
+            {visibleTabs.map((item) => {
+              const tabLabel = t(`hotelHousekeeping.tabs.${item.id}`, { defaultValue: item.label });
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  className={`min-h-[38px] rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    tab === item.id
+                      ? 'bg-[#1D2623] text-white dark:bg-[#2E8A73]'
+                      : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
+                  }`}
+                >
+                  {item.id === 'rooms' ? `${tabLabel} (${rooms.length})` : tabLabel}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -440,7 +448,7 @@ export function HotelHousekeepingPage() {
                         : 'bg-[var(--rm-surface)] text-[var(--rm-ink)] border-[var(--rm-border)] hover:bg-[var(--rm-surface-soft)]'
                     }`}
                   >
-                    {item.label}{' '}
+                    {t(`hotelHousekeeping.filters.${item.value}`, { defaultValue: item.label })}{' '}
                     <span className="ml-1 opacity-75 tabular-nums">({counts[item.value] || 0})</span>
                   </button>
                 );
@@ -461,7 +469,7 @@ export function HotelHousekeepingPage() {
                         <div>
                           <div className="flex items-center gap-2">
                             <p className="text-lg font-bold text-[var(--rm-ink)] tabular-nums">
-                              Chambre {room.number}
+                              {t('hotelHousekeeping.roomLabel', { number: room.number })}
                             </p>
                             <span className="text-xs font-semibold text-[var(--rm-ink-muted)]">
                               {room.floor}
@@ -475,13 +483,13 @@ export function HotelHousekeepingPage() {
                         <span
                           className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold shrink-0 ${ROOM_STATUS_BADGE[room.status]}`}
                         >
-                          {HOTEL_ROOM_STATUS_LABELS[room.status]}
+                          {t(`hotelEnums.roomStatus.${room.status}`, { defaultValue: HOTEL_ROOM_STATUS_LABELS[room.status] })}
                         </span>
                       </div>
 
                       <div>
                         <label className="block text-[11px] font-semibold text-[var(--rm-ink-muted)] mb-1">
-                          Note ménage / maintenance
+                          {t('hotelHousekeeping.noteLabel')}
                         </label>
                         <input
                           type="text"
@@ -493,7 +501,7 @@ export function HotelHousekeepingPage() {
                             }))
                           }
                           disabled={!canWrite}
-                          placeholder="Ex. Draps à changer, fuite robinet…"
+                          placeholder={t('hotelHousekeeping.notePlaceholder')}
                           className="min-h-[40px] w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-xs text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
                         />
                       </div>
@@ -508,7 +516,7 @@ export function HotelHousekeepingPage() {
                               className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50 cursor-pointer"
                             >
                               <Brush className="h-3.5 w-3.5" />
-                              <span>En cours</span>
+                              <span>{t('hotelHousekeeping.btnCleaning')}</span>
                             </button>
                           )}
                           {!isOccupied && room.status !== 'INSPECTION' && (
@@ -519,7 +527,7 @@ export function HotelHousekeepingPage() {
                               className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
                             >
                               <ClipboardCheck className="h-3.5 w-3.5" />
-                              <span>Contrôle</span>
+                              <span>{t('hotelHousekeeping.btnInspect')}</span>
                             </button>
                           )}
                           {!isOccupied && room.status !== 'AVAILABLE' && (
@@ -530,7 +538,7 @@ export function HotelHousekeepingPage() {
                               className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Propre & libre</span>
+                              <span>{t('hotelHousekeeping.btnAvailable')}</span>
                             </button>
                           )}
                           {room.status !== 'DIRTY' && (
@@ -541,7 +549,7 @@ export function HotelHousekeepingPage() {
                               className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 dark:bg-rose-950/30 px-2.5 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
-                              <span>À nettoyer</span>
+                              <span>{t('hotelHousekeeping.btnDirty')}</span>
                             </button>
                           )}
                           {!isOccupied && room.status !== 'MAINTENANCE' && (
@@ -552,7 +560,7 @@ export function HotelHousekeepingPage() {
                               className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] disabled:opacity-50 cursor-pointer"
                             >
                               <Wrench className="h-3.5 w-3.5" />
-                              <span>Maintenance</span>
+                              <span>{t('hotelHousekeeping.btnMaintenance')}</span>
                             </button>
                           )}
                         </div>
@@ -563,7 +571,7 @@ export function HotelHousekeepingPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-10 text-center text-sm text-[var(--rm-ink-muted)]">
-                Aucune chambre ne correspond à ce filtre.
+                {t('hotelHousekeeping.noRoomsFilter')}
               </div>
             )}
           </>

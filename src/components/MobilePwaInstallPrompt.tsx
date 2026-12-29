@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -27,7 +28,7 @@ interface MobilePwaContextMenuProps {
  * ou ouvre le guide unifié Android / iOS présentant l'app unique multi-services.
  */
 export function DownloadAppButton({
-  appLabel = 'Resto’MAX Mobile',
+  appLabel,
   className = '',
   compact = false,
   testId = 'download-app-btn',
@@ -37,10 +38,12 @@ export function DownloadAppButton({
   compact?: boolean;
   testId?: string;
 }) {
+  const { t } = useTranslation();
   const { isInstallable, isInstalled, isAndroid, isIOS, install } =
     usePWAInstall();
   const { notify } = useToast();
   const [guideOpen, setGuideOpen] = useState(false);
+  const resolvedLabel = appLabel ?? t('uiShared.mobilePwa.defaultAppLabel');
 
   if (isInstalled) {
     return null;
@@ -50,7 +53,10 @@ export function DownloadAppButton({
     if (isInstallable) {
       const accepted = await install();
       if (accepted) {
-        notify(`${appLabel} est en cours d’installation.`, 'success');
+        notify(
+          t('uiShared.mobilePwa.installingToast', { appLabel: resolvedLabel }),
+          'success',
+        );
       }
       return;
     }
@@ -63,18 +69,18 @@ export function DownloadAppButton({
         type="button"
         onClick={() => void handleClick()}
         data-testid={testId}
-        title="Télécharger l’application Android / iOS (Serveur & Cuisine)"
+        title={t('uiShared.mobilePwa.downloadTitle')}
         className={`inline-flex items-center gap-1.5 rounded-lg border border-[#2E8A73]/50 bg-[#2E8A73]/10 hover:bg-[#2E8A73] text-[#23725E] dark:text-[#2DD4BF] hover:text-white px-3 py-1.5 min-h-[36px] text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${className}`}
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span className={compact ? 'hidden sm:inline' : ''}>
-          Télécharger l’app
+          {t('uiShared.mobilePwa.downloadBtn')}
         </span>
       </button>
 
       {guideOpen && (
         <PwaUnifiedInstallModal
-          appLabel={appLabel}
+          appLabel={resolvedLabel}
           isAndroid={isAndroid}
           isIOS={isIOS}
           isInstallable={isInstallable}
@@ -94,6 +100,7 @@ export function DownloadAppButton({
 export function MobilePwaContextMenu({
   appLabel = 'Resto’MAX',
 }: MobilePwaContextMenuProps) {
+  const { t } = useTranslation();
   const { isInstallable, isInstalled, isAndroid, isIOS, install } =
     usePWAInstall();
   const { notify } = useToast();
@@ -115,13 +122,13 @@ export function MobilePwaContextMenu({
   const handleTriggerInstall = async () => {
     setMenuOpen(false);
     if (isInstalled) {
-      notify('L’application est déjà installée sur cet appareil.', 'info');
+      notify(t('uiShared.mobilePwa.alreadyInstalled'), 'info');
       return;
     }
     if (isInstallable) {
       const accepted = await install();
       if (accepted) {
-        notify(`${appLabel} est en cours d’installation.`, 'success');
+        notify(t('uiShared.mobilePwa.installingToast', { appLabel }), 'success');
       }
       return;
     }
@@ -134,7 +141,7 @@ export function MobilePwaContextMenu({
         type="button"
         onClick={() => setMenuOpen((v) => !v)}
         data-testid="mobile-pwa-context-menu-btn"
-        aria-label="Menu contextuel et téléchargement app"
+        aria-label={t('uiShared.mobilePwa.menuAria')}
         aria-expanded={menuOpen}
         className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer relative"
       >
@@ -175,14 +182,16 @@ export function MobilePwaContextMenu({
             </div>
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-[var(--rm-ink)] truncate">
-                {isInstalled ? 'Application installée' : 'Télécharger l’app'}
+                {isInstalled
+                  ? t('uiShared.mobilePwa.installedTitle')
+                  : t('uiShared.mobilePwa.downloadBtn')}
               </p>
               <p className="text-[11px] text-[var(--rm-ink-muted)] truncate">
                 {isInstalled
-                  ? 'Android / iOS autonome actif'
+                  ? t('uiShared.mobilePwa.installedDesc')
                   : isInstallable
-                    ? 'Installation directe Android / PWA'
-                    : 'Version Android & iOS (2 services)'}
+                    ? t('uiShared.mobilePwa.directInstallDesc')
+                    : t('uiShared.mobilePwa.dualServiceDesc')}
               </p>
             </div>
           </button>
@@ -199,10 +208,10 @@ export function MobilePwaContextMenu({
             </div>
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-[var(--rm-ink)] truncate">
-                Accueil des services
+                {t('uiShared.mobilePwa.servicesHome')}
               </p>
               <p className="text-[11px] text-[var(--rm-ink-muted)] truncate">
-                Serveur & Cuisine selon le poste
+                {t('uiShared.mobilePwa.servicesHomeDesc')}
               </p>
             </div>
           </Link>
@@ -240,6 +249,7 @@ export function MobilePwaFloatingButton({
   appLabel = 'Resto’MAX',
   bottomClassName = 'bottom-5 right-4',
 }: MobilePwaFloatingButtonProps) {
+  const { t } = useTranslation();
   const { isInstallable, isInstalled, isAndroid, isIOS, install } =
     usePWAInstall();
   const { notify } = useToast();
@@ -274,7 +284,7 @@ export function MobilePwaFloatingButton({
     if (isInstallable) {
       const accepted = await install();
       if (accepted) {
-        notify(`${appLabel} est en cours d’installation.`, 'success');
+        notify(t('uiShared.mobilePwa.installingToast', { appLabel }), 'success');
       }
       return;
     }
@@ -294,13 +304,13 @@ export function MobilePwaFloatingButton({
           className="min-h-[44px] pl-3.5 pr-2.5 flex items-center gap-2 text-xs font-extrabold cursor-pointer active:scale-[0.98] transition-transform"
         >
           <Download className="w-4 h-4 text-[#2E8A73] dark:text-white shrink-0" />
-          <span className="whitespace-nowrap">Télécharger l’app</span>
+          <span className="whitespace-nowrap">{t('uiShared.mobilePwa.downloadBtn')}</span>
         </button>
         <button
           type="button"
           onClick={handleDismiss}
           data-testid="mobile-pwa-floating-dismiss-btn"
-          aria-label="Masquer le bouton d’installation"
+          aria-label={t('uiShared.mobilePwa.hideInstallBtn')}
           className="min-h-[44px] min-w-[44px] flex items-center justify-center border-l border-white/15 hover:bg-white/10 cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -336,6 +346,7 @@ export function PwaUnifiedInstallModal({
   onNativeInstall: () => Promise<boolean>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { notify } = useToast();
   const [platformTab, setPlatformTab] = useState<'android' | 'ios'>(() =>
@@ -345,17 +356,17 @@ export function PwaUnifiedInstallModal({
   const handleDirectInstall = async () => {
     const ok = await onNativeInstall();
     if (ok) {
-      notify(`${appLabel} est en cours d’installation.`, 'success');
+      notify(t('uiShared.mobilePwa.installingToast', { appLabel }), 'success');
       onClose();
     }
   };
 
   const activeServiceLabel =
     user?.role === 'KITCHEN_BAR'
-      ? 'Cuisine & Bar KDS'
+      ? t('uiShared.mobilePwa.serviceKitchen')
       : user?.role === 'WAITER' || user?.role === 'CASHIER'
-        ? 'Service Serveur'
-        : 'Serveur & Cuisine au choix';
+        ? t('uiShared.mobilePwa.serviceWaiter')
+        : t('uiShared.mobilePwa.serviceBoth');
 
   return (
     <div
@@ -376,17 +387,17 @@ export function PwaUnifiedInstallModal({
             </div>
             <div>
               <h3 className="text-sm font-extrabold">
-                Télécharger {appLabel}
+                {t('uiShared.mobilePwa.modalTitle', { appLabel })}
               </h3>
               <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                Version Android & iOS identique · 1 app pour 2 services
+                {t('uiShared.mobilePwa.modalSubtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('uiShared.mobilePwa.closeAria')}
             className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-[var(--rm-ink-muted)] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -397,7 +408,7 @@ export function PwaUnifiedInstallModal({
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-bold text-[var(--rm-ink)]">
-              2 services inclus selon le poste
+              {t('uiShared.mobilePwa.dualBannerTitle')}
             </span>
             {user && (
               <span className="text-[11px] font-bold text-[#2E8A73] dark:text-[#56C0A6]">
@@ -409,18 +420,18 @@ export function PwaUnifiedInstallModal({
             <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2 flex items-center gap-2">
               <UtensilsCrossed className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
               <div className="min-w-0">
-                <p className="font-bold truncate">Serveur</p>
+                <p className="font-bold truncate">{t('uiShared.mobilePwa.waiterTitle')}</p>
                 <p className="text-[10px] text-[var(--rm-ink-muted)] truncate">
-                  Tables, commandes, POS
+                  {t('uiShared.mobilePwa.waiterDesc')}
                 </p>
               </div>
             </div>
             <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2 flex items-center gap-2">
               <ChefHat className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
               <div className="min-w-0">
-                <p className="font-bold truncate">Cuisine & Bar</p>
+                <p className="font-bold truncate">{t('uiShared.mobilePwa.kitchenTitle')}</p>
                 <p className="text-[10px] text-[var(--rm-ink-muted)] truncate">
-                  KDS plein écran temps réel
+                  {t('uiShared.mobilePwa.kitchenDesc')}
                 </p>
               </div>
             </div>
@@ -438,7 +449,7 @@ export function PwaUnifiedInstallModal({
                 : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
             }`}
           >
-            Android
+            {t('uiShared.mobilePwa.tabAndroid')}
           </button>
           <button
             type="button"
@@ -449,7 +460,7 @@ export function PwaUnifiedInstallModal({
                 : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
             }`}
           >
-            iPhone / iPad (iOS)
+            {t('uiShared.mobilePwa.tabIos')}
           </button>
         </div>
 
@@ -463,25 +474,25 @@ export function PwaUnifiedInstallModal({
                 className="w-full min-h-[48px] rounded-xl bg-[#2E8A73] hover:bg-[#23725E] text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Installer maintenant sur Android</span>
+                <span>{t('uiShared.mobilePwa.androidInstallNow')}</span>
               </button>
             ) : (
               <ol className="text-xs text-[var(--rm-ink-muted)] space-y-2 list-decimal pl-4">
                 <li>
-                  Ouvrez le menu{' '}
-                  <strong className="text-[var(--rm-ink)]">⋮</strong> de Chrome,
-                  Edge ou Samsung Internet sur Android.
+                  {t('uiShared.mobilePwa.androidStep1Prefix')}
+                  <strong className="text-[var(--rm-ink)]">⋮</strong>
+                  {t('uiShared.mobilePwa.androidStep1Suffix')}
                 </li>
                 <li>
-                  Touchez{' '}
+                  {t('uiShared.mobilePwa.androidStep2Prefix')}
                   <strong className="text-[var(--rm-ink)]">
-                    Installer l’application
-                  </strong>{' '}
-                  ou{' '}
+                    {t('uiShared.mobilePwa.androidStep2Opt1')}
+                  </strong>
+                  {t('uiShared.mobilePwa.androidStep2Or')}
                   <strong className="text-[var(--rm-ink)]">
-                    Ajouter à l’écran d’accueil
-                  </strong>{' '}
-                  puis confirmez.
+                    {t('uiShared.mobilePwa.androidStep2Opt2')}
+                  </strong>
+                  {t('uiShared.mobilePwa.androidStep2Suffix')}
                 </li>
               </ol>
             )}
@@ -490,20 +501,23 @@ export function PwaUnifiedInstallModal({
           <ol className="text-xs text-[var(--rm-ink-muted)] space-y-2 list-decimal pl-4">
             <li className="flex items-start gap-1.5">
               <span>
-                Touchez le bouton{' '}
+                {t('uiShared.mobilePwa.iosStep1Prefix')}
                 <strong className="text-[var(--rm-ink)] inline-flex items-center gap-1">
-                  Partager <Share className="w-3 h-3 inline" />
-                </strong>{' '}
-                dans la barre Safari sur iPhone ou iPad.
+                  {t('uiShared.mobilePwa.iosStep1Highlight')} <Share className="w-3 h-3 inline" />
+                </strong>
+                {t('uiShared.mobilePwa.iosStep1Suffix')}
               </span>
             </li>
             <li>
-              Sélectionnez{' '}
+              {t('uiShared.mobilePwa.iosStep2Prefix')}
               <strong className="text-[var(--rm-ink)]">
-                Sur l’écran d’accueil
-              </strong>{' '}
-              puis touchez{' '}
-              <strong className="text-[var(--rm-ink)]">Ajouter</strong>.
+                {t('uiShared.mobilePwa.iosStep2Opt1')}
+              </strong>
+              {t('uiShared.mobilePwa.iosStep2Then')}
+              <strong className="text-[var(--rm-ink)]">
+                {t('uiShared.mobilePwa.iosStep2Opt2')}
+              </strong>
+              {t('uiShared.mobilePwa.iosStep2Suffix')}
             </li>
           </ol>
         )}
@@ -513,7 +527,7 @@ export function PwaUnifiedInstallModal({
           onClick={onClose}
           className="w-full min-h-[44px] rounded-xl border border-[var(--rm-border)] text-xs font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer"
         >
-          Fermer
+          {t('uiShared.mobilePwa.closeBtn')}
         </button>
       </div>
     </div>

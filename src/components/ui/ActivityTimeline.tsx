@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { History, RefreshCw } from 'lucide-react';
 import { apiFetch } from '../../services/api';
 import { formatDateTimeFr } from '../../utils/format';
@@ -28,6 +29,7 @@ export function ActivityTimeline({
   limit?: number;
   refreshSignal?: number;
 }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<ActivityLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,12 +46,12 @@ export function ActivityTimeline({
       setItems(res.recentActivity || []);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Impossible de charger l’historique.',
+        err instanceof Error ? err.message : t('uiShared.activityTimeline.loadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, [limit]);
+  }, [limit, t]);
 
   useEffect(() => {
     void load();
@@ -66,7 +68,7 @@ export function ActivityTimeline({
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-[var(--rm-accent)] shrink-0" />
           <h2 className="text-sm font-semibold text-[var(--rm-ink)]">
-            Historique des actions récentes
+            {t('uiShared.activityTimeline.title')}
           </h2>
         </div>
         <div className="flex items-center gap-2">
@@ -76,7 +78,7 @@ export function ActivityTimeline({
             className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-            <span>Actualiser</span>
+            <span>{t('uiShared.activityTimeline.refresh')}</span>
           </button>
           <ExportCsvButton entity="audit-logs" label="CSV" className="h-8 px-2.5" />
         </div>
@@ -94,7 +96,7 @@ export function ActivityTimeline({
         </div>
       ) : items.length === 0 ? (
         <div className="px-4 py-8 text-center text-xs text-[var(--rm-ink-muted)]">
-          Aucune action récente enregistrée dans le journal d’audit.
+          {t('uiShared.activityTimeline.empty')}
         </div>
       ) : (
         <ul className="divide-y divide-[var(--rm-border-subtle)]">

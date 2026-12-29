@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -41,6 +42,7 @@ interface SuperAdminTokenValidation {
 }
 
 export function ActivateFirstSuperAdminPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -116,14 +118,11 @@ export function ActivateFirstSuperAdminPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hasMinLen) {
-      notify(
-        'Le mot de passe Super-Admin doit contenir au moins 10 caractères.',
-        'error',
-      );
+      notify(t('authActivation.superAdmin.minLenErr'), 'error');
       return;
     }
     if (!passwordsMatch) {
-      notify('Les mots de passe ne correspondent pas.', 'error');
+      notify(t('authActivation.common.passwordMismatch'), 'error');
       return;
     }
 
@@ -149,16 +148,13 @@ export function ActivateFirstSuperAdminPage() {
         });
       }
       setDone(true);
-      notify(
-        'Premier compte Super-Admin activé et verrouillé avec succès.',
-        'success',
-      );
+      notify(t('authActivation.superAdmin.successToast'), 'success');
       setTimeout(() => navigate('/superadmin'), 900);
     } catch (err) {
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible d’activer le compte Super-Admin.',
+          : t('authActivation.superAdmin.errorFallback'),
         'error',
       );
     } finally {
@@ -180,13 +176,13 @@ export function ActivateFirstSuperAdminPage() {
             className="inline-flex items-center gap-2 text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Retour à la connexion</span>
+            <span>{t('authActivation.common.backToLogin')}</span>
           </Link>
           <Link
             to="/activer-proprietaire"
             className="text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
-            Activation propriétaire
+            {t('authActivation.superAdmin.ownerLink')}
           </Link>
         </div>
 
@@ -198,11 +194,11 @@ export function ActivateFirstSuperAdminPage() {
             <BrandLogo theme="light" />
             <h1 className="mt-4 text-2xl font-extrabold text-[#1D2623]">
               {isTokenMode
-                ? 'Activation du compte Super-Admin'
-                : 'Activation du premier Super-Admin'}
+                ? t('authActivation.superAdmin.titleToken')
+                : t('authActivation.superAdmin.titleBootstrap')}
             </h1>
             <p className="mt-1 text-sm text-[#5B6662]">
-              Initialisation unique et sécurisée de l’administration globale de la plateforme Resto’MAX.
+              {t('authActivation.superAdmin.subtitle')}
             </p>
           </div>
 
@@ -213,15 +209,13 @@ export function ActivateFirstSuperAdminPage() {
             >
               <CheckCircle2 className="w-5 h-5 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
               <div>
-                <p className="font-bold">Super-Administrateur activé</p>
-                <p>
-                  L’initialisation initiale est désormais verrouillée. Redirection vers le portail…
-                </p>
+                <p className="font-bold">{t('authActivation.superAdmin.doneTitle')}</p>
+                <p>{t('authActivation.superAdmin.doneDesc')}</p>
               </div>
             </div>
           ) : loading ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#5B6662]">
-              Vérification de l’état d’initialisation de la plateforme…
+              {t('authActivation.superAdmin.checking')}
             </div>
           ) : tokenInvalid ? (
             <div className="space-y-4">
@@ -230,13 +224,13 @@ export function ActivateFirstSuperAdminPage() {
                 <div className="space-y-1">
                   <p className="font-bold">
                     {tokenInvalid === 'EXPIRED'
-                      ? 'Ce lien d’activation Super-Admin a expiré.'
+                      ? t('authActivation.superAdmin.expiredTitle')
                       : tokenInvalid === 'USED'
-                        ? 'Ce lien d’activation Super-Admin a déjà été utilisé.'
-                        : 'Lien d’activation Super-Admin invalide.'}
+                        ? t('authActivation.superAdmin.usedTitle')
+                        : t('authActivation.superAdmin.invalidTitle')}
                   </p>
                   <p className="text-rose-700">
-                    Connectez-vous ou vérifiez l’état d’initialisation de votre environnement.
+                    {t('authActivation.superAdmin.invalidHint')}
                   </p>
                 </div>
               </div>
@@ -244,7 +238,7 @@ export function ActivateFirstSuperAdminPage() {
                 to="/connexion"
                 className="block w-full text-center py-2.5 rounded-lg bg-[#1D2623] hover:bg-[#27332F] text-white text-xs font-bold"
               >
-                Aller à la page de connexion
+                {t('authActivation.common.goToLogin')}
               </Link>
             </div>
           ) : !isTokenMode && status?.locked ? (
@@ -253,10 +247,10 @@ export function ActivateFirstSuperAdminPage() {
                 <ShieldOff className="w-5 h-5 text-[#2E8A73] dark:text-[#56C0A6] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold">
-                    Initialisation Super-Admin déjà verrouillée
+                    {t('authActivation.superAdmin.lockedTitle')}
                   </p>
                   <p className="text-[#5B6662]">
-                    Le premier Super-Administrateur a déjà été activé sur cette plateforme. Pour des raisons de sécurité, la création publique d’un Super-Admin est définitivement désactivée.
+                    {t('authActivation.superAdmin.lockedDesc')}
                   </p>
                 </div>
               </div>
@@ -264,7 +258,7 @@ export function ActivateFirstSuperAdminPage() {
                 to="/connexion"
                 className="block w-full text-center py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold"
               >
-                Se connecter au portail Super-Admin
+                {t('authActivation.superAdmin.loginPortalBtn')}
               </Link>
             </div>
           ) : (
@@ -274,22 +268,24 @@ export function ActivateFirstSuperAdminPage() {
                 <div className="space-y-0.5">
                   <p className="font-bold">
                     {isTokenMode
-                      ? 'Invitation Super-Admin à usage unique'
+                      ? t('authActivation.superAdmin.bannerTokenTitle')
                       : status?.mode === 'DEV_INITIAL_CLAIM'
-                        ? 'Environnement de démonstration · Prise de contrôle administrateur'
-                        : 'Première activation de la plateforme'}
+                        ? t('authActivation.superAdmin.bannerDevTitle')
+                        : t('authActivation.superAdmin.bannerBootstrapTitle')}
                   </p>
                   <p className="text-[#5B6662]">
                     {isTokenMode
-                      ? `Compte associé : ${tokenValidation?.email || email}`
-                      : 'Dès validation de ce formulaire, cette page sera automatiquement verrouillée pour toute nouvelle création.'}
+                      ? t('authActivation.superAdmin.bannerTokenDesc', {
+                          email: tokenValidation?.email || email,
+                        })
+                      : t('authActivation.superAdmin.bannerBootstrapDesc')}
                   </p>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Nom complet du Super-Administrateur
+                  {t('authActivation.superAdmin.fullNameLabel')}
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -298,7 +294,7 @@ export function ActivateFirstSuperAdminPage() {
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Ex : Kouamé Jean-Marc"
+                    placeholder={t('authActivation.superAdmin.fullNamePlaceholder')}
                     data-testid="superadmin-fullname-input"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
@@ -308,7 +304,7 @@ export function ActivateFirstSuperAdminPage() {
               {!isTokenMode && (
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Adresse e-mail administrateur
+                    {t('authActivation.superAdmin.emailLabel')}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -318,7 +314,7 @@ export function ActivateFirstSuperAdminPage() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@votre-domaine.ci"
+                      placeholder={t('authActivation.superAdmin.emailPlaceholder')}
                       data-testid="superadmin-email-input"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                     />
@@ -328,7 +324,7 @@ export function ActivateFirstSuperAdminPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Téléphone (optionnel)
+                  {t('authActivation.superAdmin.phoneLabel')}
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -344,7 +340,7 @@ export function ActivateFirstSuperAdminPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Mot de passe maître (minimum 10 caractères)
+                  {t('authActivation.superAdmin.passwordLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -355,14 +351,14 @@ export function ActivateFirstSuperAdminPage() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 10 caractères"
+                    placeholder={t('authActivation.superAdmin.passwordPlaceholder')}
                     data-testid="superadmin-password-input"
                     className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
-                    aria-label="Afficher le mot de passe"
+                    aria-label={t('authActivation.common.showPassword')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showPwd ? (
@@ -376,7 +372,7 @@ export function ActivateFirstSuperAdminPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Confirmer le mot de passe maître
+                  {t('authActivation.superAdmin.confirmLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -394,7 +390,7 @@ export function ActivateFirstSuperAdminPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPwd((v) => !v)}
-                    aria-label="Afficher la confirmation"
+                    aria-label={t('authActivation.common.showConfirm')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showConfirmPwd ? (
@@ -409,7 +405,7 @@ export function ActivateFirstSuperAdminPage() {
               {!isTokenMode && status?.bootstrapSecretRequired && (
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Clé d’initialisation serveur (SUPERADMIN_BOOTSTRAP_SECRET)
+                    {t('authActivation.superAdmin.bootstrapSecretLabel')}
                   </label>
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -418,7 +414,7 @@ export function ActivateFirstSuperAdminPage() {
                       type="password"
                       value={bootstrapSecret}
                       onChange={(e) => setBootstrapSecret(e.target.value)}
-                      placeholder="Saisissez la clé d’initialisation"
+                      placeholder={t('authActivation.superAdmin.bootstrapSecretPlaceholder')}
                       data-testid="superadmin-bootstrap-secret-input"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                     />
@@ -435,8 +431,9 @@ export function ActivateFirstSuperAdminPage() {
                     className="mt-0.5 rounded border-amber-400 text-[#1F6F5C] dark:text-[#56C0A6] focus:ring-[#1F6F5C]"
                   />
                   <span>
-                    Suspendre automatiquement le compte Super-Admin de démonstration (
-                    <span className="font-mono">superadmin@restomax.ci</span>) après activation de mon compte personnel.
+                    {t('authActivation.superAdmin.disableDemoPrefix')}
+                    <span className="font-mono">superadmin@restomax.ci</span>
+                    {t('authActivation.superAdmin.disableDemoSuffix')}
                   </span>
                 </label>
               )}
@@ -449,7 +446,7 @@ export function ActivateFirstSuperAdminPage() {
                       : 'text-slate-500'
                   }
                 >
-                  {hasMinLen ? '✓' : '•'} Au moins 10 caractères
+                  {hasMinLen ? '✓' : '•'} {t('authActivation.superAdmin.ruleMinLen')}
                 </p>
                 <p
                   className={
@@ -458,7 +455,7 @@ export function ActivateFirstSuperAdminPage() {
                       : 'text-slate-500'
                   }
                 >
-                  {hasStrongMix ? '✓' : '•'} Majuscule, minuscule et chiffre (recommandé)
+                  {hasStrongMix ? '✓' : '•'} {t('authActivation.superAdmin.ruleMix')}
                 </p>
                 <p
                   className={
@@ -467,7 +464,7 @@ export function ActivateFirstSuperAdminPage() {
                       : 'text-slate-500'
                   }
                 >
-                  {passwordsMatch ? '✓' : '•'} Confirmation identique
+                  {passwordsMatch ? '✓' : '•'} {t('authActivation.common.confirmMatch')}
                 </p>
               </div>
 
@@ -478,10 +475,10 @@ export function ActivateFirstSuperAdminPage() {
                 className="w-full py-2.5 rounded-lg bg-[#1D2623] hover:bg-[#27332F] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
                 {submitting
-                  ? 'Activation sécurisée…'
+                  ? t('authActivation.superAdmin.submitting')
                   : isTokenMode
-                    ? 'Activer mon compte Super-Admin'
-                    : 'Créer et activer le premier Super-Admin'}
+                    ? t('authActivation.superAdmin.submitTokenBtn')
+                    : t('authActivation.superAdmin.submitBootstrapBtn')}
               </button>
             </form>
           )}

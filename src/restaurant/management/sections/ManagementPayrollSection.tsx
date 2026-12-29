@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Clock,
@@ -80,6 +81,7 @@ export function ManagementPayrollSection({
   canWriteFinance: boolean;
   onReload: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const activeAccounts = useMemo(() => accounts.filter((a) => a.active), [accounts]);
   const [generating, setGenerating] = useState(false);
@@ -106,10 +108,10 @@ export function ManagementPayrollSection({
           body: JSON.stringify({ periodMonth }),
         },
       );
-      notify(`Paie calculée pour ${res.generatedCount} collaborateur(s) à partir des pointages PIN.`, 'success');
+      notify(t('mgmtPayroll.toastGenerated', { count: res.generatedCount }), 'success');
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur calcul paie.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtPayroll.errGenerate'), 'error');
     } finally {
       setGenerating(false);
     }
@@ -129,7 +131,7 @@ export function ManagementPayrollSection({
           defaultBonusXof: patch.defaultBonusXof ?? m.defaultBonusXof,
         }),
       });
-      notify(`Barème salarial mis à jour pour ${m.fullName}.`, 'success');
+      notify(t('mgmtPayroll.toastCompSaved', { name: m.fullName }), 'success');
       setCompEdits((prev) => {
         const next = { ...prev };
         delete next[m.id];
@@ -137,7 +139,7 @@ export function ManagementPayrollSection({
       });
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur sauvegarde barème.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtPayroll.errCompSave'), 'error');
     }
   };
 
@@ -156,11 +158,11 @@ export function ManagementPayrollSection({
         method: 'PATCH',
         body: JSON.stringify(patch),
       });
-      notify('Fiche de paie mise à jour.', 'success');
+      notify(t('mgmtPayroll.toastSlipUpdated'), 'success');
       setEditingSlip(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur modification fiche.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtPayroll.errSlipUpdate'), 'error');
     }
   };
 
@@ -175,11 +177,11 @@ export function ManagementPayrollSection({
           paymentMethod: payMethod || 'CASH',
         }),
       });
-      notify(`Salaire versé à ${payingEntry.staffName}, débité en trésorerie et comptabilisé (661).`, 'success');
+      notify(t('mgmtPayroll.toastPaid', { name: payingEntry.staffName }), 'success');
       setPayingEntry(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur versement salaire.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtPayroll.errPay'), 'error');
     }
   };
 
@@ -193,10 +195,10 @@ export function ManagementPayrollSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[var(--rm-ink)]">
-            Personnel, pointages & paie mensuelle
+            {t('mgmtPayroll.title')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)]">
-            Calcule automatiquement les heures travaillées depuis les pointages PIN, applique les barèmes et verse les salaires depuis la trésorerie.
+            {t('mgmtPayroll.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -214,7 +216,7 @@ export function ManagementPayrollSection({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
-              <span>Calculer la paie du mois</span>
+              <span>{t('mgmtPayroll.computePayroll')}</span>
             </button>
           )}
         </div>
@@ -222,19 +224,19 @@ export function ManagementPayrollSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Heures pointées ({periodMonth})</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtPayroll.kpiHours', { period: periodMonth })}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {totalHours.toFixed(1)} h
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Masse salariale nette</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtPayroll.kpiNetMass')}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(totalNet)}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Déjà versé</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtPayroll.kpiAlreadyPaid')}</p>
           <p className="mt-1 text-xl font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
             {formatFcfa(totalPaid)}
           </p>
@@ -250,14 +252,14 @@ export function ManagementPayrollSection({
           className="rounded-xl border border-[#1F6F5C]/60 bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
         >
           <div>
-            <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">Ajuster fiche de paie</p>
+            <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('mgmtPayroll.adjustSlipTitle')}</p>
             <p className="text-xs font-bold text-[var(--rm-ink)]">{editingSlip.staffName}</p>
             <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-              Base + h : {formatFcfa(editingSlip.baseAmountXof + editingSlip.hoursAmountXof)}
+              {t('mgmtPayroll.basePlusHours', { amount: formatFcfa(editingSlip.baseAmountXof + editingSlip.hoursAmountXof) })}
             </p>
           </div>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Prime (FCFA)
+            {t('mgmtPayroll.bonusXof')}
             <input
               type="number"
               inputMode="numeric"
@@ -272,7 +274,7 @@ export function ManagementPayrollSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Acompte retenu
+            {t('mgmtPayroll.advanceDeduction')}
             <input
               type="number"
               inputMode="numeric"
@@ -290,7 +292,7 @@ export function ManagementPayrollSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Autre retenue
+            {t('mgmtPayroll.otherDeduction')}
             <input
               type="number"
               inputMode="numeric"
@@ -308,7 +310,7 @@ export function ManagementPayrollSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Statut
+            {t('mgmtPayroll.status')}
             <select
               value={slipForm.status}
               onChange={(e) =>
@@ -316,8 +318,8 @@ export function ManagementPayrollSection({
               }
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="DRAFT">Brouillon</option>
-              <option value="APPROVED">Validée</option>
+              <option value="DRAFT">{t('mgmtPayroll.statusDraft')}</option>
+              <option value="APPROVED">{t('mgmtPayroll.statusApproved')}</option>
             </select>
           </label>
           <div className="flex gap-2">
@@ -326,21 +328,21 @@ export function ManagementPayrollSection({
               onClick={() => setEditingSlip(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtPayroll.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
-              Enregistrer
+              {t('mgmtPayroll.save')}
             </button>
           </div>
           <label className="sm:col-span-2 lg:col-span-6 text-xs font-semibold text-[var(--rm-ink)]">
-            Note / commentaire fiche
+            {t('mgmtPayroll.slipNote')}
             <input
               value={slipForm.notes}
               onChange={(e) => setSlipForm({ ...slipForm, notes: e.target.value })}
-              placeholder="Prime objectif, avance sur salaire..."
+              placeholder={t('mgmtPayroll.slipNotePlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
@@ -353,14 +355,14 @@ export function ManagementPayrollSection({
           className="rounded-xl border border-[#2E8A73]/60 bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
         >
           <div>
-            <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">Versement salaire</p>
+            <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">{t('mgmtPayroll.paySalaryTitle')}</p>
             <p className="text-sm font-bold text-[var(--rm-ink)]">{payingEntry.staffName}</p>
             <p className="text-xs font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
-              Net : {formatFcfa(payingEntry.netAmountXof)}
+              {t('mgmtPayroll.netLabel', { amount: formatFcfa(payingEntry.netAmountXof) })}
             </p>
           </div>
           <label className="sm:col-span-2 text-xs font-semibold text-[var(--rm-ink)]">
-            Portefeuille débité
+            {t('mgmtPayroll.debitWallet')}
             <select
               value={payWalletId}
               onChange={(e) => {
@@ -379,7 +381,7 @@ export function ManagementPayrollSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Mode de règlement
+            {t('mgmtPayroll.paymentMethod')}
             <select
               value={payMethod}
               onChange={(e) => setPayMethod(e.target.value)}
@@ -398,13 +400,13 @@ export function ManagementPayrollSection({
               onClick={() => setPayingEntry(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtPayroll.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
             >
-              Verser
+              {t('mgmtPayroll.paySubmit')}
             </button>
           </div>
         </form>
@@ -413,27 +415,27 @@ export function ManagementPayrollSection({
       {/* Monthly payroll slips */}
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--rm-border)] text-xs font-bold text-[var(--rm-ink)]">
-          Fiches de paie ({periodMonth})
+          {t('mgmtPayroll.slipsCardTitle', { period: periodMonth })}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-2.5">Collaborateur</th>
-                <th className="px-4 py-2.5 text-right">Heures</th>
-                <th className="px-4 py-2.5 text-right">Base + Heures</th>
-                <th className="px-4 py-2.5 text-right">Prime</th>
-                <th className="px-4 py-2.5 text-right">Retenues</th>
-                <th className="px-4 py-2.5 text-right">Net à payer</th>
-                <th className="px-4 py-2.5">Statut</th>
-                <th className="px-4 py-2.5 text-right">Actions</th>
+                <th className="px-4 py-2.5">{t('mgmtPayroll.colStaff')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colHours')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colBaseHours')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colBonus')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colDeductions')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colNetDue')}</th>
+                <th className="px-4 py-2.5">{t('mgmtPayroll.colStatus')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
               {entries.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-[var(--rm-ink-muted)]">
-                    Aucune fiche générée pour {periodMonth}. Cliquez sur « Calculer la paie du mois ».
+                    {t('mgmtPayroll.emptySlips', { period: periodMonth })}
                   </td>
                 </tr>
               ) : (
@@ -460,14 +462,14 @@ export function ManagementPayrollSection({
                       {entry.status === 'PAID' ? (
                         <span className="inline-flex items-center gap-1 font-semibold text-[#2E8A73] dark:text-[#56C0A6]">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Versé ({getPaymentMethodLabel(entry.paymentMethod)})</span>
+                          <span>{t('mgmtPayroll.paidWithMethod', { method: getPaymentMethodLabel(entry.paymentMethod) })}</span>
                         </span>
                       ) : entry.status === 'APPROVED' ? (
-                        <span className="font-semibold text-[#1F6F5C] dark:text-[#56C0A6]">Validée</span>
+                        <span className="font-semibold text-[#1F6F5C] dark:text-[#56C0A6]">{t('mgmtPayroll.statusApproved')}</span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[var(--rm-ink-muted)]">
                           <Clock className="w-3.5 h-3.5" />
-                          <span>Brouillon</span>
+                          <span>{t('mgmtPayroll.statusDraft')}</span>
                         </span>
                       )}
                     </td>
@@ -486,7 +488,7 @@ export function ManagementPayrollSection({
                             });
                           }}
                           className="inline-flex items-center text-[var(--rm-ink-muted)] hover:text-[#1F6F5C] cursor-pointer"
-                          aria-label={`Modifier fiche ${entry.staffName}`}
+                          aria-label={t('mgmtPayroll.editSlipAria', { name: entry.staffName })}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -497,7 +499,7 @@ export function ManagementPayrollSection({
                           onClick={() => void handleUpdateSlip(entry, { status: 'APPROVED' })}
                           className="px-2.5 py-1 rounded-md border border-[var(--rm-border)] text-[11px] font-semibold hover:border-[#1F6F5C] cursor-pointer"
                         >
-                          Valider
+                          {t('mgmtPayroll.approve')}
                         </button>
                       )}
                       {entry.status !== 'PAID' && canWriteFinance && entry.netAmountXof > 0 && (
@@ -511,7 +513,7 @@ export function ManagementPayrollSection({
                           }}
                           className="px-2.5 py-1 rounded-md bg-[#2E8A73] text-white text-[11px] font-semibold cursor-pointer"
                         >
-                          Payer
+                          {t('mgmtPayroll.pay')}
                         </button>
                       )}
                     </td>
@@ -526,18 +528,18 @@ export function ManagementPayrollSection({
       {/* Staff Compensation Matrix */}
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--rm-border)] text-xs font-bold text-[var(--rm-ink)]">
-          Grille des rémunérations de l’équipe ({staffCompensation.length})
+          {t('mgmtPayroll.matrixTitle', { count: staffCompensation.length })}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-2.5">Collaborateur</th>
-                <th className="px-4 py-2.5">Régime</th>
-                <th className="px-4 py-2.5 text-right">Salaire fixe (FCFA)</th>
-                <th className="px-4 py-2.5 text-right">Taux horaire (FCFA)</th>
-                <th className="px-4 py-2.5 text-right">Prime par défaut</th>
-                {canManageStaff && <th className="px-4 py-2.5 text-right">Enregistrer</th>}
+                <th className="px-4 py-2.5">{t('mgmtPayroll.colStaff')}</th>
+                <th className="px-4 py-2.5">{t('mgmtPayroll.colRegime')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colBaseSalary')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colHourlyRate')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colDefaultBonus')}</th>
+                {canManageStaff && <th className="px-4 py-2.5 text-right">{t('mgmtPayroll.colSave')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
@@ -564,9 +566,9 @@ export function ManagementPayrollSection({
                         }
                         className="px-2 py-1 rounded border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
                       >
-                        <option value="SALARIED">Fixe mensuel</option>
-                        <option value="HOURLY">Horaire (pointages)</option>
-                        <option value="HYBRID">Hybride (fixe + heures)</option>
+                        <option value="SALARIED">{t('mgmtPayroll.regimeSalaried')}</option>
+                        <option value="HOURLY">{t('mgmtPayroll.regimeHourly')}</option>
+                        <option value="HYBRID">{t('mgmtPayroll.regimeHybrid')}</option>
                       </select>
                     </td>
                     <td className="px-4 py-2.5 text-right">
@@ -644,7 +646,7 @@ export function ManagementPayrollSection({
                           onClick={() => void handleSaveComp(m)}
                           className="px-3 py-1 rounded-md bg-[#1F6F5C] text-white text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
                         >
-                          Enregistrer
+                          {t('mgmtPayroll.save')}
                         </button>
                       </td>
                     )}
@@ -658,4 +660,3 @@ export function ManagementPayrollSection({
     </div>
   );
 }
-

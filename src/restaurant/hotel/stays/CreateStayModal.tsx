@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -77,6 +78,8 @@ import {
 import type { HotelStaysController } from './useHotelStaysController';
 
 export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
+  const { t, i18n } = useTranslation();
+  const numLocale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   const {
     can,
     notify,
@@ -190,7 +193,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
           <div className="w-full max-w-2xl rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-2xl my-8">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                Nouvelle réservation / Check-in direct
+                {t('createStayModal.title')}
               </h3>
               <button
                 type="button"
@@ -212,7 +215,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                       : 'text-[var(--rm-ink-muted)]'
                   }`}
                 >
-                  Chambre unique
+                  {t('createStayModal.singleRoom')}
                 </button>
                 <button
                   type="button"
@@ -229,14 +232,14 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
-                  <span>Multi-chambres</span>
+                  <span>{t('createStayModal.multiRoom')}</span>
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Date d’arrivée
+                    {t('createStayModal.checkInDate')}
                   </label>
                   <input
                     required
@@ -250,7 +253,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Date de départ
+                    {t('createStayModal.checkOutDate')}
                   </label>
                   <input
                     required
@@ -267,9 +270,11 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               {bookingMode === 'SINGLE' ? (
                 <div className="space-y-2">
                   <label className="block font-semibold text-[var(--rm-ink)]">
-                    Chambre disponible{' '}
+                    {t('createStayModal.availableRoom')}{' '}
                     {checkingAvail && (
-                      <span className="text-[var(--rm-ink-muted)]">(vérification…)</span>
+                      <span className="text-[var(--rm-ink-muted)]">
+                        {t('createStayModal.checking')}
+                      </span>
                     )}
                   </label>
                   <select
@@ -286,11 +291,15 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   >
                     {availableRooms.length === 0 ? (
-                      <option value="">Aucune chambre libre sur ces dates</option>
+                      <option value="">{t('createStayModal.noAvailableRoom')}</option>
                     ) : (
                       availableRooms.map((r) => (
                         <option key={r.id} value={r.id}>
-                          Ch. {r.number} — {r.roomTypeName} ({formatFcfa(r.baseRateXof || 0)})
+                          {t('createStayModal.roomOption', {
+                            number: r.number,
+                            roomType: r.roomTypeName,
+                            rate: formatFcfa(r.baseRateXof || 0),
+                          })}
                         </option>
                       ))
                     )}
@@ -298,19 +307,19 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   {conflictInfo?.conflict && (
                     <div className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 px-3 py-2 text-[11px] font-bold text-rose-700 dark:text-rose-300">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                      <span>{conflictInfo.message || 'Conflit détecté sur cette chambre.'}</span>
+                      <span>{conflictInfo.message || t('createStayModal.conflictDefault')}</span>
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-[var(--rm-ink)]">
-                    Sélectionnez les chambres ({selectedRoomIds.length} choisie{selectedRoomIds.length > 1 ? 's' : ''})
+                    {t('createStayModal.selectRooms', { count: selectedRoomIds.length })}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-2">
                     {availableRooms.length === 0 ? (
                       <span className="col-span-full text-[var(--rm-ink-muted)] py-2 text-center">
-                        Aucune chambre disponible sur cette période.
+                        {t('createStayModal.noRoomsForPeriod')}
                       </span>
                     ) : (
                       availableRooms.map((r) => {
@@ -335,7 +344,9 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                                 );
                               }}
                             />
-                            <span className="truncate">Ch. {r.number}</span>
+                            <span className="truncate">
+                              {t('createStayModal.roomShort', { number: r.number })}
+                            </span>
                           </label>
                         );
                       })
@@ -348,14 +359,14 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Compte société / agence (optionnel)
+                    {t('createStayModal.companyLabel')}
                   </label>
                   <select
                     value={stayForm.companyId}
                     onChange={(e) => setStayForm({ ...stayForm, companyId: e.target.value })}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   >
-                    <option value="">Tarif individuel standard</option>
+                    <option value="">{t('createStayModal.individualRate')}</option>
                     {companies.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} {c.discountPercent > 0 ? `(-${c.discountPercent}%)` : ''}
@@ -365,13 +376,13 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Code promo (optionnel)
+                    {t('createStayModal.promoCodeLabel')}
                   </label>
                   <input
                     type="text"
                     value={stayForm.promoCode}
                     onChange={(e) => setStayForm({ ...stayForm, promoCode: e.target.value.toUpperCase() })}
-                    placeholder="EX: BIENVENUE10"
+                    placeholder={t('createStayModal.promoPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)] uppercase"
                   />
                 </div>
@@ -381,12 +392,12 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)]/60 p-3">
                   <div>
                     <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                      Tarif dérogatoire / nuit
+                      {t('createStayModal.overrideRateLabel')}
                     </label>
                     <input
                       min={0}
                       type="number"
-                      placeholder="Automatique"
+                      placeholder={t('createStayModal.autoPlaceholder')}
                       value={stayForm.overrideNightlyRateXof}
                       onChange={(e) =>
                         setStayForm({ ...stayForm, overrideNightlyRateXof: e.target.value })
@@ -396,7 +407,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                      Remise manuelle (XOF)
+                      {t('createStayModal.manualDiscountLabel')}
                     </label>
                     <input
                       min={0}
@@ -410,11 +421,11 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                      Motif remise
+                      {t('createStayModal.discountReasonLabel')}
                     </label>
                     <input
                       type="text"
-                      placeholder="Ex: geste commercial"
+                      placeholder={t('createStayModal.discountReasonPlaceholder')}
                       value={stayForm.manualDiscountReason}
                       onChange={(e) =>
                         setStayForm({ ...stayForm, manualDiscountReason: e.target.value })
@@ -426,7 +437,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               ) : (
                 <div className="flex items-center gap-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[11px] text-[var(--rm-ink-muted)]">
                   <Lock className="w-3.5 h-3.5 shrink-0" />
-                  <span>Tarification calculée automatiquement par le serveur (droit direction requis pour dérogation ou remise manuelle).</span>
+                  <span>{t('createStayModal.serverPricingNotice')}</span>
                 </div>
               )}
 
@@ -434,8 +445,12 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div className="rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-500/30 px-4 py-3 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-teal-900 dark:text-teal-200">
-                    Devis serveur certifié ({previewNights} nuit{previewNights > 1 ? 's' : ''})
-                    {quoteLoading && <span className="ml-1.5 font-normal opacity-75">calcul…</span>}
+                    {t('createStayModal.certifiedQuote', { count: previewNights })}
+                    {quoteLoading && (
+                      <span className="ml-1.5 font-normal opacity-75">
+                        {t('createStayModal.calculating')}
+                      </span>
+                    )}
                   </span>
                   <span className="text-sm font-extrabold text-teal-900 dark:text-teal-200 tabular-nums">
                     {formatFcfa(previewTotal)}
@@ -448,10 +463,22 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 )}
                 {liveQuote && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] text-teal-900/90 dark:text-teal-100/90 tabular-nums border-t border-teal-200/70 dark:border-teal-500/20">
-                    <div>Base : <strong>{formatFcfa(liveQuote.baseSubtotalXof ?? liveQuote.subtotalXof)}</strong></div>
-                    <div>Major./Rem. : <strong>{formatFcfa((liveQuote.surchargeXof ?? 0) - liveQuote.discountXof)}</strong></div>
-                    <div>TVA ({liveQuote.vatRatePercent ?? 18}%) : <strong>{formatFcfa(liveQuote.vatAmountXof ?? 0)}</strong></div>
-                    <div>Taxe séjour : <strong>{formatFcfa(liveQuote.cityTaxTotalXof)}</strong></div>
+                    <div>
+                      {t('createStayModal.baseLabel')}{' '}
+                      <strong>{formatFcfa(liveQuote.baseSubtotalXof ?? liveQuote.subtotalXof)}</strong>
+                    </div>
+                    <div>
+                      {t('createStayModal.surchargeDiscountLabel')}{' '}
+                      <strong>{formatFcfa((liveQuote.surchargeXof ?? 0) - liveQuote.discountXof)}</strong>
+                    </div>
+                    <div>
+                      {t('createStayModal.vatLabel', { rate: liveQuote.vatRatePercent ?? 18 })}{' '}
+                      <strong>{formatFcfa(liveQuote.vatAmountXof ?? 0)}</strong>
+                    </div>
+                    <div>
+                      {t('createStayModal.cityTaxLabel')}{' '}
+                      <strong>{formatFcfa(liveQuote.cityTaxTotalXof)}</strong>
+                    </div>
                   </div>
                 )}
               </div>
@@ -467,14 +494,16 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
                     <span>
-                      Encours crédit {selectedCompany.name} :{' '}
-                      {formatFcfa(selectedCompany.outstandingBalanceXof || 0)} +{' '}
-                      {formatFcfa(stayEstimateTotal)} / plafond{' '}
-                      {formatFcfa(selectedCompany.creditLimitXof)}
+                      {t('createStayModal.creditExposure', {
+                        company: selectedCompany.name,
+                        balance: formatFcfa(selectedCompany.outstandingBalanceXof || 0),
+                        estimate: formatFcfa(stayEstimateTotal),
+                        limit: formatFcfa(selectedCompany.creditLimitXof),
+                      })}
                     </span>
                     {companyWillExceedCredit && (
                       <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] text-white">
-                        <AlertTriangle className="w-3 h-3" /> Plafond dépassé
+                        <AlertTriangle className="w-3 h-3" /> {t('createStayModal.limitExceeded')}
                       </span>
                     )}
                   </div>
@@ -493,13 +522,13 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                             }
                             className="accent-rose-600"
                           />
-                          Autoriser le dépassement de crédit (dérogation direction journalisée)
+                          {t('createStayModal.allowCreditOverride')}
                         </label>
                         {stayForm.allowCreditLimitOverride && (
                           <input
                             required
                             type="text"
-                            placeholder="Motif obligatoire (min. 5 caractères) *"
+                            placeholder={t('createStayModal.overrideReasonPlaceholder')}
                             value={stayForm.creditLimitOverrideReason}
                             onChange={(e) =>
                               setStayForm({
@@ -513,7 +542,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                       </div>
                     ) : (
                       <p className="text-[11px] font-semibold">
-                        Réservation bloquée : le plafond de crédit est dépassé. Contactez la direction pour une dérogation.
+                        {t('createStayModal.creditBlockedNotice')}
                       </p>
                     ))}
                 </div>
@@ -524,7 +553,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-1.5 font-extrabold text-[var(--rm-ink)]">
                     <UserCheck className="w-3.5 h-3.5 text-[#2E8A73]" />
-                    <span>Client du CRM (recommandé)</span>
+                    <span>{t('createStayModal.crmGuestLabel')}</span>
                   </label>
                   {selectedCrmGuest && (
                     <button
@@ -532,7 +561,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                       onClick={() => selectCrmGuest(null)}
                       className="text-[11px] font-bold text-[var(--rm-ink-muted)] hover:text-rose-600 cursor-pointer"
                     >
-                      Détacher / saisie libre
+                      {t('createStayModal.detachGuest')}
                     </button>
                   )}
                 </div>
@@ -546,14 +575,14 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                       setGuestSearch(e.target.value);
                       setGuestMenuOpen(true);
                     }}
-                    placeholder="Rechercher une fiche client (nom, téléphone, email)…"
+                    placeholder={t('createStayModal.searchGuestPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] pl-8 pr-3 py-2 text-[var(--rm-ink)]"
                   />
                   {guestMenuOpen && (
                     <div className="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-xl divide-y divide-[var(--rm-border)]">
                       {filteredCrmGuests.length === 0 ? (
                         <div className="px-3 py-2.5 text-[11px] text-[var(--rm-ink-muted)]">
-                          Aucune fiche correspondante — vous pouvez saisir manuellement ci-dessous.
+                          {t('createStayModal.noGuestMatch')}
                         </div>
                       ) : (
                         filteredCrmGuests.map((g) => (
@@ -569,13 +598,15 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                                 {(g.vipStatus || (g.vipTier && g.vipTier !== 'NONE')) && (
                                   <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700">
                                     {g.vipTier && g.vipTier !== 'NONE'
-                                      ? HOTEL_VIP_TIER_LABELS[g.vipTier]
-                                      : 'VIP'}
+                                      ? t(`hotelEnums.vipTier.${g.vipTier}`, {
+                                          defaultValue: HOTEL_VIP_TIER_LABELS[g.vipTier],
+                                        })
+                                      : t('createStayModal.vip')}
                                   </span>
                                 )}
                                 {g.blacklisted && (
                                   <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-700">
-                                    Liste noire
+                                    {t('createStayModal.blacklisted')}
                                   </span>
                                 )}
                               </div>
@@ -584,7 +615,9 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                               </div>
                             </div>
                             <span className="text-[10px] font-bold text-[#1B5B4B] dark:text-[#56C0A6]">
-                              {HOTEL_LOYALTY_TIER_LABELS[g.loyaltyTier || 'BRONZE']}
+                              {t(`hotelEnums.loyaltyTier.${g.loyaltyTier || 'BRONZE'}`, {
+                                defaultValue: HOTEL_LOYALTY_TIER_LABELS[g.loyaltyTier || 'BRONZE'],
+                              })}
                             </span>
                           </button>
                         ))
@@ -594,7 +627,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                         onClick={() => setGuestMenuOpen(false)}
                         className="w-full px-3 py-1.5 text-center text-[10px] font-bold text-[var(--rm-ink-muted)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                       >
-                        Fermer la liste
+                        {t('createStayModal.closeList')}
                       </button>
                     </div>
                   )}
@@ -608,24 +641,31 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                         <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 font-bold text-amber-700">
                           <Star className="w-3 h-3 fill-current" />
                           {selectedCrmGuest.vipTier && selectedCrmGuest.vipTier !== 'NONE'
-                            ? HOTEL_VIP_TIER_LABELS[selectedCrmGuest.vipTier]
-                            : 'VIP'}
+                            ? t(`hotelEnums.vipTier.${selectedCrmGuest.vipTier}`, {
+                                defaultValue: HOTEL_VIP_TIER_LABELS[selectedCrmGuest.vipTier],
+                              })
+                            : t('createStayModal.vip')}
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1 rounded bg-[#2E8A73]/15 px-2 py-0.5 font-bold text-[#1B5B4B] dark:text-[#56C0A6]">
                         <Award className="w-3 h-3" />
-                        {HOTEL_LOYALTY_TIER_LABELS[selectedCrmGuest.loyaltyTier || 'BRONZE']} (
-                        {(selectedCrmGuest.loyaltyPoints || 0).toLocaleString('fr-FR')} pts)
+                        {t(`hotelEnums.loyaltyTier.${selectedCrmGuest.loyaltyTier || 'BRONZE'}`, {
+                          defaultValue:
+                            HOTEL_LOYALTY_TIER_LABELS[selectedCrmGuest.loyaltyTier || 'BRONZE'],
+                        })}{' '}
+                        ({(selectedCrmGuest.loyaltyPoints || 0).toLocaleString(numLocale)} pts)
                       </span>
                       {selectedCrmGuest.idNumberMasked && (
                         <span className="rounded bg-[var(--rm-surface)] border border-[var(--rm-border)] px-2 py-0.5 font-mono text-[10px]">
-                          {HOTEL_ID_TYPE_LABELS[selectedCrmGuest.idType]}{' '}
+                          {t(`hotelEnums.idType.${selectedCrmGuest.idType}`, {
+                            defaultValue: HOTEL_ID_TYPE_LABELS[selectedCrmGuest.idType],
+                          })}{' '}
                           {selectedCrmGuest.idNumberMasked}
                         </span>
                       )}
                       {selectedCrmGuest.preferences && (
                         <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                          Préf. : {selectedCrmGuest.preferences}
+                          {t('createStayModal.prefShort', { pref: selectedCrmGuest.preferences })}
                         </span>
                       )}
                     </div>
@@ -635,10 +675,12 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                         <div className="flex items-start gap-2 font-extrabold">
                           <Ban className="w-4 h-4 shrink-0 mt-0.5" />
                           <div>
-                            <p>Client sur liste noire — réservation bloquée</p>
+                            <p>{t('createStayModal.blacklistBlockedTitle')}</p>
                             {selectedCrmGuest.blacklistReason && (
                               <p className="text-[11px] font-normal">
-                                Motif : {selectedCrmGuest.blacklistReason}
+                                {t('createStayModal.reasonLabel', {
+                                  reason: selectedCrmGuest.blacklistReason,
+                                })}
                               </p>
                             )}
                           </div>
@@ -657,13 +699,13 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                                 }
                                 className="accent-rose-600"
                               />
-                              Dérogation direction exceptionnelle (journalisée)
+                              {t('createStayModal.allowBlacklistOverride')}
                             </label>
                             {stayForm.allowBlacklistedOverride && (
                               <input
                                 required
                                 type="text"
-                                placeholder="Justification obligatoire (min. 5 caractères) *"
+                                placeholder={t('createStayModal.blacklistJustificationPlaceholder')}
                                 value={stayForm.blacklistOverrideReason}
                                 onChange={(e) =>
                                   setStayForm({
@@ -677,7 +719,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                           </div>
                         ) : (
                           <p className="text-[11px] font-semibold">
-                            Seule la direction peut accorder une dérogation pour ce client.
+                            {t('createStayModal.blacklistManagerOnly')}
                           </p>
                         )}
                       </div>
@@ -689,7 +731,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Nom complet du client
+                    {t('createStayModal.guestFullName')}
                   </label>
                   <input
                     required={!stayForm.guestId}
@@ -703,7 +745,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Téléphone
+                    {t('createStayModal.phone')}
                   </label>
                   <input
                     type="text"
@@ -720,7 +762,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Email
+                    {t('createStayModal.email')}
                   </label>
                   <input
                     type="email"
@@ -733,7 +775,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Pièce d’identité
+                    {t('createStayModal.idType')}
                   </label>
                   <select
                     value={stayForm.guestIdType}
@@ -747,21 +789,27 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   >
                     {(Object.keys(HOTEL_ID_TYPE_LABELS) as HotelIdType[]).map((k) => (
                       <option key={k} value={k}>
-                        {HOTEL_ID_TYPE_LABELS[k]}
+                        {t(`hotelEnums.idType.${k}`, {
+                          defaultValue: HOTEL_ID_TYPE_LABELS[k],
+                        })}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Numéro de pièce
+                    {t('createStayModal.idNumber')}
                   </label>
                   <input
                     type="text"
                     value={stayForm.guestIdNumber}
                     placeholder={
                       selectedCrmGuest?.hasProtectedId
-                        ? `Conserver (${selectedCrmGuest.idNumberMasked || 'protégé'})`
+                        ? t('createStayModal.keepProtectedId', {
+                            masked:
+                              selectedCrmGuest.idNumberMasked ||
+                              t('createStayModal.protectedFallback'),
+                          })
                         : ''
                     }
                     onChange={(e) =>
@@ -774,7 +822,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
 
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Formule / Pension
+                  {t('createStayModal.boardPlan')}
                 </label>
                 <select
                   value={stayForm.boardPlan}
@@ -785,7 +833,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 >
                   {Object.entries(HOTEL_BOARD_PLAN_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {t(`hotelEnums.boardPlan.${k}`, { defaultValue: v })}
                     </option>
                   ))}
                 </select>
@@ -794,7 +842,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Adultes
+                    {t('createStayModal.adults')}
                   </label>
                   <input
                     min={1}
@@ -809,7 +857,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Enfants
+                    {t('createStayModal.children')}
                   </label>
                   <input
                     min={0}
@@ -824,7 +872,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Acompte (FCFA)
+                    {t('createStayModal.deposit')}
                   </label>
                   <input
                     min={0}
@@ -841,7 +889,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Mode acompte
+                    {t('createStayModal.depositMethod')}
                   </label>
                   <select
                     value={stayForm.depositMethod}
@@ -856,7 +904,9 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                     {(Object.keys(HOTEL_PAYMENT_METHOD_LABELS) as HotelPaymentMethod[]).map(
                       (m) => (
                         <option key={m} value={m}>
-                          {HOTEL_PAYMENT_METHOD_LABELS[m]}
+                          {t(`hotelEnums.paymentMethod.${m}`, {
+                            defaultValue: HOTEL_PAYMENT_METHOD_LABELS[m],
+                          })}
                         </option>
                       ),
                     )}
@@ -866,13 +916,13 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
 
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Notes
+                  {t('createStayModal.notes')}
                 </label>
                 <input
                   type="text"
                   value={stayForm.notes}
                   onChange={(e) => setStayForm({ ...stayForm, notes: e.target.value })}
-                  placeholder="Demandes particulières, heure d’arrivée…"
+                  placeholder={t('createStayModal.notesPlaceholder')}
                   className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                 />
               </div>
@@ -885,7 +935,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                     setStayForm({ ...stayForm, checkInNow: e.target.checked })
                   }
                 />
-                <span>Effectuer le check-in immédiatement (chambre → Occupée)</span>
+                <span>{t('createStayModal.checkInNow')}</span>
               </label>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -894,7 +944,7 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   onClick={() => setCreateOpen(false)}
                   className="rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
                 >
-                  Annuler
+                  {t('createStayModal.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -909,10 +959,10 @@ export function CreateStayModal({ ctrl }: { ctrl: HotelStaysController }) {
                   className="rounded-xl bg-[#1F6F5C] px-5 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                 >
                   {busy
-                    ? 'Enregistrement…'
+                    ? t('createStayModal.saving')
                     : bookingMode === 'MULTI'
-                      ? `Créer groupe (${selectedRoomIds.length} ch.)`
-                      : 'Créer le séjour'}
+                      ? t('createStayModal.createGroup', { count: selectedRoomIds.length })
+                      : t('createStayModal.createStay')}
                 </button>
               </div>
             </form>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Award,
@@ -49,15 +50,15 @@ import {
 
 type CrmTab = 'guests' | 'companies' | 'complaints' | 'loyalty' | 'campaigns' | 'privacy';
 
-const SEGMENT_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '', label: 'Tous' },
-  { value: 'VIP', label: 'VIP' },
-  { value: 'CORPORATE', label: 'Entreprises' },
-  { value: 'LOYALTY_GOLD', label: 'Fidélité Or+' },
-  { value: 'CONSENTED', label: 'Consentis' },
-  { value: 'COMPLAINTS', label: 'Réclamations' },
-  { value: 'BLACKLISTED', label: 'Liste noire' },
-  { value: 'RETENTION_DUE', label: 'À purger' },
+const SEGMENT_OPTIONS: Array<{ value: string; labelKey: string }> = [
+  { value: '', labelKey: 'hotelGuests.segments.all' },
+  { value: 'VIP', labelKey: 'hotelGuests.segments.vip' },
+  { value: 'CORPORATE', labelKey: 'hotelGuests.segments.corporate' },
+  { value: 'LOYALTY_GOLD', labelKey: 'hotelGuests.segments.loyaltyGold' },
+  { value: 'CONSENTED', labelKey: 'hotelGuests.segments.consented' },
+  { value: 'COMPLAINTS', labelKey: 'hotelGuests.segments.complaints' },
+  { value: 'BLACKLISTED', labelKey: 'hotelGuests.segments.blacklisted' },
+  { value: 'RETENTION_DUE', labelKey: 'hotelGuests.segments.retentionDue' },
 ];
 
 const EMPTY_PREFS: HotelGuestPreferences = {
@@ -72,6 +73,8 @@ const EMPTY_PREFS: HotelGuestPreferences = {
 };
 
 export function HotelGuestsPage() {
+  const { t, i18n } = useTranslation();
+  const numLocale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   const { can } = useAuth();
   const { notify } = useToast();
   const canWrite = can('hotel:write');
@@ -162,8 +165,8 @@ export function HotelGuestsPage() {
           (err) => {
             notify(
               err instanceof Error
-                ? `Aperçu CRM indisponible : ${err.message}`
-                : 'Aperçu CRM indisponible.',
+                ? t('hotelGuests.overviewUnavailable', { msg: err.message })
+                : t('hotelGuests.overviewUnavailableShort'),
               'error',
             );
             return { overview: null };
@@ -173,8 +176,8 @@ export function HotelGuestsPage() {
           (err) => {
             notify(
               err instanceof Error
-                ? `Catégories de chambres indisponibles : ${err.message}`
-                : 'Catégories de chambres indisponibles.',
+                ? t('hotelGuests.roomTypesUnavailable', { msg: err.message })
+                : t('hotelGuests.roomTypesUnavailableShort'),
               'error',
             );
             return { roomTypes: [] as HotelRoomType[] };
@@ -186,11 +189,11 @@ export function HotelGuestsPage() {
       setOverview(oRes.overview || null);
       setRoomTypes(rtRes.roomTypes || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement CRM.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuests.loadError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [search, segment, notify]);
+  }, [search, segment, notify, t]);
 
   useEffect(() => {
     void load();
@@ -268,7 +271,7 @@ export function HotelGuestsPage() {
       const vipStatus = vipTier !== 'NONE' || guestForm.vipStatus;
       const tags = guestForm.tagsText
         .split(',')
-        .map((t) => t.trim())
+        .map((tag) => tag.trim())
         .filter(Boolean);
       const payload: Record<string, unknown> = {
         fullName: guestForm.fullName,
@@ -308,18 +311,18 @@ export function HotelGuestsPage() {
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        notify('Fiche client mise à jour.', 'success');
+        notify(t('hotelGuests.guestUpdated'), 'success');
       } else {
         await apiFetch('/api/restaurant/hotel/guests', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        notify('Client ajouté au CRM.', 'success');
+        notify(t('hotelGuests.guestCreated'), 'success');
       }
       setGuestModal(false);
       void load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Enregistrement impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuests.saveError'), 'error');
     }
   };
 
@@ -329,15 +332,15 @@ export function HotelGuestsPage() {
       setDeleting(true);
       if (pendingDelete.kind === 'guest') {
         await apiFetch(`/api/restaurant/hotel/guests/${pendingDelete.id}`, { method: 'DELETE' });
-        notify('Fiche client archivée et anonymisée.', 'info');
+        notify(t('hotelGuests.guestArchived'), 'info');
       } else {
         await apiFetch(`/api/restaurant/hotel/companies/${pendingDelete.id}`, { method: 'DELETE' });
-        notify('Compte entreprise supprimé.', 'info');
+        notify(t('hotelGuests.companyDeleted'), 'info');
       }
       setPendingDelete(null);
       void load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuests.deleteError'), 'error');
     } finally {
       setDeleting(false);
     }
@@ -402,41 +405,41 @@ export function HotelGuestsPage() {
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        notify('Compte entreprise mis à jour.', 'success');
+        notify(t('hotelGuests.companyUpdated'), 'success');
       } else {
         await apiFetch('/api/restaurant/hotel/companies', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        notify('Compte entreprise créé.', 'success');
+        notify(t('hotelGuests.companyCreated'), 'success');
       }
       setCompanyModal(false);
       void load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Enregistrement impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuests.saveError'), 'error');
     }
   };
 
 
 
   const tabs: Array<{ id: CrmTab; label: string; icon: React.ReactNode }> = [
-    { id: 'guests', label: `Clients (${overview?.totalGuests ?? guests.length})`, icon: <UserCheck className="w-3.5 h-3.5" /> },
-    { id: 'companies', label: `Entreprises (${companies.length})`, icon: <Building2 className="w-3.5 h-3.5" /> },
-    { id: 'complaints', label: `Réclamations (${overview?.openComplaintsCount ?? 0})`, icon: <MessageSquareWarning className="w-3.5 h-3.5" /> },
-    { id: 'loyalty', label: 'Fidélité', icon: <Award className="w-3.5 h-3.5" /> },
-    { id: 'campaigns', label: 'Campagnes & Auto', icon: <Megaphone className="w-3.5 h-3.5" /> },
-    { id: 'privacy', label: 'Confidentialité', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
+    { id: 'guests', label: t('hotelGuests.tabs.guests', { count: overview?.totalGuests ?? guests.length }), icon: <UserCheck className="w-3.5 h-3.5" /> },
+    { id: 'companies', label: t('hotelGuests.tabs.companies', { count: companies.length }), icon: <Building2 className="w-3.5 h-3.5" /> },
+    { id: 'complaints', label: t('hotelGuests.tabs.complaints', { count: overview?.openComplaintsCount ?? 0 }), icon: <MessageSquareWarning className="w-3.5 h-3.5" /> },
+    { id: 'loyalty', label: t('hotelGuests.tabs.loyalty'), icon: <Award className="w-3.5 h-3.5" /> },
+    { id: 'campaigns', label: t('hotelGuests.tabs.campaigns'), icon: <Megaphone className="w-3.5 h-3.5" /> },
+    { id: 'privacy', label: t('hotelGuests.tabs.privacy'), icon: <ShieldCheck className="w-3.5 h-3.5" /> },
   ];
 
   return (
     <RestaurantLayout
-      title="CRM Hôtelier — Clients & Entreprises"
+      title={t('hotelGuests.pageTitle')}
       actions={
         <div className="flex items-center gap-2">
           <ExportCsvButton
             entity="guests"
             params={{ search }}
-            label="CSV"
+            label={t('hotelGuests.csvLabel')}
             className="h-8 rounded-xl px-2.5"
           />
           <button
@@ -453,7 +456,7 @@ export function HotelGuestsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouveau client</span>
+              <span>{t('hotelGuests.newGuest')}</span>
             </button>
           )}
           {tab === 'companies' && canManage && (
@@ -463,7 +466,7 @@ export function HotelGuestsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouvelle entreprise</span>
+              <span>{t('hotelGuests.newCompany')}</span>
             </button>
           )}
         </div>
@@ -474,34 +477,34 @@ export function HotelGuestsPage() {
         {overview && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
-              <div className="text-[10px] font-bold uppercase text-[var(--rm-ink-muted)]">Clients actifs</div>
+              <div className="text-[10px] font-bold uppercase text-[var(--rm-ink-muted)]">{t('hotelGuests.kpiActiveGuests')}</div>
               <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">{overview.totalGuests}</div>
             </div>
             <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
-              <div className="text-[10px] font-bold uppercase text-amber-600">VIP</div>
+              <div className="text-[10px] font-bold uppercase text-amber-600">{t('hotelGuests.kpiVip')}</div>
               <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">{overview.vipGuests}</div>
             </div>
             <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
-              <div className="text-[10px] font-bold uppercase text-[var(--rm-ink-muted)]">Entreprises</div>
+              <div className="text-[10px] font-bold uppercase text-[var(--rm-ink-muted)]">{t('hotelGuests.kpiCompanies')}</div>
               <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">
                 {overview.activeCompanies}
                 {overview.creditExceededCompanies > 0 && (
                   <span className="ml-1.5 text-[10px] font-bold text-rose-600">
-                    ({overview.creditExceededCompanies} dépassement)
+                    {t('hotelGuests.kpiCreditExceeded', { count: overview.creditExceededCompanies })}
                   </span>
                 )}
               </div>
             </div>
             <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
-              <div className="text-[10px] font-bold uppercase text-rose-600">Réclamations</div>
+              <div className="text-[10px] font-bold uppercase text-rose-600">{t('hotelGuests.kpiComplaints')}</div>
               <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">{overview.openComplaintsCount}</div>
             </div>
             <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
-              <div className="text-[10px] font-bold uppercase text-[#1B5B4B] dark:text-[#56C0A6]">Points fidélité</div>
-              <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">{overview.totalLoyaltyPoints.toLocaleString('fr-FR')}</div>
+              <div className="text-[10px] font-bold uppercase text-[#1B5B4B] dark:text-[#56C0A6]">{t('hotelGuests.kpiLoyaltyPoints')}</div>
+              <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">{overview.totalLoyaltyPoints.toLocaleString(numLocale)}</div>
             </div>
             <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
-              <div className="text-[10px] font-bold uppercase text-[var(--rm-ink-muted)]">Consentement</div>
+              <div className="text-[10px] font-bold uppercase text-[var(--rm-ink-muted)]">{t('hotelGuests.kpiConsent')}</div>
               <div className="mt-1 text-lg font-extrabold text-[var(--rm-ink)] tabular-nums">{overview.consentedMarketingGuests}</div>
             </div>
           </div>
@@ -510,19 +513,19 @@ export function HotelGuestsPage() {
         {/* Navigation par onglets */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-1">
-            {tabs.map((t) => (
+            {tabs.map((tabItem) => (
               <button
-                key={t.id}
+                key={tabItem.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => setTab(tabItem.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                  tab === t.id
+                  tab === tabItem.id
                     ? 'bg-[var(--rm-surface)] text-[var(--rm-ink)] shadow-sm'
                     : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
                 }`}
               >
-                {t.icon}
-                <span>{t.label}</span>
+                {tabItem.icon}
+                <span>{tabItem.label}</span>
               </button>
             ))}
           </div>
@@ -534,7 +537,7 @@ export function HotelGuestsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher nom, tél., email, tag..."
+                placeholder={t('hotelGuests.searchPlaceholder')}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] pl-8 pr-3 py-2 text-xs text-[var(--rm-ink)]"
               />
             </div>
@@ -555,7 +558,7 @@ export function HotelGuestsPage() {
                     : 'border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
                 }`}
               >
-                {opt.label}
+                {t(opt.labelKey)}
               </button>
             ))}
           </div>
@@ -567,18 +570,18 @@ export function HotelGuestsPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[11px] font-bold uppercase text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-3">Client & Statut</th>
-                  <th className="px-4 py-3">Identité protégée</th>
-                  <th className="px-4 py-3">Fidélité & Entreprise</th>
-                  <th className="px-4 py-3 text-right">Séjours / CA</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t('hotelGuests.colGuestStatus')}</th>
+                  <th className="px-4 py-3">{t('hotelGuests.colProtectedId')}</th>
+                  <th className="px-4 py-3">{t('hotelGuests.colLoyaltyCompany')}</th>
+                  <th className="px-4 py-3 text-right">{t('hotelGuests.colStaysRevenue')}</th>
+                  <th className="px-4 py-3 text-right">{t('hotelGuests.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border)]">
                 {guests.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-[var(--rm-ink-muted)]">
-                      Aucune fiche client ne correspond à ces critères.
+                      {t('hotelGuests.noGuestsMatch')}
                     </td>
                   </tr>
                 ) : (
@@ -597,26 +600,26 @@ export function HotelGuestsPage() {
                             <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700">
                               <Star className="w-2.5 h-2.5 fill-current" />
                               {g.vipTier && g.vipTier !== 'NONE'
-                                ? HOTEL_VIP_TIER_LABELS[g.vipTier]
-                                : 'VIP'}
+                                ? t(`hotelEnums.vipTier.${g.vipTier}`, { defaultValue: HOTEL_VIP_TIER_LABELS[g.vipTier] })
+                                : t('hotelGuests.vipBadgeFallback')}
                             </span>
                           )}
                           {g.blacklisted && (
                             <span
                               className="inline-flex items-center gap-0.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-700"
-                              title={g.blacklistReason || 'Client sur liste noire'}
+                              title={g.blacklistReason || t('hotelGuests.blacklistedTitleFallback')}
                             >
-                              <Ban className="w-2.5 h-2.5" /> Liste noire
+                              <Ban className="w-2.5 h-2.5" /> {t('hotelGuests.blacklistedBadge')}
                             </span>
                           )}
                           {(g.openComplaintsCount || 0) > 0 && (
                             <span className="inline-flex items-center gap-0.5 rounded bg-orange-500/15 px-1.5 py-0.5 text-[10px] text-orange-700">
-                              <AlertTriangle className="w-2.5 h-2.5" /> {g.openComplaintsCount} récl.
+                              <AlertTriangle className="w-2.5 h-2.5" /> {t('hotelGuests.openComplaintsShort', { count: g.openComplaintsCount })}
                             </span>
                           )}
                           {g.anonymizedAt && (
                             <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700">
-                              Anonymisé
+                              {t('hotelGuests.anonymizedBadge')}
                             </span>
                           )}
                         </div>
@@ -625,14 +628,14 @@ export function HotelGuestsPage() {
                         </div>
                         {g.preferences && (
                           <div className="text-[10px] text-[var(--rm-ink-muted)] truncate max-w-xs mt-0.5">
-                            Préf. : {g.preferences}
+                            {t('hotelGuests.prefsPrefix', { prefs: g.preferences })}
                           </div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
                         <div className="flex items-center gap-1 font-medium text-[var(--rm-ink)]">
                           <FileLock2 className="w-3 h-3 text-[#2E8A73]" />
-                          <span>{HOTEL_ID_TYPE_LABELS[g.idType]}</span>
+                          <span>{t(`hotelEnums.idType.${g.idType}`, { defaultValue: HOTEL_ID_TYPE_LABELS[g.idType] })}</span>
                           <span className="font-mono text-[11px]">
                             {g.idNumberMasked || g.idNumber || '—'}
                           </span>
@@ -641,12 +644,12 @@ export function HotelGuestsPage() {
                           <span>{g.nationality || '—'}</span>
                           {(g.documentsCount || 0) > 0 && (
                             <span className="rounded bg-[var(--rm-surface-muted)] px-1.5 py-0.5 font-bold">
-                              {g.documentsCount} doc.
+                              {t('hotelGuests.docsCountShort', { count: g.documentsCount })}
                             </span>
                           )}
                           {g.consentMarketing && (
                             <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-bold text-emerald-700">
-                              Marketing OK
+                              {t('hotelGuests.marketingOkBadge')}
                             </span>
                           )}
                         </div>
@@ -654,9 +657,9 @@ export function HotelGuestsPage() {
                       <td className="px-4 py-3">
                         <div className="inline-flex items-center gap-1 font-bold text-[var(--rm-ink)]">
                           <Award className="w-3 h-3 text-[#2E8A73]" />
-                          <span>{HOTEL_LOYALTY_TIER_LABELS[g.loyaltyTier || 'BRONZE']}</span>
+                          <span>{t(`hotelEnums.loyaltyTier.${g.loyaltyTier || 'BRONZE'}`, { defaultValue: HOTEL_LOYALTY_TIER_LABELS[g.loyaltyTier || 'BRONZE'] })}</span>
                           <span className="text-[var(--rm-ink-muted)] font-normal tabular-nums">
-                            ({(g.loyaltyPoints || 0).toLocaleString('fr-FR')} pts)
+                            {t('hotelGuests.pointsShort', { points: (g.loyaltyPoints || 0).toLocaleString(numLocale) })}
                           </span>
                         </div>
                         {g.companyName && (
@@ -668,10 +671,10 @@ export function HotelGuestsPage() {
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <div className="font-bold text-[var(--rm-ink)]">
-                          {g.staysCount || 0} séjour{(g.staysCount || 0) > 1 ? 's' : ''}
+                          {t('hotelGuests.stayCount', { count: g.staysCount || 0 })}
                           {(g.nightsCount || 0) > 0 && (
                             <span className="text-[10px] font-normal text-[var(--rm-ink-muted)]">
-                              {' '}· {g.nightsCount} n.
+                              {' '}{t('hotelGuests.nightsShort', { count: g.nightsCount })}
                             </span>
                           )}
                         </div>
@@ -680,7 +683,7 @@ export function HotelGuestsPage() {
                         </div>
                         {(g.outstandingBalanceXof || 0) > 0 && (
                           <div className="text-[10px] font-bold text-rose-600">
-                            Dû : {formatFcfa(g.outstandingBalanceXof || 0)}
+                            {t('hotelGuests.duePrefix', { amount: formatFcfa(g.outstandingBalanceXof || 0) })}
                           </div>
                         )}
                       </td>
@@ -692,7 +695,7 @@ export function HotelGuestsPage() {
                             className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-2.5 py-1 font-bold text-white hover:bg-[#23725E] cursor-pointer"
                           >
                             <Eye className="w-3 h-3" />
-                            <span>Profil 360°</span>
+                            <span>{t('hotelGuests.profile360')}</span>
                           </button>
                           {canWrite && !g.anonymizedAt && (
                             <button
@@ -700,7 +703,7 @@ export function HotelGuestsPage() {
                               onClick={() => openEditGuest(g)}
                               className="rounded-lg border border-[var(--rm-border)] px-2.5 py-1 font-bold hover:bg-[var(--rm-surface-muted)] cursor-pointer"
                             >
-                              Modifier
+                              {t('hotelGuests.edit')}
                             </button>
                           )}
                           {canManage && (
@@ -710,7 +713,7 @@ export function HotelGuestsPage() {
                                 setPendingDelete({ kind: 'guest', id: g.id, name: g.fullName })
                               }
                               className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                              title="Archiver et anonymiser"
+                              title={t('hotelGuests.archiveGuestTitle')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -730,18 +733,18 @@ export function HotelGuestsPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[11px] font-bold uppercase text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-3">Entreprise / Agence</th>
-                  <th className="px-4 py-3">Contrat & Remise</th>
-                  <th className="px-4 py-3">Plafond de crédit</th>
-                  <th className="px-4 py-3 text-right">Facturé / Créances</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t('hotelGuests.colCompanyAgency')}</th>
+                  <th className="px-4 py-3">{t('hotelGuests.colContractDiscount')}</th>
+                  <th className="px-4 py-3">{t('hotelGuests.colCreditLimit')}</th>
+                  <th className="px-4 py-3 text-right">{t('hotelGuests.colBilledReceivables')}</th>
+                  <th className="px-4 py-3 text-right">{t('hotelGuests.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border)]">
                 {companies.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-[var(--rm-ink-muted)]">
-                      Aucun compte entreprise créé.
+                      {t('hotelGuests.noCompanies')}
                     </td>
                   </tr>
                 ) : (
@@ -766,37 +769,41 @@ export function HotelGuestsPage() {
                             </button>
                             {!c.active && (
                               <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px]">
-                                Inactif
+                                {t('hotelGuests.inactiveBadge')}
                               </span>
                             )}
                             {c.creditExceeded && (
                               <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-700">
-                                <AlertTriangle className="w-2.5 h-2.5" /> Plafond dépassé
+                                <AlertTriangle className="w-2.5 h-2.5" /> {t('hotelGuests.creditExceededBadge')}
                               </span>
                             )}
                           </div>
                           <div className="text-[11px] text-[var(--rm-ink-muted)]">
                             {c.contactName || '—'} • {c.phone || c.email || '—'}
-                            {(c.guestsCount || 0) > 0 && ` • ${c.guestsCount} client(s)`}
+                            {(c.guestsCount || 0) > 0 && t('hotelGuests.guestsCountSuffix', { count: c.guestsCount })}
                           </div>
                         </td>
                         <td className="px-4 py-3">
                           <div className="font-bold text-[#1B5B4B] dark:text-[#56C0A6]">
-                            -{c.discountPercent}% négocié
+                            {t('hotelGuests.negotiatedDiscount', { pct: c.discountPercent })}
                             {c.contractStatus && (
                               <span className="ml-1.5 rounded bg-[var(--rm-surface-muted)] px-1.5 py-0.5 text-[10px] text-[var(--rm-ink)]">
-                                {HOTEL_CONTRACT_STATUS_LABELS[c.contractStatus]}
+                                {t(`hotelEnums.contractStatus.${c.contractStatus}`, { defaultValue: HOTEL_CONTRACT_STATUS_LABELS[c.contractStatus] })}
                               </span>
                             )}
                           </div>
                           <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                            {c.contractReference || 'Sans réf.'} · {c.contractsCount || 0} contrat(s) · délai {c.paymentTermsDays ?? 30} j
+                            {t('hotelGuests.contractMetaLine', {
+                              ref: c.contractReference || t('hotelGuests.noRef'),
+                              count: c.contractsCount || 0,
+                              days: c.paymentTermsDays ?? 30,
+                            })}
                           </div>
                         </td>
                         <td className="px-4 py-3 min-w-[160px]">
                           <div className="flex items-center justify-between text-[11px] tabular-nums">
                             <span className="text-[var(--rm-ink-muted)]">
-                              {c.creditLimitXof > 0 ? formatFcfa(c.creditLimitXof) : 'Illimité'}
+                              {c.creditLimitXof > 0 ? formatFcfa(c.creditLimitXof) : t('hotelGuests.unlimited')}
                             </span>
                             {c.creditLimitXof > 0 && (
                               <span className={c.creditExceeded ? 'font-bold text-rose-600' : 'text-[var(--rm-ink-muted)]'}>
@@ -830,7 +837,7 @@ export function HotelGuestsPage() {
                                 : 'text-emerald-600'
                             }`}
                           >
-                            Reste : {formatFcfa(c.outstandingBalanceXof || 0)}
+                            {t('hotelGuests.remainingPrefix', { amount: formatFcfa(c.outstandingBalanceXof || 0) })}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -840,7 +847,7 @@ export function HotelGuestsPage() {
                               onClick={() => setDetailCompanyId(c.id)}
                               className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-2.5 py-1 font-bold text-white hover:bg-[#23725E] cursor-pointer"
                             >
-                              Contrats & 360°
+                              {t('hotelGuests.contractsAnd360')}
                             </button>
                             {canManage && (
                               <>
@@ -849,7 +856,7 @@ export function HotelGuestsPage() {
                                   onClick={() => openEditCompany(c)}
                                   className="rounded-lg border border-[var(--rm-border)] px-2.5 py-1 font-bold hover:bg-[var(--rm-surface-muted)] cursor-pointer"
                                 >
-                                  Modifier
+                                  {t('hotelGuests.edit')}
                                 </button>
                                 <button
                                   type="button"
@@ -861,7 +868,7 @@ export function HotelGuestsPage() {
                                     })
                                   }
                                   className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                  title="Supprimer le compte entreprise"
+                                  title={t('hotelGuests.deleteCompanyTitle')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -927,7 +934,7 @@ export function HotelGuestsPage() {
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold">
-                {editingGuest ? 'Modifier fiche client' : 'Nouvelle fiche client'}
+                {editingGuest ? t('hotelGuests.editGuestTitle') : t('hotelGuests.newGuestTitle')}
               </h3>
               <button type="button" onClick={() => setGuestModal(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
@@ -937,13 +944,13 @@ export function HotelGuestsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
                   required
-                  placeholder="Nom complet *"
+                  placeholder={t('hotelGuests.fullNamePlaceholder')}
                   value={guestForm.fullName}
                   onChange={(e) => setGuestForm({ ...guestForm, fullName: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 />
                 <input
-                  placeholder="Téléphone"
+                  placeholder={t('hotelGuests.phonePlaceholder')}
                   value={guestForm.phone}
                   onChange={(e) => setGuestForm({ ...guestForm, phone: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
@@ -952,13 +959,13 @@ export function HotelGuestsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="email"
-                  placeholder="Email"
+                  placeholder={t('hotelGuests.emailPlaceholder')}
                   value={guestForm.email}
                   onChange={(e) => setGuestForm({ ...guestForm, email: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 />
                 <input
-                  placeholder="Nationalité"
+                  placeholder={t('hotelGuests.nationalityPlaceholder')}
                   value={guestForm.nationality}
                   onChange={(e) => setGuestForm({ ...guestForm, nationality: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
@@ -968,7 +975,7 @@ export function HotelGuestsPage() {
                   onChange={(e) => setGuestForm({ ...guestForm, companyId: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 >
-                  <option value="">Client individuel</option>
+                  <option value="">{t('hotelGuests.individualGuest')}</option>
                   {companies
                     .filter((c) => c.active)
                     .map((c) => (
@@ -980,20 +987,20 @@ export function HotelGuestsPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
-                  placeholder="Adresse"
+                  placeholder={t('hotelGuests.addressPlaceholder')}
                   value={guestForm.address}
                   onChange={(e) => setGuestForm({ ...guestForm, address: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 />
                 <input
-                  placeholder="Ville"
+                  placeholder={t('hotelGuests.cityPlaceholder')}
                   value={guestForm.city}
                   onChange={(e) => setGuestForm({ ...guestForm, city: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 />
                 <input
                   type="date"
-                  title="Date de naissance"
+                  title={t('hotelGuests.birthDateTitle')}
                   value={guestForm.dateOfBirth}
                   onChange={(e) => setGuestForm({ ...guestForm, dateOfBirth: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
@@ -1003,7 +1010,7 @@ export function HotelGuestsPage() {
               <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)]/60 p-3 space-y-2">
                 <div className="font-bold text-[var(--rm-ink)] flex items-center gap-1.5">
                   <FileLock2 className="w-3.5 h-3.5 text-[#2E8A73]" />
-                  <span>Identité protégée</span>
+                  <span>{t('hotelGuests.protectedIdTitle')}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <select
@@ -1015,15 +1022,17 @@ export function HotelGuestsPage() {
                   >
                     {Object.entries(HOTEL_ID_TYPE_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
-                        {v}
+                        {t(`hotelEnums.idType.${k}`, { defaultValue: v })}
                       </option>
                     ))}
                   </select>
                   <input
                     placeholder={
                       editingGuest?.hasProtectedId
-                        ? `Conserver (${editingGuest.idNumberMasked || 'masqué'})`
-                        : 'N° pièce d’identité'
+                        ? t('hotelGuests.idNumberKeepPlaceholder', {
+                            masked: editingGuest.idNumberMasked || t('hotelGuests.maskedFallback'),
+                          })
+                        : t('hotelGuests.idNumberPlaceholder')
                     }
                     value={guestForm.idNumber}
                     onChange={(e) => setGuestForm({ ...guestForm, idNumber: e.target.value })}
@@ -1031,7 +1040,7 @@ export function HotelGuestsPage() {
                   />
                   <input
                     type="date"
-                    title="Expiration de la pièce"
+                    title={t('hotelGuests.idExpiryTitle')}
                     value={guestForm.idExpiryDate}
                     onChange={(e) => setGuestForm({ ...guestForm, idExpiryDate: e.target.value })}
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
@@ -1040,10 +1049,10 @@ export function HotelGuestsPage() {
               </div>
 
               <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)]/60 p-3 space-y-2">
-                <div className="font-bold text-[var(--rm-ink)]">Préférences séjour</div>
+                <div className="font-bold text-[var(--rm-ink)]">{t('hotelGuests.stayPrefsTitle')}</div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <input
-                    placeholder="Étage préféré"
+                    placeholder={t('hotelGuests.prefFloorPlaceholder')}
                     value={guestForm.preferencesStructured.roomFloor || ''}
                     onChange={(e) =>
                       setGuestForm({
@@ -1057,7 +1066,7 @@ export function HotelGuestsPage() {
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5"
                   />
                   <input
-                    placeholder="Lit (King, Twin...)"
+                    placeholder={t('hotelGuests.prefBedPlaceholder')}
                     value={guestForm.preferencesStructured.bedType || ''}
                     onChange={(e) =>
                       setGuestForm({
@@ -1071,7 +1080,7 @@ export function HotelGuestsPage() {
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5"
                   />
                   <input
-                    placeholder="Oreiller"
+                    placeholder={t('hotelGuests.prefPillowPlaceholder')}
                     value={guestForm.preferencesStructured.pillowType || ''}
                     onChange={(e) =>
                       setGuestForm({
@@ -1097,14 +1106,14 @@ export function HotelGuestsPage() {
                     }
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5"
                   >
-                    <option value="">Fumeur : indifférent</option>
-                    <option value="NON_SMOKING">Non-fumeur</option>
-                    <option value="SMOKING">Fumeur</option>
+                    <option value="">{t('hotelGuests.smokingAny')}</option>
+                    <option value="NON_SMOKING">{t('hotelGuests.nonSmoking')}</option>
+                    <option value="SMOKING">{t('hotelGuests.smoking')}</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
-                    placeholder="Allergies"
+                    placeholder={t('hotelGuests.allergiesPlaceholder')}
                     value={guestForm.preferencesStructured.allergies || ''}
                     onChange={(e) =>
                       setGuestForm({
@@ -1118,7 +1127,7 @@ export function HotelGuestsPage() {
                     className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5"
                   />
                   <input
-                    placeholder="Régime alimentaire"
+                    placeholder={t('hotelGuests.dietaryPlaceholder')}
                     value={guestForm.preferencesStructured.dietary || ''}
                     onChange={(e) =>
                       setGuestForm({
@@ -1147,12 +1156,12 @@ export function HotelGuestsPage() {
                         })
                       }
                     />
-                    Chambre calme demandée
+                    {t('hotelGuests.quietRoom')}
                   </label>
                 </div>
                 <textarea
                   rows={2}
-                  placeholder="Préférences libres / remarques d’accueil..."
+                  placeholder={t('hotelGuests.freePrefsPlaceholder')}
                   value={guestForm.preferences}
                   onChange={(e) => setGuestForm({ ...guestForm, preferences: e.target.value })}
                   className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
@@ -1162,7 +1171,7 @@ export function HotelGuestsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Niveau VIP
+                    {t('hotelGuests.vipLevelLabel')}
                   </label>
                   <select
                     value={guestForm.vipTier}
@@ -1178,17 +1187,17 @@ export function HotelGuestsPage() {
                   >
                     {Object.entries(HOTEL_VIP_TIER_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
-                        {v}
+                        {t(`hotelEnums.vipTier.${k}`, { defaultValue: v })}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Tags (séparés par des virgules)
+                    {t('hotelGuests.tagsLabel')}
                   </label>
                   <input
-                    placeholder="Ex: business, longue-durée, golf"
+                    placeholder={t('hotelGuests.tagsPlaceholder')}
                     value={guestForm.tagsText}
                     onChange={(e) => setGuestForm({ ...guestForm, tagsText: e.target.value })}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
@@ -1205,7 +1214,7 @@ export function HotelGuestsPage() {
                       setGuestForm({ ...guestForm, consentDataProcessing: e.target.checked })
                     }
                   />
-                  Traitement des données accepté
+                  {t('hotelGuests.consentDataProcessing')}
                 </label>
                 <label className="inline-flex items-center gap-1.5 font-semibold">
                   <input
@@ -1215,11 +1224,11 @@ export function HotelGuestsPage() {
                       setGuestForm({ ...guestForm, consentMarketing: e.target.checked })
                     }
                   />
-                  Consentement marketing
+                  {t('hotelGuests.consentMarketing')}
                 </label>
                 <div>
                   <label className="block text-[10px] font-bold text-[var(--rm-ink-muted)] mb-0.5">
-                    Conservation jusqu’au
+                    {t('hotelGuests.retentionUntilLabel')}
                   </label>
                   <input
                     type="date"
@@ -1243,12 +1252,12 @@ export function HotelGuestsPage() {
                       }
                       className="accent-rose-600"
                     />
-                    Placer sur liste noire (réservation bloquée sans dérogation direction)
+                    {t('hotelGuests.blacklistLabel')}
                   </label>
                   {guestForm.blacklisted && (
                     <input
                       required
-                      placeholder="Motif obligatoire de mise sur liste noire *"
+                      placeholder={t('hotelGuests.blacklistReasonPlaceholder')}
                       value={guestForm.blacklistReason}
                       onChange={(e) =>
                         setGuestForm({ ...guestForm, blacklistReason: e.target.value })
@@ -1265,13 +1274,13 @@ export function HotelGuestsPage() {
                 onClick={() => setGuestModal(false)}
                 className="rounded-xl border border-[var(--rm-border)] px-3.5 py-2 text-xs font-bold cursor-pointer"
               >
-                Annuler
+                {t('hotelGuests.cancel')}
               </button>
               <button
                 type="submit"
                 className="rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
               >
-                Enregistrer
+                {t('hotelGuests.save')}
               </button>
             </div>
           </form>
@@ -1287,7 +1296,7 @@ export function HotelGuestsPage() {
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold">
-                {editingCompany ? 'Modifier entreprise' : 'Nouveau compte entreprise'}
+                {editingCompany ? t('hotelGuests.editCompanyTitle') : t('hotelGuests.newCompanyTitle')}
               </h3>
               <button type="button" onClick={() => setCompanyModal(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
@@ -1297,13 +1306,13 @@ export function HotelGuestsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <input
                   required
-                  placeholder="Raison sociale *"
+                  placeholder={t('hotelGuests.companyNamePlaceholder')}
                   value={companyForm.name}
                   onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 />
                 <input
-                  placeholder="Interlocuteur"
+                  placeholder={t('hotelGuests.contactNamePlaceholder')}
                   value={companyForm.contactName}
                   onChange={(e) =>
                     setCompanyForm({ ...companyForm, contactName: e.target.value })
@@ -1313,14 +1322,14 @@ export function HotelGuestsPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <input
-                  placeholder="Téléphone"
+                  placeholder={t('hotelGuests.phonePlaceholder')}
                   value={companyForm.phone}
                   onChange={(e) => setCompanyForm({ ...companyForm, phone: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
                 />
                 <input
                   type="email"
-                  placeholder="Email facturation"
+                  placeholder={t('hotelGuests.billingEmailPlaceholder')}
                   value={companyForm.email}
                   onChange={(e) => setCompanyForm({ ...companyForm, email: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
@@ -1329,7 +1338,7 @@ export function HotelGuestsPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Remise négociée (%)
+                    {t('hotelGuests.negotiatedDiscountLabel')}
                   </label>
                   <input
                     type="number"
@@ -1347,7 +1356,7 @@ export function HotelGuestsPage() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Plafond crédit (FCFA)
+                    {t('hotelGuests.creditLimitLabel')}
                   </label>
                   <input
                     type="number"
@@ -1364,7 +1373,7 @@ export function HotelGuestsPage() {
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Délai paiement (j)
+                    {t('hotelGuests.paymentTermsLabel')}
                   </label>
                   <input
                     type="number"
@@ -1383,7 +1392,7 @@ export function HotelGuestsPage() {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <input
-                  placeholder="Réf. contrat"
+                  placeholder={t('hotelGuests.contractRefPlaceholder')}
                   value={companyForm.contractReference}
                   onChange={(e) =>
                     setCompanyForm({ ...companyForm, contractReference: e.target.value })
@@ -1392,7 +1401,7 @@ export function HotelGuestsPage() {
                 />
                 <input
                   type="date"
-                  title="Début contrat"
+                  title={t('hotelGuests.contractStartTitle')}
                   value={companyForm.contractStartDate}
                   onChange={(e) =>
                     setCompanyForm({ ...companyForm, contractStartDate: e.target.value })
@@ -1401,7 +1410,7 @@ export function HotelGuestsPage() {
                 />
                 <input
                   type="date"
-                  title="Fin contrat"
+                  title={t('hotelGuests.contractEndTitle')}
                   value={companyForm.contractEndDate}
                   onChange={(e) =>
                     setCompanyForm({ ...companyForm, contractEndDate: e.target.value })
@@ -1411,7 +1420,7 @@ export function HotelGuestsPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <input
-                  placeholder="Compte contribuable / RCCM"
+                  placeholder={t('hotelGuests.taxIdPlaceholder')}
                   value={companyForm.taxId}
                   onChange={(e) => setCompanyForm({ ...companyForm, taxId: e.target.value })}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2"
@@ -1428,7 +1437,7 @@ export function HotelGuestsPage() {
                 >
                   {Object.entries(HOTEL_CONTRACT_STATUS_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {t(`hotelEnums.contractStatus.${k}`, { defaultValue: v })}
                     </option>
                   ))}
                 </select>
@@ -1442,7 +1451,7 @@ export function HotelGuestsPage() {
                       setCompanyForm({ ...companyForm, creditBlockEnabled: e.target.checked })
                     }
                   />
-                  Bloquer les réservations au-delà du plafond crédit
+                  {t('hotelGuests.creditBlockEnabled')}
                 </label>
                 <label className="inline-flex items-center gap-1.5 font-semibold">
                   <input
@@ -1450,7 +1459,7 @@ export function HotelGuestsPage() {
                     checked={companyForm.active}
                     onChange={(e) => setCompanyForm({ ...companyForm, active: e.target.checked })}
                   />
-                  Compte actif
+                  {t('hotelGuests.companyActive')}
                 </label>
               </div>
             </div>
@@ -1460,13 +1469,13 @@ export function HotelGuestsPage() {
                 onClick={() => setCompanyModal(false)}
                 className="rounded-xl border border-[var(--rm-border)] px-3.5 py-2 text-xs font-bold cursor-pointer"
               >
-                Annuler
+                {t('hotelGuests.cancel')}
               </button>
               <button
                 type="submit"
                 className="rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
               >
-                Enregistrer
+                {t('hotelGuests.save')}
               </button>
             </div>
           </form>
@@ -1477,15 +1486,19 @@ export function HotelGuestsPage() {
         busy={deleting}
         title={
           pendingDelete?.kind === 'guest'
-            ? 'Archiver et anonymiser ce client ?'
-            : 'Supprimer ce compte entreprise ?'
+            ? t('hotelGuests.confirmArchiveGuestTitle')
+            : t('hotelGuests.confirmDeleteCompanyTitle')
         }
         description={
           pendingDelete?.kind === 'guest'
-            ? `Les données personnelles et documents de « ${pendingDelete.name} » seront anonymisés. L’historique des séjours, la comptabilité et les alertes liste noire seront conservés.`
-            : `Confirmez la suppression définitive du compte entreprise « ${pendingDelete?.name || ''} ».`
+            ? t('hotelGuests.confirmArchiveGuestDesc', { name: pendingDelete.name })
+            : t('hotelGuests.confirmDeleteCompanyDesc', { name: pendingDelete?.name || '' })
         }
-        confirmLabel={pendingDelete?.kind === 'guest' ? 'Archiver' : 'Supprimer'}
+        confirmLabel={
+          pendingDelete?.kind === 'guest'
+            ? t('hotelGuests.confirmArchiveBtn')
+            : t('hotelGuests.confirmDeleteBtn')
+        }
         onCancel={() => {
           if (!deleting) setPendingDelete(null);
         }}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import QRCode from 'qrcode';
 import {
   FileCheck2,
@@ -70,6 +71,7 @@ export function FinanceFneTab({
   onClearPreselectedB2b,
   onChanged,
 }: FinanceFneTabProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<FneOverviewResponse | null>(null);
@@ -102,7 +104,7 @@ export function FinanceFneTab({
   const [taxRatePercent, setTaxRatePercent] = useState(18);
   const [manualItems, setManualItems] = useState<
     Array<{ description: string; quantity: number; unitPriceHtXof: number }>
-  >([{ description: 'Prestation restauration', quantity: 1, unitPriceHtXof: 25000 }]);
+  >(() => [{ description: t('financeFne.defaultManualDesc'), quantity: 1, unitPriceHtXof: 25000 }]);
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SALE' | 'CREDIT_NOTE'>('ALL');
@@ -135,11 +137,11 @@ export function FinanceFneTab({
         setSelectedB2bId(res.certifiableB2bInvoices[0].id);
       }
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement FNE.', 'error');
+      notify(err instanceof Error ? err.message : t('financeFne.errLoad'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [notify, selectedB2bId, selectedOrderId]);
+  }, [notify, selectedB2bId, selectedOrderId, t]);
 
   useEffect(() => {
     void load();
@@ -195,11 +197,11 @@ export function FinanceFneTab({
             : {}),
         }),
       });
-      notify('Configuration FNE enregistrée.', 'success');
+      notify(t('financeFne.toastConfigSaved'), 'success');
       setShowConfig(false);
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur configuration FNE.', 'error');
+      notify(err instanceof Error ? err.message : t('financeFne.errConfig'), 'error');
     } finally {
       setSavingConfig(false);
     }
@@ -217,7 +219,7 @@ export function FinanceFneTab({
       };
       if (sourceType === 'ORDER') {
         if (!selectedOrderId) {
-          notify('Sélectionnez une commande à normaliser.', 'error');
+          notify(t('financeFne.errSelectOrder'), 'error');
           setCertifying(false);
           return;
         }
@@ -227,14 +229,14 @@ export function FinanceFneTab({
         if (clientNcc.trim()) payload.clientNcc = clientNcc.trim();
       } else if (sourceType === 'B2B_INVOICE') {
         if (!selectedB2bId) {
-          notify('Sélectionnez une facture B2B définitive.', 'error');
+          notify(t('financeFne.errSelectB2b'), 'error');
           setCertifying(false);
           return;
         }
         payload.sourceId = selectedB2bId;
         if (clientNcc.trim()) payload.clientNcc = clientNcc.trim();
       } else {
-        payload.clientName = clientName.trim() || 'Client comptoir';
+        payload.clientName = clientName.trim() || t('financeFne.defaultWalkin');
         payload.clientCompany = clientCompany.trim();
         payload.clientNcc = clientNcc.trim();
         payload.clientPhone = clientPhone.trim();
@@ -251,7 +253,7 @@ export function FinanceFneTab({
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      notify(`Facture normalisée ${res.invoice.fneReference} certifiée.`, 'success');
+      notify(t('financeFne.toastCertified', { ref: res.invoice.fneReference }), 'success');
       setShowCertify(false);
       setPreviewFne(res.invoice);
       setClientName('');
@@ -262,7 +264,7 @@ export function FinanceFneTab({
       await load();
       onChanged?.();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur normalisation FNE.', 'error');
+      notify(err instanceof Error ? err.message : t('financeFne.errCertify'), 'error');
     } finally {
       setCertifying(false);
     }
@@ -271,7 +273,7 @@ export function FinanceFneTab({
   const openCreditModal = (inv: FneInvoice) => {
     setCreditTarget(inv);
     setCreditAmount(inv.totalTtcXof);
-    setCreditReason(`Annulation / Avoir sur ${inv.fneReference}`);
+    setCreditReason(t('financeFne.defaultCreditReason', { ref: inv.fneReference }));
   };
 
   const handleIssueCreditNote = async (e: React.FormEvent) => {
@@ -289,13 +291,13 @@ export function FinanceFneTab({
           }),
         },
       );
-      notify(`Avoir FNE ${res.invoice.fneReference} émis.`, 'success');
+      notify(t('financeFne.toastCreditIssued', { ref: res.invoice.fneReference }), 'success');
       setCreditTarget(null);
       setPreviewFne(res.invoice);
       await load();
       onChanged?.();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur émission avoir.', 'error');
+      notify(err instanceof Error ? err.message : t('financeFne.errCredit'), 'error');
     } finally {
       setIssuingCredit(false);
     }
@@ -309,18 +311,18 @@ export function FinanceFneTab({
         { method: 'POST' },
       );
       if (res.invoice.status === 'CERTIFIED') {
-        notify(`Facture ${res.invoice.fneReference} certifiée auprès de la DGI.`, 'success');
+        notify(t('financeFne.toastRetryCertified', { ref: res.invoice.fneReference }), 'success');
       } else {
         notify(
           res.invoice.lastError ||
-            `Tentative enregistrée (${res.invoice.status}).`,
+            t('financeFne.toastRetryInfo', { status: res.invoice.status }),
           'info',
         );
       }
       await load();
       onChanged?.();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur lors de la relance DGI.', 'error');
+      notify(err instanceof Error ? err.message : t('financeFne.errRetry'), 'error');
     } finally {
       setRetryingId(null);
     }
@@ -361,7 +363,7 @@ export function FinanceFneTab({
   if (loading && !overview) {
     return (
       <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-8 text-center text-xs text-[var(--rm-ink-muted)]">
-        Chargement du module FNE...
+        {t('financeFne.loading')}
       </div>
     );
   }
@@ -372,50 +374,52 @@ export function FinanceFneTab({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-            Statut DGI FNE
+            {t('financeFne.kpiStatusLabel')}
           </p>
           <p className="text-sm font-extrabold text-[var(--rm-ink)] mt-1 flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             <span>
-              {overview?.settings.fneMode === 'PRODUCTION' ? 'Production DGI' : 'Sandbox DGI'}
+              {overview?.settings.fneMode === 'PRODUCTION' ? t('financeFne.modeProd') : t('financeFne.modeSandbox')}
             </span>
           </p>
           <p className="text-xs text-[var(--rm-ink-muted)] mt-1 tabular-nums">
-            NCC : {overview?.settings.fneNcc || 'Non renseigné'} ·{' '}
-            {overview?.settings.fneTaxRegime || 'RNI'}
+            {t('financeFne.nccLine', {
+              ncc: overview?.settings.fneNcc || t('financeFne.notProvided'),
+              regime: overview?.settings.fneTaxRegime || 'RNI',
+            })}
           </p>
         </div>
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-            Factures certifiées
+            {t('financeFne.kpiCertified')}
           </p>
           <p className="text-xl font-extrabold text-[var(--rm-ink)] mt-1 tabular-nums">
             {metrics.salesCount}
           </p>
           <p className="text-xs text-[var(--rm-ink-muted)] mt-1 tabular-nums">
-            {metrics.creditsCount} avoir(s) émis
+            {t('financeFne.kpiCreditsCount', { count: metrics.creditsCount })}
           </p>
         </div>
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-            CA TTC normalisé net
+            {t('financeFne.kpiNetTtc')}
           </p>
           <p className="text-xl font-extrabold text-[var(--rm-ink)] mt-1 tabular-nums">
             {formatFcfa(metrics.netTtc)}
           </p>
           <p className="text-xs text-[var(--rm-ink-muted)] mt-1 tabular-nums">
-            Hors factures annulées
+            {t('financeFne.kpiNetTtcSub')}
           </p>
         </div>
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-            TVA nette déclarée FNE
+            {t('financeFne.kpiNetVat')}
           </p>
           <p className="text-xl font-extrabold text-[#2E8A73] dark:text-[#56C0A6] mt-1 tabular-nums">
             {formatFcfa(metrics.totalVat)}
           </p>
           <p className="text-xs text-[var(--rm-ink-muted)] mt-1">
-            Ventes certifiées − Avoirs
+            {t('financeFne.kpiNetVatSub')}
           </p>
         </div>
       </div>
@@ -429,7 +433,7 @@ export function FinanceFneTab({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Référence, token, client, NCC..."
+              placeholder={t('financeFne.searchPlaceholder')}
               className="pl-8 pr-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs w-64"
             />
           </div>
@@ -440,9 +444,9 @@ export function FinanceFneTab({
             }
             className="px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs font-semibold"
           >
-            <option value="ALL">Toutes les pièces FNE</option>
-            <option value="SALE">Factures de vente</option>
-            <option value="CREDIT_NOTE">Factures d’avoir</option>
+            <option value="ALL">{t('financeFne.filterAll')}</option>
+            <option value="SALE">{t('financeFne.filterSale')}</option>
+            <option value="CREDIT_NOTE">{t('financeFne.filterCredit')}</option>
           </select>
         </div>
 
@@ -455,7 +459,7 @@ export function FinanceFneTab({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs font-semibold cursor-pointer hover:border-[#1F6F5C]"
             >
               <Settings2 className="w-3.5 h-3.5" />
-              <span>Paramètres DGI / NCC</span>
+              <span>{t('financeFne.settingsBtn')}</span>
             </button>
             <button
               type="button"
@@ -464,7 +468,7 @@ export function FinanceFneTab({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Normaliser une facture FNE</span>
+              <span>{t('financeFne.newBtn')}</span>
             </button>
           </div>
         )}
@@ -480,10 +484,10 @@ export function FinanceFneTab({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-                Paramétrage Fiscal DGI — Facture Normalisée Électronique (FNE)
+                {t('financeFne.configTitle')}
               </h3>
               <p className="text-xs text-[var(--rm-ink-muted)]">
-                Configurez votre NCC, régime fiscal et passerelle API DGI. En mode Sandbox, les scellements cryptographiques et QR de test sont générés localement.
+                {t('financeFne.configSubtitle')}
               </p>
             </div>
             <button
@@ -498,7 +502,7 @@ export function FinanceFneTab({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Environnement FNE
+                {t('financeFne.envLabel')}
               </label>
               <select
                 value={configForm.fneMode}
@@ -510,17 +514,17 @@ export function FinanceFneTab({
                 }
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               >
-                <option value="SANDBOX">SANDBOX (Test & Recette)</option>
-                <option value="PRODUCTION">PRODUCTION (Passerelle DGI)</option>
+                <option value="SANDBOX">{t('financeFne.envSandbox')}</option>
+                <option value="PRODUCTION">{t('financeFne.envProd')}</option>
               </select>
             </div>
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                NCC Contribuable (Numéro Compte Contribuable)
+                {t('financeFne.nccLabel')}
               </label>
               <input
                 type="text"
-                placeholder="ex: 2401928K"
+                placeholder={t('financeFne.nccPlaceholder')}
                 value={configForm.fneNcc}
                 onChange={(e) =>
                   setConfigForm({ ...configForm, fneNcc: e.target.value })
@@ -530,7 +534,7 @@ export function FinanceFneTab({
             </div>
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Régime d’imposition
+                {t('financeFne.taxRegimeLabel')}
               </label>
               <select
                 value={configForm.fneTaxRegime}
@@ -539,19 +543,19 @@ export function FinanceFneTab({
                 }
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               >
-                <option value="RNI">RNI — Régime Réel Normal</option>
-                <option value="RSI">RSI — Régime Simplifié</option>
-                <option value="TEE">TEE — Taxe d’État de l’Entreprenant</option>
-                <option value="RME">RME — Régime des Microentreprises</option>
+                <option value="RNI">{t('financeFne.regimeRni')}</option>
+                <option value="RSI">{t('financeFne.regimeRsi')}</option>
+                <option value="TEE">{t('financeFne.regimeTee')}</option>
+                <option value="RME">{t('financeFne.regimeRme')}</option>
               </select>
             </div>
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Nom d’établissement déclaré
+                {t('financeFne.estNameLabel')}
               </label>
               <input
                 type="text"
-                placeholder="Le Sillage Plateau"
+                placeholder={t('financeFne.estNamePlaceholder')}
                 value={configForm.fneEstablishment}
                 onChange={(e) =>
                   setConfigForm({ ...configForm, fneEstablishment: e.target.value })
@@ -561,7 +565,7 @@ export function FinanceFneTab({
             </div>
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Code Point de Vente (PDV)
+                {t('financeFne.posCodeLabel')}
               </label>
               <input
                 type="text"
@@ -575,7 +579,7 @@ export function FinanceFneTab({
             </div>
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                URL Passerelle API DGI (HTTPS)
+                {t('financeFne.apiUrlLabel')}
               </label>
               <input
                 type="url"
@@ -589,10 +593,10 @@ export function FinanceFneTab({
             </div>
             <div className="sm:col-span-2">
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Clé API / Jeton Bearer DGI{' '}
+                {t('financeFne.apiKeyLabel')}{' '}
                 {overview?.settings.hasFneApiKey && (
                   <span className="text-[#2E8A73] dark:text-[#56C0A6] font-normal">
-                    (clé chiffrée active — laisser vide pour conserver)
+                    {t('financeFne.apiKeyActiveHint')}
                   </span>
                 )}
               </label>
@@ -615,7 +619,7 @@ export function FinanceFneTab({
                     setConfigForm({ ...configForm, fneEnabled: e.target.checked })
                   }
                 />
-                <span>Activer la normalisation FNE</span>
+                <span>{t('financeFne.enableFneLabel')}</span>
               </label>
             </div>
           </div>
@@ -626,14 +630,14 @@ export function FinanceFneTab({
               onClick={() => setShowConfig(false)}
               className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
             >
-              Fermer
+              {t('financeFne.close')}
             </button>
             <button
               type="submit"
               disabled={savingConfig}
               className="px-4 py-2 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
-              {savingConfig ? 'Enregistrement...' : 'Enregistrer la config FNE'}
+              {savingConfig ? t('financeFne.saving') : t('financeFne.saveConfig')}
             </button>
           </div>
         </form>
@@ -648,7 +652,7 @@ export function FinanceFneTab({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-              Normaliser & Certifier une Facture FNE
+              {t('financeFne.certifyTitle')}
             </h3>
             <button
               type="button"
@@ -662,9 +666,9 @@ export function FinanceFneTab({
           <div className="grid grid-cols-3 gap-2 text-xs">
             {(
               [
-                { id: 'ORDER', label: 'Depuis une commande POS' },
-                { id: 'B2B_INVOICE', label: 'Depuis une facture B2B' },
-                { id: 'MANUAL', label: 'Saisie libre FNE' },
+                { id: 'ORDER', label: t('financeFne.srcOrder') },
+                { id: 'B2B_INVOICE', label: t('financeFne.srcB2b') },
+                { id: 'MANUAL', label: t('financeFne.srcManual') },
               ] as const
             ).map((src) => (
               <button
@@ -689,14 +693,14 @@ export function FinanceFneTab({
             {sourceType === 'ORDER' && (
               <div className="sm:col-span-2">
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Commande à certifier *
+                  {t('financeFne.orderToCertify')}
                 </label>
                 <select
                   value={selectedOrderId}
                   onChange={(e) => setSelectedOrderId(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
                 >
-                  <option value="">-- Choisir une commande --</option>
+                  <option value="">{t('financeFne.selectOrderPlaceholder')}</option>
                   {(overview?.certifiableOrders || []).map((ord) => (
                     <option key={ord.id} value={ord.id}>
                       {ord.orderNumber} · {ord.customerName} · {formatFcfa(ord.totalXof)}
@@ -709,14 +713,14 @@ export function FinanceFneTab({
             {sourceType === 'B2B_INVOICE' && (
               <div className="sm:col-span-2">
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Facture B2B définitive *
+                  {t('financeFne.b2bToCertify')}
                 </label>
                 <select
                   value={selectedB2bId}
                   onChange={(e) => setSelectedB2bId(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
                 >
-                  <option value="">-- Choisir une facture B2B --</option>
+                  <option value="">{t('financeFne.selectB2bPlaceholder')}</option>
                   {(overview?.certifiableB2bInvoices || []).map((b2b) => (
                     <option key={b2b.id} value={b2b.id}>
                       {b2b.invoiceNumber} · {b2b.clientCompany || b2b.clientName} ·{' '}
@@ -729,40 +733,40 @@ export function FinanceFneTab({
 
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Segment client DGI
+                {t('financeFne.clientSegment')}
               </label>
               <select
                 value={clientType}
                 onChange={(e) => setClientType(e.target.value as FneClientType)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               >
-                <option value="B2C">B2C — Particulier</option>
-                <option value="B2B">B2B — Entreprise (NCC requis)</option>
-                <option value="B2G">B2G — Administration publique</option>
-                <option value="B2F">B2F — Client étranger / Export</option>
+                <option value="B2C">{t('financeFne.segB2c')}</option>
+                <option value="B2B">{t('financeFne.segB2b')}</option>
+                <option value="B2G">{t('financeFne.segB2g')}</option>
+                <option value="B2F">{t('financeFne.segB2f')}</option>
               </select>
             </div>
 
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Moyen de règlement
+                {t('financeFne.paymentMethod')}
               </label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               >
-                <option value="CASH">Espèces</option>
-                <option value="MOBILE_MONEY">Mobile Money (Wave / Orange / MTN)</option>
-                <option value="CARD">Carte bancaire</option>
-                <option value="TRANSFER">Virement bancaire</option>
-                <option value="DEFERRED">À terme / Crédit client</option>
+                <option value="CASH">{t('financeFne.payCash')}</option>
+                <option value="MOBILE_MONEY">{t('financeFne.payMomo')}</option>
+                <option value="CARD">{t('financeFne.payCard')}</option>
+                <option value="TRANSFER">{t('financeFne.payTransfer')}</option>
+                <option value="DEFERRED">{t('financeFne.payDeferred')}</option>
               </select>
             </div>
 
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Taux TVA (%)
+                {t('financeFne.vatRateLabel')}
               </label>
               <input
                 type="number"
@@ -776,7 +780,7 @@ export function FinanceFneTab({
 
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                NCC Client {clientType === 'B2B' ? '*' : '(optionnel)'}
+                {t('financeFne.clientNccLabel')} {clientType === 'B2B' ? '*' : t('financeFne.optionalTag')}
               </label>
               <input
                 type="text"
@@ -792,12 +796,12 @@ export function FinanceFneTab({
               <>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Nom client / Raison sociale *
+                    {t('financeFne.clientNameLabel')}
                   </label>
                   <input
                     required
                     type="text"
-                    placeholder="Client comptoir ou Entreprise"
+                    placeholder={t('financeFne.clientNamePlaceholder')}
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
@@ -805,7 +809,7 @@ export function FinanceFneTab({
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Société (si B2B)
+                    {t('financeFne.clientCompanyLabel')}
                   </label>
                   <input
                     type="text"
@@ -816,7 +820,7 @@ export function FinanceFneTab({
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Téléphone
+                    {t('financeFne.clientPhoneLabel')}
                   </label>
                   <input
                     type="tel"
@@ -833,7 +837,7 @@ export function FinanceFneTab({
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-[var(--rm-ink)]">
-                  Lignes à facturer (Montants HT)
+                  {t('financeFne.manualItemsTitle')}
                 </span>
                 <button
                   type="button"
@@ -845,7 +849,7 @@ export function FinanceFneTab({
                   }
                   className="font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer"
                 >
-                  + Ajouter une ligne
+                  {t('financeFne.addLine')}
                 </button>
               </div>
               {manualItems.map((ln, idx) => (
@@ -853,7 +857,7 @@ export function FinanceFneTab({
                   <input
                     required
                     type="text"
-                    placeholder="Désignation"
+                    placeholder={t('financeFne.descPlaceholder')}
                     value={ln.description}
                     onChange={(e) =>
                       setManualItems((prev) =>
@@ -932,7 +936,7 @@ export function FinanceFneTab({
               onClick={() => setShowCertify(false)}
               className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
             >
-              Annuler
+              {t('financeFne.cancel')}
             </button>
             <button
               type="submit"
@@ -940,7 +944,7 @@ export function FinanceFneTab({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               <FileCheck2 className="w-3.5 h-3.5" />
-              <span>{certifying ? 'Certification...' : 'Certifier & Générer QR FNE'}</span>
+              <span>{certifying ? t('financeFne.certifying') : t('financeFne.certifySubmit')}</span>
             </button>
           </div>
         </form>
@@ -950,20 +954,20 @@ export function FinanceFneTab({
       <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] overflow-x-auto">
         {filteredInvoices.length === 0 ? (
           <p className="p-8 text-center text-xs text-[var(--rm-ink-muted)]">
-            Aucune facture normalisée FNE enregistrée pour le moment.
+            {t('financeFne.empty')}
           </p>
         ) : (
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--rm-border)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="py-3 px-4 font-semibold">Référence FNE</th>
-                <th className="py-3 px-4 font-semibold">Type & Client</th>
-                <th className="py-3 px-4 font-semibold">Jeton DGI</th>
-                <th className="py-3 px-4 font-semibold text-right">Montant HT</th>
-                <th className="py-3 px-4 font-semibold text-right">TVA</th>
-                <th className="py-3 px-4 font-semibold text-right">Total TTC</th>
-                <th className="py-3 px-4 font-semibold">Statut</th>
-                <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                <th className="py-3 px-4 font-semibold">{t('financeFne.colRef')}</th>
+                <th className="py-3 px-4 font-semibold">{t('financeFne.colTypeClient')}</th>
+                <th className="py-3 px-4 font-semibold">{t('financeFne.colToken')}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t('financeFne.colHt')}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t('financeFne.colVat')}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t('financeFne.colTtc')}</th>
+                <th className="py-3 px-4 font-semibold">{t('financeFne.colStatus')}</th>
+                <th className="py-3 px-4 font-semibold text-right">{t('financeFne.colActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)]">
@@ -978,15 +982,15 @@ export function FinanceFneTab({
                   <td className="py-3 px-4">
                     <div className="font-semibold text-[var(--rm-ink)]">
                       {inv.invoiceType === 'CREDIT_NOTE' ? (
-                        <span className="text-[#C24B4B]">AVOIR</span>
+                        <span className="text-[#C24B4B]">{t('financeFne.typeCreditShort')}</span>
                       ) : (
-                        <span className="text-[#2E8A73] dark:text-[#56C0A6]">VENTE</span>
+                        <span className="text-[#2E8A73] dark:text-[#56C0A6]">{t('financeFne.typeSaleShort')}</span>
                       )}{' '}
                       · {inv.clientType} · {inv.clientCompany || inv.clientName}
                     </div>
                     {inv.clientNcc && (
                       <div className="text-[11px] text-[var(--rm-ink-muted)] font-mono">
-                        NCC client : {inv.clientNcc}
+                        {t('financeFne.clientNccPrefix', { ncc: inv.clientNcc })}
                       </div>
                     )}
                   </td>
@@ -1014,15 +1018,18 @@ export function FinanceFneTab({
                       }`}
                     >
                       {inv.status === 'CERTIFIED'
-                        ? 'Certifiée'
+                        ? t('financeFne.statusCertified')
                         : inv.status === 'PENDING_SYNC'
-                          ? 'Sync en attente'
-                          : 'Échec'}
+                          ? t('financeFne.statusPendingSync')
+                          : t('financeFne.statusFailed')}
                     </span>
                     <div className="text-[10px] text-[var(--rm-ink-muted)] tabular-nums">
                       {inv.mode}
                       {inv.status !== 'CERTIFIED'
-                        ? ` · Essais ${inv.retryCount ?? 0}/${inv.maxRetries ?? 5}`
+                        ? ` · ${t('financeFne.retriesMeta', {
+                            count: inv.retryCount ?? 0,
+                            max: inv.maxRetries ?? 5,
+                          })}`
                         : ''}
                     </div>
                     {inv.status !== 'CERTIFIED' && inv.lastError && (
@@ -1051,7 +1058,7 @@ export function FinanceFneTab({
                               }`}
                             />
                             <span>
-                              {retryingId === inv.id ? 'Relance...' : 'Relancer DGI'}
+                              {retryingId === inv.id ? t('financeFne.retrying') : t('financeFne.retryDgi')}
                             </span>
                           </button>
                         )}
@@ -1061,7 +1068,7 @@ export function FinanceFneTab({
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--rm-border)] text-[var(--rm-ink)] font-semibold hover:border-[#1F6F5C] cursor-pointer"
                       >
                         <QrCode className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                        <span>Sticker FNE</span>
+                        <span>{t('financeFne.stickerFne')}</span>
                       </button>
                       {canWriteFinance && inv.invoiceType === 'SALE' && (
                         <button
@@ -1070,7 +1077,7 @@ export function FinanceFneTab({
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--rm-border)] text-[#C24B4B] font-semibold hover:border-[#C24B4B] cursor-pointer"
                         >
                           <FileMinus2 className="w-3.5 h-3.5" />
-                          <span>Avoir</span>
+                          <span>{t('financeFne.creditNoteBtn')}</span>
                         </button>
                       )}
                     </div>
@@ -1089,12 +1096,12 @@ export function FinanceFneTab({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold text-[#1F6F5C] dark:text-[#56C0A6] uppercase tracking-wide">
-                  Facture Normalisée Électronique · DGI ({previewFne.mode})
+                  {t('financeFne.previewEyebrow', { mode: previewFne.mode })}
                 </p>
                 <h3 className="text-lg font-extrabold text-[var(--rm-ink)] font-mono mt-0.5">
                   {previewFne.invoiceType === 'CREDIT_NOTE'
-                    ? 'FACTURE D’AVOIR FNE'
-                    : 'FACTURE NORMALISÉE FNE'}{' '}
+                    ? t('financeFne.previewTitleCredit')
+                    : t('financeFne.previewTitleSale')}{' '}
                   · {previewFne.fneReference}
                 </h3>
               </div>
@@ -1110,22 +1117,24 @@ export function FinanceFneTab({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[var(--rm-surface-muted)] p-4 rounded-xl">
               <div className="space-y-0.5">
                 <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-                  Émetteur
+                  {t('financeFne.issuer')}
                 </p>
                 <p className="font-bold text-[var(--rm-ink)]">
                   {overview?.settings.fneEstablishment || 'Resto’MAX'}
                 </p>
                 <p className="text-[var(--rm-ink)] font-mono">
-                  NCC : {overview?.settings.fneNcc || 'Non renseigné'} ·{' '}
-                  {overview?.settings.fneTaxRegime}
+                  {t('financeFne.nccLine', {
+                    ncc: overview?.settings.fneNcc || t('financeFne.notProvided'),
+                    regime: overview?.settings.fneTaxRegime || 'RNI',
+                  })}
                 </p>
                 <p className="text-[var(--rm-ink-muted)]">
-                  PDV : {overview?.settings.fnePointOfSale || 'POS-01'}
+                  {t('financeFne.posLine', { pos: overview?.settings.fnePointOfSale || 'POS-01' })}
                 </p>
               </div>
               <div className="space-y-0.5">
                 <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-                  Client ({previewFne.clientType})
+                  {t('financeFne.clientHeader', { type: previewFne.clientType })}
                 </p>
                 <p className="font-bold text-[var(--rm-ink)]">
                   {previewFne.clientCompany || previewFne.clientName}
@@ -1136,7 +1145,7 @@ export function FinanceFneTab({
                   </p>
                 )}
                 <p className="text-[var(--rm-ink-muted)]">
-                  Règlement : {previewFne.paymentMethod}
+                  {t('financeFne.settlementLine', { method: previewFne.paymentMethod })}
                 </p>
               </div>
             </div>
@@ -1144,10 +1153,10 @@ export function FinanceFneTab({
             <table className="w-full text-left text-xs border-t border-b border-[var(--rm-border)]">
               <thead className="text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="py-2">Désignation</th>
-                  <th className="py-2 text-right">Qté</th>
-                  <th className="py-2 text-right">P.U. HT</th>
-                  <th className="py-2 text-right">Total TTC</th>
+                  <th className="py-2">{t('financeFne.colDesc')}</th>
+                  <th className="py-2 text-right">{t('financeFne.colQty')}</th>
+                  <th className="py-2 text-right">{t('financeFne.colUnitHt')}</th>
+                  <th className="py-2 text-right">{t('financeFne.colTotalTtc')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
@@ -1171,33 +1180,33 @@ export function FinanceFneTab({
                 {previewQrUrl ? (
                   <img
                     src={previewQrUrl}
-                    alt={`QR FNE ${previewFne.fneReference}`}
+                    alt={t('financeFne.qrAlt', { ref: previewFne.fneReference })}
                     className="w-28 h-28 rounded-lg border border-[var(--rm-border)] bg-white p-1"
                   />
                 ) : (
                   <div className="w-28 h-28 rounded-lg border border-[var(--rm-border)] flex items-center justify-center text-[10px] text-[var(--rm-ink-muted)]">
-                    QR Code FNE
+                    {t('financeFne.qrPlaceholder')}
                   </div>
                 )}
                 <div className="text-[11px] space-y-1">
-                  <p className="font-bold text-[var(--rm-ink)]">Sticker de certification</p>
+                  <p className="font-bold text-[var(--rm-ink)]">{t('financeFne.stickerHeading')}</p>
                   <p className="font-mono text-[var(--rm-ink)]">{previewFne.fneToken}</p>
                   <p className="text-[var(--rm-ink-muted)]">
-                    Certifiée le {formatDateTimeFr(previewFne.certifiedAt)}
+                    {t('financeFne.certifiedOn', { date: formatDateTimeFr(previewFne.certifiedAt) })}
                   </p>
                 </div>
               </div>
 
               <div className="text-xs text-right space-y-1 tabular-nums">
                 <p className="text-[var(--rm-ink-muted)]">
-                  Total HT : <strong>{formatFcfa(previewFne.subtotalHtXof)}</strong>
+                  {t('financeFne.totalHtLabel')} <strong>{formatFcfa(previewFne.subtotalHtXof)}</strong>
                 </p>
                 <p className="text-[var(--rm-ink-muted)]">
-                  TVA ({previewFne.taxRatePercent}%) :{' '}
+                  {t('financeFne.vatLabel', { rate: previewFne.taxRatePercent })}{' '}
                   <strong>{formatFcfa(previewFne.taxXof)}</strong>
                 </p>
                 <p className="text-base font-extrabold text-[var(--rm-ink)]">
-                  {previewFne.invoiceType === 'CREDIT_NOTE' ? 'Avoir TTC : -' : 'Net à payer TTC : '}
+                  {previewFne.invoiceType === 'CREDIT_NOTE' ? t('financeFne.netCreditTtc') : t('financeFne.netSaleTtc')}
                   {formatFcfa(previewFne.totalTtcXof)}
                 </p>
               </div>
@@ -1209,7 +1218,7 @@ export function FinanceFneTab({
                 onClick={() => setPreviewFne(null)}
                 className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Fermer
+                {t('financeFne.close')}
               </button>
               <button
                 type="button"
@@ -1217,7 +1226,7 @@ export function FinanceFneTab({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Imprimer Facture Normalisée</span>
+                <span>{t('financeFne.printNormalized')}</span>
               </button>
             </div>
           </div>
@@ -1233,7 +1242,7 @@ export function FinanceFneTab({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                Émettre un avoir FNE · {creditTarget.fneReference}
+                {t('financeFne.creditModalTitle', { ref: creditTarget.fneReference })}
               </h3>
               <button
                 type="button"
@@ -1244,14 +1253,14 @@ export function FinanceFneTab({
               </button>
             </div>
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              Montant initial de la facture :{' '}
+              {t('financeFne.creditInitialAmount')}{' '}
               <strong className="text-[var(--rm-ink)] tabular-nums">
                 {formatFcfa(creditTarget.totalTtcXof)}
               </strong>
             </p>
             <div>
               <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                Montant TTC de l’avoir (FCFA)
+                {t('financeFne.creditAmountLabel')}
               </label>
               <input
                 required
@@ -1277,7 +1286,7 @@ export function FinanceFneTab({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                Motif de l’avoir
+                {t('financeFne.creditReasonLabel')}
               </label>
               <input
                 required
@@ -1293,14 +1302,14 @@ export function FinanceFneTab({
                 onClick={() => setCreditTarget(null)}
                 className="flex-1 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('financeFne.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={issuingCredit}
                 className="flex-1 py-2 rounded-lg bg-[#C24B4B] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
-                {issuingCredit ? 'Émission...' : 'Certifier l’avoir FNE'}
+                {issuingCredit ? t('financeFne.issuingCredit') : t('financeFne.submitCredit')}
               </button>
             </div>
           </form>

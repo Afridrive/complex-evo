@@ -1,23 +1,24 @@
 import { useMemo, useState } from 'react';
 import { Award, MessageSquare, Star, UserCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
 import { formatDateTimeFr } from '../../utils/format';
 import type { CustomerReview, ReviewSummary } from '../../types';
 
-function formatChannelLabel(channel?: string): string {
+function formatChannelLabel(channel: string | undefined, t: (key: string) => string): string {
   switch (channel) {
     case 'QR_SERVICE':
-      return 'Notation salle (QR)';
+      return t('reviewsSection.channels.qrService');
     case 'STOREFRONT_SERVICE':
-      return 'Notation vitrine en ligne';
+      return t('reviewsSection.channels.storefrontService');
     case 'PUBLIC_LINK':
-      return 'Lien public / Borne';
+      return t('reviewsSection.channels.publicLink');
     case 'STOREFRONT_ORDER':
-      return 'Click & Collect / Livraison';
+      return t('reviewsSection.channels.storefrontOrder');
     case 'QR_ORDER':
     default:
-      return 'Commande QR table';
+      return t('reviewsSection.channels.qrOrder');
   }
 }
 
@@ -32,6 +33,7 @@ export function ReviewsSection({
   waiters?: string[];
   onReplySuccess: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function ReviewsSection({
   const handleReplyReview = async (reviewId: string) => {
     const reply = (replyDrafts[reviewId] || '').trim();
     if (reply.length < 2) {
-      notify('Saisissez une réponse de 2 caractères minimum.', 'error');
+      notify(t('reviewsSection.replyTooShort'), 'error');
       return;
     }
     setSendingReplyId(reviewId);
@@ -51,11 +53,11 @@ export function ReviewsSection({
         method: 'POST',
         body: JSON.stringify({ reply }),
       });
-      notify('Réponse publiée sur l’avis client.', 'success');
+      notify(t('reviewsSection.replySuccess'), 'success');
       setReplyDrafts((prev) => ({ ...prev, [reviewId]: '' }));
       onReplySuccess();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur lors de la publication.', 'error');
+      notify(err instanceof Error ? err.message : t('reviewsSection.replyError'), 'error');
     } finally {
       setSendingReplyId(null);
     }
@@ -104,12 +106,14 @@ export function ReviewsSection({
       {summary && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
           <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5">
-            <p className="text-xs text-[var(--rm-ink-muted)]">Note globale</p>
+            <p className="text-xs text-[var(--rm-ink-muted)]">{t('reviewsSection.globalRating')}</p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-[var(--rm-ink)] tabular-nums">
                 {summary.avgRating.toFixed(1)}
               </span>
-              <span className="text-xs text-[var(--rm-ink-muted)]">/ 5 · {summary.total} avis</span>
+              <span className="text-xs text-[var(--rm-ink-muted)]">
+                {t('reviewsSection.outOfFiveTotal', { count: summary.total })}
+              </span>
             </div>
             <div className="mt-2 flex gap-1">
               {[1, 2, 3, 4, 5].map((s) => (
@@ -126,7 +130,7 @@ export function ReviewsSection({
           </div>
 
           <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5">
-            <p className="text-xs text-[var(--rm-ink-muted)]">Accueil & Service</p>
+            <p className="text-xs text-[var(--rm-ink-muted)]">{t('reviewsSection.welcomeAndService')}</p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
                 {summary.avgServiceRating.toFixed(1)}
@@ -134,12 +138,12 @@ export function ReviewsSection({
               <span className="text-xs text-[var(--rm-ink-muted)]">/ 5</span>
             </div>
             <p className="mt-2 text-[11px] text-[var(--rm-ink-muted)]">
-              Qualité d’accueil et attention en salle
+              {t('reviewsSection.welcomeDesc')}
             </p>
           </div>
 
           <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5">
-            <p className="text-xs text-[var(--rm-ink-muted)]">Plats & Boissons</p>
+            <p className="text-xs text-[var(--rm-ink-muted)]">{t('reviewsSection.foodAndDrinks')}</p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
                 {summary.avgFoodRating.toFixed(1)}
@@ -147,12 +151,12 @@ export function ReviewsSection({
               <span className="text-xs text-[var(--rm-ink-muted)]">/ 5</span>
             </div>
             <p className="mt-2 text-[11px] text-[var(--rm-ink-muted)]">
-              Qualité culinaire, température & bar
+              {t('reviewsSection.foodDesc')}
             </p>
           </div>
 
           <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5">
-            <p className="text-xs text-[var(--rm-ink-muted)]">Rapidité</p>
+            <p className="text-xs text-[var(--rm-ink-muted)]">{t('reviewsSection.speed')}</p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-[var(--rm-ink)] tabular-nums">
                 {summary.avgSpeedRating.toFixed(1)}
@@ -160,7 +164,7 @@ export function ReviewsSection({
               <span className="text-xs text-[var(--rm-ink-muted)]">/ 5</span>
             </div>
             <p className="mt-2 text-[11px] text-[var(--rm-ink-muted)]">
-              Délai d’attente et cadence de service
+              {t('reviewsSection.speedDesc')}
             </p>
           </div>
 
@@ -192,7 +196,7 @@ export function ReviewsSection({
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
             <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-              Performance service par serveur
+              {t('reviewsSection.waiterPerformanceTitle')}
             </h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -207,7 +211,11 @@ export function ReviewsSection({
                     <span className="truncate">{w.waiterName}</span>
                   </p>
                   <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums mt-0.5">
-                    {w.count} évaluation{w.count > 1 ? 's' : ''} · Global {w.avgRating.toFixed(1)}/5
+                    {t('reviewsSection.waiterStatsLine', {
+                      count: w.count,
+                      plural: w.count > 1 ? 's' : '',
+                      avg: w.avgRating.toFixed(1),
+                    })}
                   </p>
                 </div>
                 <span className="text-sm font-extrabold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums shrink-0">
@@ -223,9 +231,9 @@ export function ReviewsSection({
         <div className="inline-flex flex-wrap p-1 rounded-xl bg-[var(--rm-surface)] border border-[var(--rm-border)] gap-1">
           {(
             [
-              { id: 'ALL', label: `Tous (${reviews.length})` },
-              { id: 'HIGH', label: '4★ et +' },
-              { id: 'LOW', label: 'À traiter (≤ 3★)' },
+              { id: 'ALL', label: t('reviewsSection.filterAll', { count: reviews.length }) },
+              { id: 'HIGH', label: t('reviewsSection.filterHigh') },
+              { id: 'LOW', label: t('reviewsSection.filterLow') },
             ] as const
           ).map((f) => (
             <button
@@ -247,10 +255,10 @@ export function ReviewsSection({
           <div className="inline-flex flex-wrap p-1 rounded-xl bg-[var(--rm-surface)] border border-[var(--rm-border)] gap-1">
             {(
               [
-                { id: 'ALL', label: 'Tous canaux' },
-                { id: 'SERVICE', label: 'Notation directe' },
-                { id: 'QR', label: 'Commandes QR' },
-                { id: 'STOREFRONT', label: 'Click & Collect / Livraison' },
+                { id: 'ALL', label: t('reviewsSection.channelAll') },
+                { id: 'SERVICE', label: t('reviewsSection.channelService') },
+                { id: 'QR', label: t('reviewsSection.channelQr') },
+                { id: 'STOREFRONT', label: t('reviewsSection.channelStorefront') },
               ] as const
             ).map((c) => (
               <button
@@ -275,10 +283,10 @@ export function ReviewsSection({
               data-testid="reviews-waiter-filter"
               className="px-3 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-semibold text-[var(--rm-ink)]"
             >
-              <option value="ALL">Tous les serveurs</option>
+              <option value="ALL">{t('reviewsSection.allWaiters')}</option>
               {waiterOptions.map((w) => (
                 <option key={w} value={w}>
-                  Serveur : {w}
+                  {t('reviewsSection.waiterOption', { name: w })}
                 </option>
               ))}
             </select>
@@ -291,7 +299,7 @@ export function ReviewsSection({
           <div className="p-10 text-center space-y-2">
             <MessageSquare className="w-6 h-6 text-[var(--rm-ink-muted)] mx-auto" />
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              Aucun avis client ne correspond aux filtres sélectionnés.
+              {t('reviewsSection.emptyFiltered')}
             </p>
           </div>
         ) : (
@@ -312,13 +320,13 @@ export function ReviewsSection({
                     ))}
                   </div>
                   <span className="text-xs font-bold text-[var(--rm-ink)]">
-                    {rev.customerName || 'Client'}
+                    {rev.customerName || t('reviewsSection.defaultCustomer')}
                   </span>
                   <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                    {formatChannelLabel(rev.channel)}
+                    {formatChannelLabel(rev.channel, t)}
                     {rev.orderNumber ? ` · ${rev.orderNumber}` : ''}
                     {rev.tableLabel ? ` · ${rev.tableLabel}` : ''}
-                    {rev.waiterName ? ` · Serveur : ${rev.waiterName}` : ''}
+                    {rev.waiterName ? ` · ${t('reviewsSection.waiterBadge', { name: rev.waiterName })}` : ''}
                   </span>
                 </div>
                 <span className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
@@ -328,13 +336,16 @@ export function ReviewsSection({
 
               <div className="flex flex-wrap items-center gap-4 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
                 <span>
-                  Service : <strong className="text-[var(--rm-ink)]">{rev.serviceRating ?? rev.rating}/5</strong>
+                  {t('reviewsSection.metricService')}{' '}
+                  <strong className="text-[var(--rm-ink)]">{rev.serviceRating ?? rev.rating}/5</strong>
                 </span>
                 <span>
-                  Plats & Boissons : <strong className="text-[var(--rm-ink)]">{rev.foodRating ?? rev.rating}/5</strong>
+                  {t('reviewsSection.metricFood')}{' '}
+                  <strong className="text-[var(--rm-ink)]">{rev.foodRating ?? rev.rating}/5</strong>
                 </span>
                 <span>
-                  Rapidité : <strong className="text-[var(--rm-ink)]">{rev.speedRating ?? rev.rating}/5</strong>
+                  {t('reviewsSection.metricSpeed')}{' '}
+                  <strong className="text-[var(--rm-ink)]">{rev.speedRating ?? rev.rating}/5</strong>
                 </span>
               </div>
 
@@ -344,14 +355,16 @@ export function ReviewsSection({
 
               {rev.reply ? (
                 <div className="p-3 rounded-lg bg-[var(--rm-surface-muted)] border border-[var(--rm-border)] text-xs">
-                  <span className="font-bold text-[#2E8A73] dark:text-[#56C0A6]">Réponse du restaurant : </span>
+                  <span className="font-bold text-[#2E8A73] dark:text-[#56C0A6]">
+                    {t('reviewsSection.restaurantReplyLabel')}
+                  </span>
                   <span className="text-[var(--rm-ink)]">{rev.reply}</span>
                 </div>
               ) : (
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Rédiger une réponse au client…"
+                    placeholder={t('reviewsSection.replyPlaceholder')}
                     value={replyDrafts[rev.id] || ''}
                     onChange={(e) =>
                       setReplyDrafts((prev) => ({
@@ -367,7 +380,7 @@ export function ReviewsSection({
                     onClick={() => void handleReplyReview(rev.id)}
                     className="px-3 py-1.5 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    Répondre
+                    {t('reviewsSection.replyBtn')}
                   </button>
                 </div>
               )}

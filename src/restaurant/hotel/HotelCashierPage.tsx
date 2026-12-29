@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Banknote,
   BedDouble,
@@ -61,6 +62,8 @@ import {
 import { useHotelCashierController } from './cashier/useHotelCashierController';
 
 export function HotelCashierPage() {
+  const { t, i18n } = useTranslation();
+  const numLocale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   const {
     canWrite,
     canManageCash,
@@ -136,7 +139,7 @@ export function HotelCashierPage() {
 
   return (
     <RestaurantLayout
-      title="Caisse Hôtelière & Facturation"
+      title={t('hotelCashier.pageTitle')}
       onRealtimeEvent={handleRealtime}
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -156,8 +159,8 @@ export function HotelCashierPage() {
             <Wallet className="w-3.5 h-3.5" />
             <span className="tabular-nums">
               {openSession
-                ? `Caisse ouverte · ${formatFcfa(openSession.expectedCashXof)}`
-                : 'Caisse fermée'}
+                ? t('hotelCashier.cashOpenBtn', { amount: formatFcfa(openSession.expectedCashXof) })
+                : t('hotelCashier.cashClosedBtn')}
             </span>
           </button>
           <button
@@ -167,7 +170,7 @@ export function HotelCashierPage() {
             className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] px-3 text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer whitespace-nowrap no-print"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Imprimer</span>
+            <span className="hidden sm:inline">{t('hotelCashier.print')}</span>
           </button>
           <button
             type="button"
@@ -175,7 +178,7 @@ export function HotelCashierPage() {
             className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] px-3 text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer whitespace-nowrap no-print"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Actualiser</span>
+            <span className="hidden sm:inline">{t('hotelCashier.refresh')}</span>
           </button>
           {canWrite && (
             <Link
@@ -183,7 +186,7 @@ export function HotelCashierPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#185849]"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouveau séjour</span>
+              <span>{t('hotelCashier.newStay')}</span>
             </Link>
           )}
         </div>
@@ -194,7 +197,7 @@ export function HotelCashierPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Chambres occupées
+              {t('hotelCashier.kpiOccupied')}
             </p>
             <p className="mt-0.5 text-xl font-extrabold text-[var(--rm-ink)] tabular-nums">
               {stats.occupiedCount}
@@ -202,7 +205,7 @@ export function HotelCashierPage() {
           </div>
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Départs du jour
+              {t('hotelCashier.kpiDepartures')}
             </p>
             <p className="mt-0.5 text-xl font-extrabold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
               {stats.departuresCount}
@@ -210,7 +213,7 @@ export function HotelCashierPage() {
           </div>
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Encours à encaisser ({stats.unpaidCount})
+              {t('hotelCashier.kpiUnpaid', { count: stats.unpaidCount })}
             </p>
             <p className="mt-0.5 text-xl font-extrabold text-[#1D2623] dark:text-white tabular-nums">
               {formatFcfa(stats.unpaidTotalXof)}
@@ -218,7 +221,7 @@ export function HotelCashierPage() {
           </div>
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Tickets resto en attente
+              {t('hotelCashier.kpiRestoPending')}
             </p>
             <p className="mt-0.5 text-xl font-extrabold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
               {workspace?.openRestaurantOrders.length ?? 0}
@@ -236,32 +239,26 @@ export function HotelCashierPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Chambre, client, réf…"
+                placeholder={t('hotelCashier.searchPlaceholder')}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] pl-8 pr-3 py-2 text-xs text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               />
             </div>
 
             <div className="flex flex-wrap gap-1">
               {(
-                [
-                  { id: 'CHECKED_IN', label: 'Occupées' },
-                  { id: 'DEPARTURES', label: 'Départs' },
-                  { id: 'UNPAID', label: 'Soldes' },
-                  { id: 'RESERVED', label: 'Arrivées' },
-                  { id: 'ALL', label: 'Tous' },
-                ] as const
-              ).map((tab) => (
+                ['CHECKED_IN', 'DEPARTURES', 'UNPAID', 'RESERVED', 'ALL'] as const
+              ).map((tabId) => (
                 <button
-                  key={tab.id}
+                  key={tabId}
                   type="button"
-                  onClick={() => setFilterTab(tab.id)}
+                  onClick={() => setFilterTab(tabId)}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors ${
-                    filterTab === tab.id
+                    filterTab === tabId
                       ? 'bg-[#1D2623] text-white dark:bg-[#1F6F5C]'
                       : 'bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
                   }`}
                 >
-                  {tab.label}
+                  {t(`hotelCashier.filters.${tabId}`)}
                 </button>
               ))}
             </div>
@@ -285,7 +282,7 @@ export function HotelCashierPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-sm font-extrabold text-[var(--rm-ink)]">
-                            Ch. {stay.roomNumber || '—'}
+                            {t('hotelCashier.roomShort', { number: stay.roomNumber || '—' })}
                           </p>
                           <p className="text-xs font-semibold text-[var(--rm-ink)] truncate">
                             {stay.guestName}
@@ -294,7 +291,7 @@ export function HotelCashierPage() {
                         <span
                           className={`rounded border px-1.5 py-0.5 text-[10px] font-bold shrink-0 ${STAY_STATUS_BADGE[stay.status]}`}
                         >
-                          {HOTEL_STAY_STATUS_LABELS[stay.status]}
+                          {t(`hotelEnums.stayStatus.${stay.status}`, { defaultValue: HOTEL_STAY_STATUS_LABELS[stay.status] })}
                         </span>
                       </div>
                       <div className="mt-2 pt-2 border-t border-[var(--rm-border)] flex items-center justify-between gap-2 text-[11px] tabular-nums">
@@ -310,7 +307,7 @@ export function HotelCashierPage() {
                         >
                           {stay.balanceDueXof > 0
                             ? formatFcfa(stay.balanceDueXof)
-                            : 'Soldé'}
+                            : t('hotelCashier.settled')}
                         </span>
                       </div>
                     </button>
@@ -318,7 +315,7 @@ export function HotelCashierPage() {
                 })
               ) : (
                 <div className="rounded-xl border border-dashed border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                  Aucun séjour dans cette vue.
+                  {t('hotelCashier.noStayInView')}
                 </div>
               )}
             </div>
@@ -330,10 +327,10 @@ export function HotelCashierPage() {
               <div className="p-12 text-center space-y-2">
                 <BedDouble className="w-8 h-8 mx-auto text-[var(--rm-ink-muted)]" />
                 <p className="text-sm font-bold text-[var(--rm-ink)]">
-                  Sélectionnez une chambre ou un séjour
+                  {t('hotelCashier.selectStayTitle')}
                 </p>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
-                  Ajoutez des extras, imputez des additions restaurant et encaissez le folio ici.
+                  {t('hotelCashier.selectStayDesc')}
                 </p>
               </div>
             ) : (
@@ -343,20 +340,19 @@ export function HotelCashierPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-extrabold text-[var(--rm-ink)]">
-                        Chambre {selectedStay.roomNumber || '—'} · {selectedStay.guestName}
+                        {t('hotelCashier.roomHeaderTitle', { number: selectedStay.roomNumber || '—', guest: selectedStay.guestName })}
                       </h2>
                       <span
                         className={`rounded border px-2 py-0.5 text-[10px] font-bold ${STAY_STATUS_BADGE[selectedStay.status]}`}
                       >
-                        {HOTEL_STAY_STATUS_LABELS[selectedStay.status]}
+                        {t(`hotelEnums.stayStatus.${selectedStay.status}`, { defaultValue: HOTEL_STAY_STATUS_LABELS[selectedStay.status] })}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[var(--rm-ink-muted)] tabular-nums">
                       {selectedStay.reference} · {selectedStay.roomTypeName} ·{' '}
                       {formatShortDateFr(selectedStay.checkInDate)} →{' '}
-                      {formatShortDateFr(selectedStay.checkOutDate)} ({selectedStay.nightsCount}{' '}
-                      nuit{selectedStay.nightsCount > 1 ? 's' : ''}) ·{' '}
-                      {HOTEL_BOARD_PLAN_LABELS[selectedStay.boardPlan]}
+                      {formatShortDateFr(selectedStay.checkOutDate)} ({t('hotelCashier.nightCount', { count: selectedStay.nightsCount })}) ·{' '}
+                      {t(`hotelEnums.boardPlan.${selectedStay.boardPlan}`, { defaultValue: HOTEL_BOARD_PLAN_LABELS[selectedStay.boardPlan] })}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -368,7 +364,7 @@ export function HotelCashierPage() {
                         className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
                       >
                         <LogIn className="w-3.5 h-3.5" />
-                        <span>Check-in</span>
+                        <span>{t('hotelCashier.checkIn')}</span>
                       </button>
                     )}
                     <button
@@ -377,7 +373,7 @@ export function HotelCashierPage() {
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
                     >
                       <Mail className="w-3.5 h-3.5" />
-                      <span>Reçu</span>
+                      <span>{t('hotelCashier.receipt')}</span>
                     </button>
                     <button
                       type="button"
@@ -385,7 +381,7 @@ export function HotelCashierPage() {
                       className="inline-flex items-center gap-1 rounded-lg bg-[#1D2623] px-2.5 py-1.5 text-xs font-bold text-white dark:bg-[#2E8A73] cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span>Facture PDF</span>
+                      <span>{t('hotelCashier.invoicePdf')}</span>
                     </button>
                   </div>
                 </div>
@@ -394,22 +390,22 @@ export function HotelCashierPage() {
                 <div className="flex border-b border-[var(--rm-border)] px-4 gap-2 bg-[var(--rm-surface)]">
                   {(
                     [
-                      { id: 'folio', label: `Folio (${selectedStay.folioItems?.length || 0})`, icon: Receipt },
-                      { id: 'extras', label: 'Ajouter un extra', icon: Plus },
+                      { id: 'folio', label: t('hotelCashier.subTabFolio', { count: selectedStay.folioItems?.length || 0 }), icon: Receipt },
+                      { id: 'extras', label: t('hotelCashier.subTabExtras'), icon: Plus },
                       {
                         id: 'restaurant',
-                        label: `Restaurant (${workspace?.openRestaurantOrders.length || 0})`,
+                        label: t('hotelCashier.subTabRestaurant', { count: workspace?.openRestaurantOrders.length || 0 }),
                         icon: UtensilsCrossed,
                       },
                     ] as const
-                  ).map((t) => {
-                    const Icon = t.icon;
-                    const active = folioTab === t.id;
+                  ).map((subTab) => {
+                    const Icon = subTab.icon;
+                    const active = folioTab === subTab.id;
                     return (
                       <button
-                        key={t.id}
+                        key={subTab.id}
                         type="button"
-                        onClick={() => setFolioTab(t.id)}
+                        onClick={() => setFolioTab(subTab.id)}
                         className={`inline-flex items-center gap-1.5 py-3 px-2 text-xs font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                           active
                             ? 'border-[#1F6F5C] text-[#1F6F5C] dark:text-[#56C0A6]'
@@ -417,7 +413,7 @@ export function HotelCashierPage() {
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
-                        <span>{t.label}</span>
+                        <span>{subTab.label}</span>
                       </button>
                     );
                   })}
@@ -430,9 +426,9 @@ export function HotelCashierPage() {
                         <table className="w-full text-left">
                           <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                             <tr>
-                              <th className="px-3 py-2 font-bold">Prestation</th>
-                              <th className="px-3 py-2 font-bold text-right">Qté</th>
-                              <th className="px-3 py-2 font-bold text-right">Total</th>
+                              <th className="px-3 py-2 font-bold">{t('hotelCashier.colService')}</th>
+                              <th className="px-3 py-2 font-bold text-right">{t('hotelCashier.colQty')}</th>
+                              <th className="px-3 py-2 font-bold text-right">{t('hotelCashier.colTotal')}</th>
                               {isWritableStay && <th className="px-2 py-2 w-8" />}
                             </tr>
                           </thead>
@@ -446,9 +442,9 @@ export function HotelCashierPage() {
                                     </p>
                                     <p className="text-[10px] text-[var(--rm-ink-muted)] mt-0.5 tabular-nums flex flex-wrap items-center gap-1.5">
                                       <span>
-                                        {HOTEL_FOLIO_CATEGORY_LABELS[item.category]} ·{' '}
+                                        {t(`hotelEnums.folioCategory.${item.category}`, { defaultValue: HOTEL_FOLIO_CATEGORY_LABELS[item.category] })} ·{' '}
                                         {formatFcfa(item.unitPriceXof)}
-                                        {item.linkedOrderId ? ' · Lié au POS restaurant' : ''}
+                                        {item.linkedOrderId ? t('hotelCashier.linkedRestoPos') : ''}
                                       </span>
                                       {isSafeSignatureDataUrl(item.signatureDataUrl) && (
                                         <button
@@ -457,7 +453,7 @@ export function HotelCashierPage() {
                                           className="inline-flex items-center gap-1 rounded bg-[#2E8A73]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#1B5B4B] dark:text-[#5EEAD4] hover:bg-[#2E8A73]/20 cursor-pointer"
                                         >
                                           <PenLine className="w-2.5 h-2.5" />
-                                          <span>Signé · voir</span>
+                                          <span>{t('hotelCashier.signedView')}</span>
                                         </button>
                                       )}
                                     </p>
@@ -479,7 +475,7 @@ export function HotelCashierPage() {
                                             description: item.description,
                                           })
                                         }
-                                        aria-label="Retirer cette ligne"
+                                        aria-label={t('hotelCashier.removeLineAria')}
                                         className="p-1 text-[var(--rm-ink-muted)] hover:text-rose-600 cursor-pointer"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -494,7 +490,7 @@ export function HotelCashierPage() {
                                   colSpan={isWritableStay ? 4 : 3}
                                   className="px-4 py-8 text-center text-[var(--rm-ink-muted)]"
                                 >
-                                  Aucune ligne facturée sur ce compte.
+                                  {t('hotelCashier.emptyFolio')}
                                 </td>
                               </tr>
                             )}
@@ -510,7 +506,7 @@ export function HotelCashierPage() {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                            <span>Ajouter un extra</span>
+                            <span>{t('hotelCashier.addExtraBtn')}</span>
                           </button>
                           <button
                             type="button"
@@ -518,7 +514,7 @@ export function HotelCashierPage() {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-1.5 text-xs font-bold text-[var(--rm-ink)] hover:border-[#2E8A73] cursor-pointer"
                           >
                             <UtensilsCrossed className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-                            <span>Imputer une addition resto</span>
+                            <span>{t('hotelCashier.chargeRestoBtn')}</span>
                           </button>
                         </div>
                       )}
@@ -529,13 +525,13 @@ export function HotelCashierPage() {
                     <div className="space-y-4">
                       {!isWritableStay ? (
                         <p className="rounded-xl border border-dashed border-[var(--rm-border)] p-6 text-center text-[var(--rm-ink-muted)]">
-                          Ce séjour est clôturé : ajout d’extras désactivé.
+                          {t('hotelCashier.stayClosedExtrasDisabled')}
                         </p>
                       ) : (
                         <>
                           <div>
                             <p className="font-bold text-[var(--rm-ink)] mb-2">
-                              Ajout en 1 clic sur la chambre {selectedStay.roomNumber}
+                              {t('hotelCashier.quickExtrasTitle', { number: selectedStay.roomNumber })}
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               {QUICK_EXTRAS.map((preset) => {
@@ -554,7 +550,7 @@ export function HotelCashierPage() {
                                     <span className="inline-flex items-center gap-2 min-w-0">
                                       <Icon className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
                                       <span className="font-semibold text-[var(--rm-ink)] truncate">
-                                        {preset.label}
+                                        {t(`hotelCashier.quickExtras.${preset.id}`, { defaultValue: preset.label })}
                                       </span>
                                     </span>
                                     <span className="font-extrabold text-[var(--rm-ink)] tabular-nums shrink-0">
@@ -571,7 +567,7 @@ export function HotelCashierPage() {
                             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-3.5 space-y-3"
                           >
                             <p className="font-bold text-[var(--rm-ink)]">
-                              Extra personnalisé
+                              {t('hotelCashier.customExtraTitle')}
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               <select
@@ -587,7 +583,7 @@ export function HotelCashierPage() {
                                 {(Object.keys(HOTEL_FOLIO_CATEGORY_LABELS) as HotelFolioCategory[]).map(
                                   (c) => (
                                     <option key={c} value={c}>
-                                      {HOTEL_FOLIO_CATEGORY_LABELS[c]}
+                                      {t(`hotelEnums.folioCategory.${c}`, { defaultValue: HOTEL_FOLIO_CATEGORY_LABELS[c] })}
                                     </option>
                                   ),
                                 )}
@@ -599,7 +595,7 @@ export function HotelCashierPage() {
                                 onChange={(e) =>
                                   setExtraForm({ ...extraForm, description: e.target.value })
                                 }
-                                placeholder="Ex: Pressing costume, cocktail…"
+                                placeholder={t('hotelCashier.extraDescPlaceholder')}
                                 className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                               />
                               <input
@@ -614,7 +610,7 @@ export function HotelCashierPage() {
                                     quantity: parseIntInput(e.target.value, 1, 1, 500),
                                   })
                                 }
-                                placeholder="Quantité"
+                                placeholder={t('hotelCashier.extraQtyPlaceholder')}
                                 className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)] tabular-nums"
                               />
                               <input
@@ -629,14 +625,13 @@ export function HotelCashierPage() {
                                     unitPriceXof: parseIntInput(e.target.value, 0, 0, 50_000_000),
                                   })
                                 }
-                                placeholder="Prix unitaire FCFA"
+                                placeholder={t('hotelCashier.extraPricePlaceholder')}
                                 className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)] tabular-nums"
                               />
                             </div>
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[11px] font-semibold text-[var(--rm-ink-muted)] tabular-nums">
-                                Total :{' '}
-                                {formatFcfa(extraForm.quantity * extraForm.unitPriceXof)}
+                                {t('hotelCashier.totalLabel', { amount: formatFcfa(extraForm.quantity * extraForm.unitPriceXof) })}
                               </span>
                               <div className="flex items-center gap-2">
                                 <button
@@ -651,14 +646,14 @@ export function HotelCashierPage() {
                                   }
                                   className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                                 >
-                                  Annuler
+                                  {t('hotelCashier.cancel')}
                                 </button>
                                 <button
                                   type="submit"
                                   disabled={busy}
                                   className="rounded-lg bg-[#1F6F5C] px-4 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                                 >
-                                  Ajouter au folio
+                                  {t('hotelCashier.addToFolioBtn')}
                                 </button>
                               </div>
                             </div>
@@ -672,7 +667,7 @@ export function HotelCashierPage() {
                     <div className="space-y-4">
                       <div>
                         <p className="font-bold text-[var(--rm-ink)] mb-2">
-                          Additions restaurant ouvertes à transférer
+                          {t('hotelCashier.openRestoOrdersTitle')}
                         </p>
                         {(workspace?.openRestaurantOrders || []).length > 0 ? (
                           <div className="space-y-2 max-h-56 overflow-y-auto pr-0.5">
@@ -686,7 +681,7 @@ export function HotelCashierPage() {
                                     {ord.orderNumber} · {ord.customerName}
                                   </p>
                                   <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                                    Reste à imputer : {formatFcfa(ord.remainingXof)}
+                                    {t('hotelCashier.remainingToCharge', { amount: formatFcfa(ord.remainingXof) })}
                                   </p>
                                 </div>
                                 {isWritableStay && (
@@ -697,7 +692,7 @@ export function HotelCashierPage() {
                                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer whitespace-nowrap"
                                   >
                                     <PenLine className="w-3 h-3" />
-                                    <span>Signer & imputer Ch. {selectedStay.roomNumber}</span>
+                                    <span>{t('hotelCashier.signAndChargeRoom', { number: selectedStay.roomNumber })}</span>
                                   </button>
                                 )}
                               </div>
@@ -705,7 +700,7 @@ export function HotelCashierPage() {
                           </div>
                         ) : (
                           <p className="rounded-xl border border-dashed border-[var(--rm-border)] p-4 text-center text-[var(--rm-ink-muted)]">
-                            Aucune addition restaurant ouverte non liée actuellement.
+                            {t('hotelCashier.noOpenRestoOrders')}
                           </p>
                         )}
                       </div>
@@ -716,7 +711,7 @@ export function HotelCashierPage() {
                           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-3.5 space-y-3"
                         >
                           <p className="font-bold text-[var(--rm-ink)]">
-                            Nouveau bon Room Service / Bar vers le restaurant
+                            {t('hotelCashier.newRoomServiceTitle')}
                           </p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <select
@@ -733,10 +728,10 @@ export function HotelCashierPage() {
                               }
                               className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                             >
-                              <option value="ROOM_SERVICE">Room Service</option>
-                              <option value="BREAKFAST">Petit-déjeuner</option>
-                              <option value="MINIBAR">Bar / Minibar</option>
-                              <option value="OTHER">Autre restaurant</option>
+                              <option value="ROOM_SERVICE">{t('hotelCashier.rsCategoryRoomService')}</option>
+                              <option value="BREAKFAST">{t('hotelCashier.rsCategoryBreakfast')}</option>
+                              <option value="MINIBAR">{t('hotelCashier.rsCategoryMinibar')}</option>
+                              <option value="OTHER">{t('hotelCashier.rsCategoryOther')}</option>
                             </select>
                             <input
                               type="text"
@@ -745,7 +740,7 @@ export function HotelCashierPage() {
                               onChange={(e) =>
                                 setRestoForm({ ...restoForm, description: e.target.value })
                               }
-                              placeholder="Ex: Poulet braisé + 2 Bissap"
+                              placeholder={t('hotelCashier.rsDescPlaceholder')}
                               className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                             />
                             <input
@@ -783,12 +778,12 @@ export function HotelCashierPage() {
                             onChange={(e) =>
                               setRestoForm({ ...restoForm, notes: e.target.value })
                             }
-                            placeholder="Instructions cuisine / livraison chambre…"
+                            placeholder={t('hotelCashier.rsNotesPlaceholder')}
                             className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 text-[var(--rm-ink)]"
                           />
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-semibold text-[var(--rm-ink-muted)] tabular-nums">
-                              Total : {formatFcfa(restoForm.quantity * restoForm.unitPriceXof)}
+                              {t('hotelCashier.totalLabel', { amount: formatFcfa(restoForm.quantity * restoForm.unitPriceXof) })}
                             </span>
                             <div className="flex items-center gap-2">
                               <button
@@ -804,14 +799,14 @@ export function HotelCashierPage() {
                                 }
                                 className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                               >
-                                Annuler
+                                {t('hotelCashier.cancel')}
                               </button>
                               <button
                                 type="submit"
                                 disabled={busy}
                                 className="rounded-lg bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
                               >
-                                Envoyer & facturer
+                                {t('hotelCashier.sendAndBillBtn')}
                               </button>
                             </div>
                           </div>
@@ -829,18 +824,18 @@ export function HotelCashierPage() {
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)] flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                <span>Encaissement & Check-out</span>
+                <span>{t('hotelCashier.terminalTitle')}</span>
               </h3>
               {selectedStay && (
                 <span className="text-xs font-mono font-bold text-[var(--rm-ink-muted)]">
-                  Ch. {selectedStay.roomNumber || '—'}
+                  {t('hotelCashier.roomShort', { number: selectedStay.roomNumber || '—' })}
                 </span>
               )}
             </div>
 
             {!selectedStay ? (
               <p className="text-xs text-[var(--rm-ink-muted)] py-8 text-center">
-                Sélectionnez un séjour pour encaisser.
+                {t('hotelCashier.selectStayToPay')}
               </p>
             ) : (
               <div className="space-y-4 text-xs">
@@ -848,7 +843,7 @@ export function HotelCashierPage() {
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-xl bg-[var(--rm-surface-soft)] border border-[var(--rm-border)] p-2.5">
                     <p className="text-[10px] font-semibold text-[var(--rm-ink-muted)]">
-                      Facturé
+                      {t('hotelCashier.billed')}
                     </p>
                     <p className="mt-0.5 text-sm font-extrabold text-[var(--rm-ink)] tabular-nums">
                       {formatFcfa(selectedStay.totalChargesXof)}
@@ -856,7 +851,7 @@ export function HotelCashierPage() {
                   </div>
                   <div className="rounded-xl bg-[var(--rm-surface-soft)] border border-[var(--rm-border)] p-2.5">
                     <p className="text-[10px] font-semibold text-[var(--rm-ink-muted)]">
-                      Encaissé
+                      {t('hotelCashier.collected')}
                     </p>
                     <p className="mt-0.5 text-sm font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
                       {formatFcfa(selectedStay.totalPaidXof)}
@@ -864,7 +859,7 @@ export function HotelCashierPage() {
                   </div>
                   <div className="rounded-xl bg-[var(--rm-surface-soft)] border border-[var(--rm-border)] p-2.5">
                     <p className="text-[10px] font-semibold text-[var(--rm-ink-muted)]">
-                      Reste dû
+                      {t('hotelCashier.balanceDue')}
                     </p>
                     <p
                       className={`mt-0.5 text-sm font-extrabold tabular-nums ${
@@ -882,7 +877,7 @@ export function HotelCashierPage() {
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-950/30 p-3.5 space-y-2.5">
                     <p className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Compte intégralement soldé</span>
+                      <span>{t('hotelCashier.fullySettled')}</span>
                     </p>
                     {canWrite && (
                       <button
@@ -892,7 +887,7 @@ export function HotelCashierPage() {
                         className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1F6F5C] px-4 py-2.5 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" />
-                        <span>Valider le Check-out</span>
+                        <span>{t('hotelCashier.validateCheckOut')}</span>
                       </button>
                     )}
                   </div>
@@ -933,14 +928,14 @@ export function HotelCashierPage() {
                             }}
                             className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--rm-ink)] hover:border-[#2E8A73] cursor-pointer"
                           >
-                            1 nuit
+                            {t('hotelCashier.oneNight')}
                           </button>
                         )}
                     </div>
 
                     <div>
                       <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                        Montant à encaisser (FCFA)
+                        {t('hotelCashier.amountToCollectLabel')}
                       </label>
                       <input
                         type="number"
@@ -977,7 +972,7 @@ export function HotelCashierPage() {
                             }`}
                           >
                             <Icon className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">{m.label}</span>
+                            <span className="truncate">{t(`hotelCashier.paymentMethods.${m.id}`, { defaultValue: m.label })}</span>
                           </button>
                         );
                       })}
@@ -988,10 +983,10 @@ export function HotelCashierPage() {
                       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-[var(--rm-ink-muted)]">
-                            Espèces reçues
+                            {t('hotelCashier.cashReceived')}
                           </span>
                           <span className="font-extrabold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
-                            Monnaie : {formatFcfa(cashChangeXof)}
+                            {t('hotelCashier.changeDue', { amount: formatFcfa(cashChangeXof) })}
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -1000,7 +995,7 @@ export function HotelCashierPage() {
                             onClick={() => setCashTenderedXof(payAmountXof)}
                             className="rounded-md bg-white dark:bg-slate-800 border border-[var(--rm-border)] px-2 py-1 text-[10px] font-bold text-[var(--rm-ink)] cursor-pointer"
                           >
-                            Exact
+                            {t('hotelCashier.exact')}
                           </button>
                           {QUICK_CASH_DENOMINATIONS.map((val) => (
                             <button
@@ -1009,7 +1004,7 @@ export function HotelCashierPage() {
                               onClick={() => setCashTenderedXof(val)}
                               className="rounded-md bg-white dark:bg-slate-800 border border-[var(--rm-border)] px-2 py-1 text-[10px] font-bold text-[var(--rm-ink)] tabular-nums cursor-pointer"
                             >
-                              {val.toLocaleString('fr-FR')}
+                              {val.toLocaleString(numLocale)}
                             </button>
                           ))}
                         </div>
@@ -1031,7 +1026,7 @@ export function HotelCashierPage() {
                       type="text"
                       value={payRef}
                       onChange={(e) => setPayRef(e.target.value)}
-                      placeholder="Réf. transaction Wave / OM / TPE (optionnel)"
+                      placeholder={t('hotelCashier.payRefPlaceholder')}
                       className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                     />
 
@@ -1042,7 +1037,7 @@ export function HotelCashierPage() {
                       data-testid="hotel-cashier-pay-btn"
                       className="w-full rounded-xl bg-[#2E8A73] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer tabular-nums"
                     >
-                      {busy ? 'Traitement…' : `Encaisser ${formatFcfa(payAmountXof)}`}
+                      {busy ? t('hotelCashier.processing') : t('hotelCashier.collectAmount', { amount: formatFcfa(payAmountXof) })}
                     </button>
 
                     {selectedStay.status === 'CHECKED_IN' && (
@@ -1055,7 +1050,7 @@ export function HotelCashierPage() {
                               onChange={(e) => setAllowPendingBalance(e.target.checked)}
                               className="mt-0.5"
                             />
-                            <span>Autoriser le départ avec un solde restant dû</span>
+                            <span>{t('hotelCashier.allowPendingBalance')}</span>
                           </label>
                         )}
                         <button
@@ -1068,8 +1063,8 @@ export function HotelCashierPage() {
                           <LogOut className="w-4 h-4" />
                           <span>
                             {payAmountXof > 0
-                              ? `Encaisser & Check-out (${formatFcfa(payAmountXof)})`
-                              : 'Clôturer le séjour (Check-out)'}
+                              ? t('hotelCashier.collectAndCheckOut', { amount: formatFcfa(payAmountXof) })
+                              : t('hotelCashier.closeStayCheckOut')}
                           </span>
                         </button>
                       </div>
@@ -1080,7 +1075,7 @@ export function HotelCashierPage() {
                 {/* Payments recorded on this stay */}
                 <div className="pt-3 border-t border-[var(--rm-border)] space-y-2">
                   <p className="font-bold text-[var(--rm-ink)]">
-                    Règlements de ce séjour ({selectedStay.payments?.length || 0})
+                    {t('hotelCashier.stayPaymentsTitle', { count: selectedStay.payments?.length || 0 })}
                   </p>
                   {(selectedStay.payments || []).length > 0 ? (
                     <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
@@ -1091,7 +1086,7 @@ export function HotelCashierPage() {
                         >
                           <div className="min-w-0">
                             <p className="font-semibold text-[var(--rm-ink)]">
-                              {HOTEL_PAYMENT_METHOD_LABELS[p.method] || p.method}
+                              {t(`hotelEnums.paymentMethod.${p.method}`, { defaultValue: HOTEL_PAYMENT_METHOD_LABELS[p.method] || p.method })}
                             </p>
                             <p className="text-[10px] text-[var(--rm-ink-muted)] truncate">
                               {p.reference || formatShortDateFr(p.createdAt)}
@@ -1105,7 +1100,7 @@ export function HotelCashierPage() {
                     </div>
                   ) : (
                     <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                      Aucun règlement enregistré pour le moment.
+                      {t('hotelCashier.noPaymentsForStay')}
                     </p>
                   )}
                 </div>
@@ -1118,24 +1113,24 @@ export function HotelCashierPage() {
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[var(--rm-border)] flex items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-              Journal des derniers encaissements caisse hôtel
+              {t('hotelCashier.recentPaymentsTitle')}
             </h3>
             <Link
               to="/app/hotel/finance"
               className="text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6] hover:underline"
             >
-              Finances & B2B →
+              {t('hotelCashier.financeLink')}
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                 <tr>
-                  <th className="px-4 py-2.5 font-bold">Chambre</th>
-                  <th className="px-4 py-2.5 font-bold">Client / Réf.</th>
-                  <th className="px-4 py-2.5 font-bold">Mode</th>
-                  <th className="px-4 py-2.5 font-bold">Référence</th>
-                  <th className="px-4 py-2.5 font-bold text-right">Montant</th>
+                  <th className="px-4 py-2.5 font-bold">{t('hotelCashier.colRoom')}</th>
+                  <th className="px-4 py-2.5 font-bold">{t('hotelCashier.colGuestRef')}</th>
+                  <th className="px-4 py-2.5 font-bold">{t('hotelCashier.colMethod')}</th>
+                  <th className="px-4 py-2.5 font-bold">{t('hotelCashier.colRef')}</th>
+                  <th className="px-4 py-2.5 font-bold text-right">{t('hotelCashier.colAmount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border)]">
@@ -1147,7 +1142,7 @@ export function HotelCashierPage() {
                       className="hover:bg-[var(--rm-surface-soft)]/60 cursor-pointer"
                     >
                       <td className="px-4 py-2.5 font-bold text-[var(--rm-ink)]">
-                        Ch. {p.roomNumber || '—'}
+                        {t('hotelCashier.roomShort', { number: p.roomNumber || '—' })}
                       </td>
                       <td className="px-4 py-2.5">
                         <span className="font-semibold text-[var(--rm-ink)]">{p.guestName}</span>
@@ -1156,7 +1151,7 @@ export function HotelCashierPage() {
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-[var(--rm-ink)]">
-                        {HOTEL_PAYMENT_METHOD_LABELS[p.method as HotelPaymentMethod] || p.method}
+                        {t(`hotelEnums.paymentMethod.${p.method}`, { defaultValue: HOTEL_PAYMENT_METHOD_LABELS[p.method as HotelPaymentMethod] || p.method })}
                       </td>
                       <td className="px-4 py-2.5 text-[var(--rm-ink-muted)] font-mono">
                         {p.reference || '—'}
@@ -1172,7 +1167,7 @@ export function HotelCashierPage() {
                       colSpan={5}
                       className="px-4 py-8 text-center text-[var(--rm-ink-muted)]"
                     >
-                      Aucun encaissement enregistré pour l’instant.
+                      {t('hotelCashier.noRecentPayments')}
                     </td>
                   </tr>
                 )}
@@ -1194,7 +1189,7 @@ export function HotelCashierPage() {
             <div className="px-5 py-4 border-b border-[var(--rm-border)] bg-[#1D2623] text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Wallet className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-                <h3 className="text-sm font-extrabold">Caisse Réception Hôtel</h3>
+                <h3 className="text-sm font-extrabold">{t('hotelCashier.cashDrawerTitle')}</h3>
               </div>
               <button
                 type="button"
@@ -1209,13 +1204,13 @@ export function HotelCashierPage() {
                 <form onSubmit={handleCloseCashSession} className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-[var(--rm-surface-soft)] border border-[var(--rm-border)] p-3">
-                      <p className="text-[11px] text-[var(--rm-ink-muted)]">Fond initial</p>
+                      <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('hotelCashier.openingFloat')}</p>
                       <p className="mt-0.5 text-base font-extrabold text-[var(--rm-ink)] tabular-nums">
                         {formatFcfa(openSession.openingFloatXof)}
                       </p>
                     </div>
                     <div className="rounded-xl bg-[var(--rm-surface-soft)] border border-[var(--rm-border)] p-3">
-                      <p className="text-[11px] text-[var(--rm-ink-muted)]">Espèces attendues</p>
+                      <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('hotelCashier.expectedCash')}</p>
                       <p className="mt-0.5 text-base font-extrabold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
                         {formatFcfa(openSession.expectedCashXof)}
                       </p>
@@ -1224,18 +1219,18 @@ export function HotelCashierPage() {
 
                   <div className="rounded-xl border border-[var(--rm-border)] p-3 space-y-1.5">
                     <p className="font-bold text-[var(--rm-ink)] mb-1">
-                      Encaissements du shift ({openSession.paymentsCount})
+                      {t('hotelCashier.shiftPaymentsTitle', { count: openSession.paymentsCount })}
                     </p>
                     {PAYMENT_METHODS.map((m) => (
                       <div key={m.id} className="flex justify-between tabular-nums">
-                        <span className="text-[var(--rm-ink-muted)]">{m.label}</span>
+                        <span className="text-[var(--rm-ink-muted)]">{t(`hotelCashier.paymentMethods.${m.id}`, { defaultValue: m.label })}</span>
                         <span className="font-bold text-[var(--rm-ink)]">
                           {formatFcfa(openSession.paymentsByMethod[m.id] || 0)}
                         </span>
                       </div>
                     ))}
                     <div className="flex justify-between pt-1.5 border-t border-[var(--rm-border)] font-extrabold tabular-nums">
-                      <span>Total tous modes</span>
+                      <span>{t('hotelCashier.totalAllMethods')}</span>
                       <span className="text-[#1F6F5C] dark:text-[#56C0A6]">
                         {formatFcfa(openSession.totalCollectedXof)}
                       </span>
@@ -1246,7 +1241,7 @@ export function HotelCashierPage() {
                     <>
                       <div>
                         <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                          Espèces comptées en caisse (FCFA)
+                          {t('hotelCashier.countedCashLabel')}
                         </label>
                         <input
                           type="number"
@@ -1266,14 +1261,14 @@ export function HotelCashierPage() {
                               : 'text-[#1F6F5C] dark:text-[#56C0A6]'
                           }`}
                         >
-                          Écart constaté : {formatFcfa(shiftVariancePreview)}
+                          {t('hotelCashier.varianceLabel', { amount: formatFcfa(shiftVariancePreview) })}
                         </p>
                       </div>
                       <input
                         type="text"
                         value={shiftNotes}
                         onChange={(e) => setShiftNotes(e.target.value)}
-                        placeholder="Note de clôture (optionnel)"
+                        placeholder={t('hotelCashier.closingNotePlaceholder')}
                         className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                       />
                       <div className="flex items-center gap-2">
@@ -1285,32 +1280,31 @@ export function HotelCashierPage() {
                           }}
                           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                         >
-                          Annuler
+                          {t('hotelCashier.cancel')}
                         </button>
                         <button
                           type="submit"
                           disabled={busy}
                           className="flex-1 rounded-xl bg-[#1F6F5C] py-2.5 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                         >
-                          {busy ? 'Clôture…' : 'Clôturer la caisse réception'}
+                          {busy ? t('hotelCashier.closing') : t('hotelCashier.closeDrawerBtn')}
                         </button>
                       </div>
                     </>
                   ) : (
                     <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                      La clôture de caisse nécessite le droit de gestion financière.
+                      {t('hotelCashier.closeRequiresFinancePerm')}
                     </p>
                   )}
                 </form>
               ) : canManageCash ? (
                 <form onSubmit={handleOpenCashSession} className="space-y-4">
                   <p className="text-[var(--rm-ink-muted)]">
-                    Ouvrez un shift de caisse réception isolé de la caisse restaurant pour suivre
-                    les espèces attendues et les écarts.
+                    {t('hotelCashier.openDrawerIntro')}
                   </p>
                   <div>
                     <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                      Fond de caisse initial (FCFA)
+                      {t('hotelCashier.openingFloatLabel')}
                     </label>
                     <input
                       type="number"
@@ -1328,7 +1322,7 @@ export function HotelCashierPage() {
                     type="text"
                     value={shiftNotes}
                     onChange={(e) => setShiftNotes(e.target.value)}
-                    placeholder="Note d’ouverture (optionnel)"
+                    placeholder={t('hotelCashier.openingNotePlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                   <div className="flex items-center gap-2">
@@ -1340,41 +1334,43 @@ export function HotelCashierPage() {
                       }}
                       className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                     >
-                      Annuler
+                      {t('hotelCashier.cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={busy}
                       className="flex-1 rounded-xl bg-[#2E8A73] py-2.5 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
                     >
-                      {busy ? 'Ouverture…' : 'Ouvrir la caisse réception'}
+                      {busy ? t('hotelCashier.opening') : t('hotelCashier.openDrawerBtn')}
                     </button>
                   </div>
                 </form>
               ) : (
                 <p className="text-[var(--rm-ink-muted)] py-4 text-center">
-                  Aucune caisse réception ouverte. Demandez à un manager d’ouvrir le shift.
+                  {t('hotelCashier.noOpenDrawerPrompt')}
                 </p>
               )}
 
               {(workspace?.recentClosedSessions || []).length > 0 && (
                 <div className="pt-3 border-t border-[var(--rm-border)] space-y-1.5">
-                  <p className="font-bold text-[var(--rm-ink)]">Dernières clôtures</p>
+                  <p className="font-bold text-[var(--rm-ink)]">{t('hotelCashier.recentClosuresTitle')}</p>
                   {workspace!.recentClosedSessions.map((s) => (
                     <div
                       key={s.id}
                       className="flex items-center justify-between text-[11px] bg-[var(--rm-surface-soft)] rounded-lg px-2.5 py-1.5 tabular-nums"
                     >
                       <span className="text-[var(--rm-ink-muted)]">
-                        {formatShortDateFr(s.closedAt || s.openedAt)} · Compté{' '}
-                        {formatFcfa(s.countedCashXof || 0)}
+                        {t('hotelCashier.closureCounted', {
+                          date: formatShortDateFr(s.closedAt || s.openedAt),
+                          amount: formatFcfa(s.countedCashXof || 0),
+                        })}
                       </span>
                       <span
                         className={`font-bold ${
                           s.varianceXof === 0 ? 'text-emerald-600' : 'text-[#1F6F5C] dark:text-[#56C0A6]'
                         }`}
                       >
-                        Écart {formatFcfa(s.varianceXof)}
+                        {t('hotelCashier.closureVariance', { amount: formatFcfa(s.varianceXof) })}
                       </span>
                     </div>
                   ))}
@@ -1404,19 +1400,19 @@ export function HotelCashierPage() {
           className="fixed inset-0 z-50 bg-[#0F1413]/70 flex items-center justify-center p-4 no-print"
           role="dialog"
           aria-modal="true"
-          aria-label="Signature client pour imputation chambre"
+          aria-label={t('hotelCashier.sigModalAria')}
         >
           <div className="w-full max-w-md rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#2E8A73] dark:text-[#56C0A6]">
-                  Validation sur folio — Ch. {selectedStay.roomNumber}
+                  {t('hotelCashier.sigModalEyebrow', { number: selectedStay.roomNumber })}
                 </p>
                 <h3 className="text-base font-bold text-[var(--rm-ink)] mt-0.5">
-                  Imputer {pendingChargeOrder.orderNumber}
+                  {t('hotelCashier.sigModalTitle', { orderNumber: pendingChargeOrder.orderNumber })}
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5 tabular-nums">
-                  Montant : <strong className="text-[var(--rm-ink)]">{formatFcfa(pendingChargeOrder.remainingXof)}</strong>
+                  {t('hotelCashier.sigModalAmount')} <strong className="text-[var(--rm-ink)]">{formatFcfa(pendingChargeOrder.remainingXof)}</strong>
                 </p>
               </div>
               <button
@@ -1425,7 +1421,7 @@ export function HotelCashierPage() {
                   setPendingChargeOrder(null);
                   setChargeSignatureUrl(null);
                 }}
-                aria-label="Fermer"
+                aria-label={t('hotelCashier.closeAria')}
                 className="p-1.5 rounded-lg text-[var(--rm-ink-muted)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1433,7 +1429,7 @@ export function HotelCashierPage() {
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-semibold text-[var(--rm-ink)]">Nom du client signataire</span>
+              <span className="font-semibold text-[var(--rm-ink)]">{t('hotelCashier.signerNameLabel')}</span>
               <input
                 type="text"
                 value={chargeSignerName}
@@ -1445,7 +1441,7 @@ export function HotelCashierPage() {
             <SignaturePad
               onChange={setChargeSignatureUrl}
               disabled={busy}
-              label={`Signature client — Bon pour accord ${formatFcfa(pendingChargeOrder.remainingXof)}`}
+              label={t('hotelCashier.sigPadLabel', { amount: formatFcfa(pendingChargeOrder.remainingXof) })}
             />
 
             <div className="flex gap-2 pt-1">
@@ -1457,7 +1453,7 @@ export function HotelCashierPage() {
                 }}
                 className="flex-1 rounded-xl border border-[var(--rm-border)] px-3 py-2.5 text-xs font-bold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelCashier.cancel')}
               </button>
               <button
                 type="button"
@@ -1466,7 +1462,7 @@ export function HotelCashierPage() {
                 className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2E8A73] hover:bg-[#23725E] px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer"
               >
                 <PenLine className="w-3.5 h-3.5" />
-                <span>{busy ? 'Imputation…' : 'Valider & Imputer'}</span>
+                <span>{busy ? t('hotelCashier.charging') : t('hotelCashier.validateAndCharge')}</span>
               </button>
             </div>
           </div>
@@ -1485,13 +1481,13 @@ export function HotelCashierPage() {
 
       <ConfirmDialog
         open={Boolean(confirmDeleteFolioItem)}
-        title="Retirer cette ligne du folio ?"
+        title={t('hotelCashier.removeFolioConfirmTitle')}
         description={
           confirmDeleteFolioItem
-            ? `La prestation « ${confirmDeleteFolioItem.description} » sera retirée du compte de la chambre.`
+            ? t('hotelCashier.removeFolioConfirmDesc', { desc: confirmDeleteFolioItem.description })
             : ''
         }
-        confirmLabel="Retirer"
+        confirmLabel={t('hotelCashier.removeBtn')}
         busy={busy}
         onCancel={() => setConfirmDeleteFolioItem(null)}
         onConfirm={() => void handleDeleteFolioItem()}

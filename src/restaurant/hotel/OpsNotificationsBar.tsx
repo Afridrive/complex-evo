@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bell, CheckCheck, X } from 'lucide-react';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
@@ -23,6 +24,7 @@ export function OpsNotificationsBar({
   unreadCount,
   onRefresh,
 }: OpsNotificationsBarProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,10 @@ export function OpsNotificationsBar({
       });
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur.', 'error');
+      notify(
+        err instanceof Error ? err.message : t('uiMenus.hotelOpsNotifications.errorFallback'),
+        'error',
+      );
     }
   };
 
@@ -44,10 +49,13 @@ export function OpsNotificationsBar({
       await apiFetch('/api/restaurant/hotel/operations/notifications/read-all', {
         method: 'POST',
       });
-      notify('Toutes les notifications sont marquées comme lues.', 'success');
+      notify(t('uiMenus.hotelOpsNotifications.allMarkedRead'), 'success');
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur.', 'error');
+      notify(
+        err instanceof Error ? err.message : t('uiMenus.hotelOpsNotifications.errorFallback'),
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -62,7 +70,7 @@ export function OpsNotificationsBar({
         aria-expanded={open}
       >
         <Bell className="h-3.5 w-3.5" />
-        <span>Notifications</span>
+        <span>{t('uiMenus.hotelOpsNotifications.buttonLabel')}</span>
         {unreadCount > 0 && (
           <span className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-300">
             ({unreadCount})
@@ -74,9 +82,13 @@ export function OpsNotificationsBar({
         <div className="fixed inset-x-3 top-20 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96 rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-xl overflow-hidden">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--rm-border)] px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-[var(--rm-ink)]">Notifications équipe</p>
+              <p className="text-sm font-semibold text-[var(--rm-ink)]">
+                {t('uiMenus.hotelOpsNotifications.panelTitle')}
+              </p>
               <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-                {unreadCount} non lue{unreadCount > 1 ? 's' : ''}
+                {unreadCount > 1
+                  ? t('uiMenus.hotelOpsNotifications.unreadMany', { count: unreadCount })
+                  : t('uiMenus.hotelOpsNotifications.unreadOne', { count: unreadCount })}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -88,14 +100,14 @@ export function OpsNotificationsBar({
                   className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-accent)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
-                  <span>Tout lire</span>
+                  <span>{t('uiMenus.hotelOpsNotifications.readAll')}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="rounded-lg p-1.5 text-[var(--rm-ink-muted)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
-                aria-label="Fermer les notifications"
+                aria-label={t('uiMenus.hotelOpsNotifications.closeAria')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -105,7 +117,7 @@ export function OpsNotificationsBar({
           <div className="max-h-80 overflow-y-auto divide-y divide-[var(--rm-border)]">
             {notifications.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-[var(--rm-ink-muted)]">
-                Aucune notification opérationnelle.
+                {t('uiMenus.hotelOpsNotifications.empty')}
               </p>
             ) : (
               notifications.map((n) => (
@@ -123,7 +135,7 @@ export function OpsNotificationsBar({
                         onClick={() => void markRead(n.id)}
                         className="shrink-0 text-[11px] font-semibold text-[var(--rm-accent)] hover:underline cursor-pointer"
                       >
-                        Lu
+                        {t('uiMenus.hotelOpsNotifications.markRead')}
                       </button>
                     )}
                   </div>

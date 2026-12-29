@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Delete, KeyRound, UserCheck, X } from 'lucide-react';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../app/providers/AuthProvider';
@@ -22,6 +23,7 @@ export function PinSwitchModal({
   onClose: () => void;
   onSwitched?: () => void;
 }) {
+  const { t } = useTranslation();
   const { user, pinLogin } = useAuth();
   const { notify } = useToast();
   const [directory, setDirectory] = useState<PinDirectoryEntry[]>([]);
@@ -55,12 +57,18 @@ export function PinSwitchModal({
     setSubmitting(true);
     try {
       const nextUser = await pinLogin(user.restaurantId!, selectedUserId, candidatePin);
-      notify(`Session basculée sur ${nextUser.fullName} (${getRoleLabel(nextUser.role)})`, 'success');
+      notify(
+        t('uiMenus.pinSwitch.switchedToast', {
+          name: nextUser.fullName,
+          role: getRoleLabel(nextUser.role),
+        }),
+        'success',
+      );
       setPin('');
       onSwitched?.();
       onClose();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Code PIN incorrect.', 'error');
+      notify(err instanceof Error ? err.message : t('uiMenus.pinSwitch.invalidPinErr'), 'error');
       setPin('');
     } finally {
       setSubmitting(false);
@@ -89,16 +97,16 @@ export function PinSwitchModal({
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold">Bascule rapide par code PIN</h2>
+              <h2 className="text-base font-extrabold">{t('uiMenus.pinSwitch.title')}</h2>
               <p className="text-xs text-[var(--rm-ink-muted)]">
-                Terminal partagé POS · Sélectionnez un équipier
+                {t('uiMenus.pinSwitch.subtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('uiMenus.pinSwitch.close')}
             className="p-1.5 rounded-lg text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -109,7 +117,7 @@ export function PinSwitchModal({
         <div className="space-y-2 max-h-44 overflow-y-auto">
           {loadingDir ? (
             <p className="text-xs text-[var(--rm-ink-muted)] py-3 text-center">
-              Chargement de l’équipe...
+              {t('uiMenus.pinSwitch.loadingTeam')}
             </p>
           ) : (
             directory.map((member) => {
@@ -139,7 +147,7 @@ export function PinSwitchModal({
                     </div>
                   </div>
                   <span className="text-[10px] font-semibold text-[var(--rm-ink-muted)]">
-                    {member.hasPin ? 'PIN actif' : 'Sans PIN'}
+                    {member.hasPin ? t('uiMenus.pinSwitch.pinActive') : t('uiMenus.pinSwitch.noPin')}
                   </span>
                 </button>
               );
@@ -151,7 +159,8 @@ export function PinSwitchModal({
           <div className="space-y-3 pt-2 border-t border-[var(--rm-border)]">
             <div className="flex items-center justify-between text-xs">
               <span className="text-[var(--rm-ink-muted)]">
-                Code PIN pour <strong className="text-[var(--rm-ink)]">{selectedEntry.fullName}</strong>
+                {t('uiMenus.pinSwitch.pinForPrefix')}
+                <strong className="text-[var(--rm-ink)]">{selectedEntry.fullName}</strong>
               </span>
               <span className="font-mono font-bold tracking-[0.35em] text-base text-[#1F6F5C] dark:text-[#56C0A6]">
                 {pin ? '•'.repeat(pin.length) : '----'}
@@ -174,7 +183,7 @@ export function PinSwitchModal({
                 onClick={() => setPin('')}
                 className="h-11 rounded-xl border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink-muted)] cursor-pointer"
               >
-                Effacer
+                {t('uiMenus.pinSwitch.clear')}
               </button>
               <button
                 type="button"
@@ -186,7 +195,7 @@ export function PinSwitchModal({
               <button
                 type="button"
                 onClick={() => setPin((p) => p.slice(0, -1))}
-                aria-label="Corriger"
+                aria-label={t('uiMenus.pinSwitch.backspace')}
                 className="h-11 rounded-xl border border-[var(--rm-border)] flex items-center justify-center text-[var(--rm-ink-muted)] cursor-pointer"
               >
                 <Delete className="w-4 h-4" />
@@ -199,7 +208,7 @@ export function PinSwitchModal({
               onClick={() => handleSubmit(pin)}
               className="w-full h-11 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Connexion...' : 'Valider le code PIN'}
+              {submitting ? t('uiMenus.pinSwitch.connecting') : t('uiMenus.pinSwitch.submit')}
             </button>
           </div>
         )}

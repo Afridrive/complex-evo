@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { formatFcfa } from '../../utils/format';
 import type { MenuPortion } from '../../types';
@@ -34,6 +35,7 @@ export function StorefrontItemOptionsModal({
   onClose,
   onAdd,
 }: StorefrontItemOptionsModalProps) {
+  const { t } = useTranslation();
   const activePortions = (selectedItem.portions || []).filter(
     (p) => p.active !== false,
   );
@@ -78,10 +80,10 @@ export function StorefrontItemOptionsModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-[var(--rm-ink)]">
-                Portion / format
+                {t('storefrontItemOpts.portionTitle')}
               </p>
               <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                Obligatoire
+                {t('storefrontItemOpts.required')}
               </span>
             </div>
             {activePortions.map((por) => {
@@ -126,7 +128,7 @@ export function StorefrontItemOptionsModal({
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-[var(--rm-ink)]">{grp.name}</p>
               <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                {grp.required ? 'Obligatoire' : 'Facultatif'}
+                {grp.required ? t('storefrontItemOpts.required') : t('storefrontItemOpts.optional')}
               </span>
             </div>
             {grp.choices.map((ch) => {
@@ -162,7 +164,7 @@ export function StorefrontItemOptionsModal({
                   <span className="tabular-nums text-[var(--rm-ink-muted)]">
                     {ch.priceDeltaXof > 0
                       ? `+${formatFcfa(ch.priceDeltaXof)}`
-                      : 'Inclus'}
+                      : t('storefrontItemOpts.included')}
                   </span>
                 </label>
               );
@@ -192,14 +194,14 @@ export function StorefrontItemOptionsModal({
             <span className="tabular-nums text-[var(--rm-ink-muted)]">
               {opt.priceDeltaXof > 0
                 ? `+${formatFcfa(opt.priceDeltaXof)}`
-                : 'Inclus'}
+                : t('storefrontItemOpts.included')}
             </span>
           </label>
         ))}
 
         <input
           type="text"
-          placeholder="Précision (ex: sans oignons, bien cuit)…"
+          placeholder={t('storefrontItemOpts.notePlaceholder')}
           value={itemNote}
           onChange={(e) => onChangeItemNote(e.target.value)}
           className="w-full px-3 py-2.5 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -210,7 +212,7 @@ export function StorefrontItemOptionsModal({
           onClick={() => onAdd(selectedItem, chosenOpts, itemNote, selectedPortion)}
           className="w-full h-11 rounded-xl bg-[#1F6F5C] text-white text-sm font-bold cursor-pointer tabular-nums"
         >
-          Ajouter au panier ({formatFcfa(totalUnitPrice)})
+          {t('storefrontItemOpts.addToCart', { amount: formatFcfa(totalUnitPrice) })}
         </button>
       </div>
     </div>

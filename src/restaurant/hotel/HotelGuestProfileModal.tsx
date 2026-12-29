@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Award,
@@ -75,6 +76,7 @@ export function HotelGuestProfileModal({
   onEditGuest,
   onChanged,
 }: HotelGuestProfileModalProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [profile, setProfile] = useState<HotelGuestProfile360 | null>(null);
@@ -154,11 +156,11 @@ export function HotelGuestProfileModal({
         retentionUntil: res.profile.guest.retentionUntil || '',
       });
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement fiche 360°.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.loadError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [guestId, notify]);
+  }, [guestId, notify, t]);
 
   useEffect(() => {
     void loadProfile();
@@ -174,13 +176,13 @@ export function HotelGuestProfileModal({
           body: JSON.stringify({ reason: revealReason }),
         },
       );
-      setRevealedId(res.idNumber || '(vide)');
+      setRevealedId(res.idNumber || t('hotelGuestProfile.emptyValue'));
       setShowRevealForm(false);
       setRevealReason('');
-      notify('Accès journalisé — numéro de pièce affiché temporairement.', 'success');
+      notify(t('hotelGuestProfile.idRevealedToast'), 'success');
       await loadProfile();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Accès refusé.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.accessDenied'), 'error');
     }
   };
 
@@ -188,7 +190,7 @@ export function HotelGuestProfileModal({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
-      notify('Fichier trop volumineux (max 4 Mo).', 'error');
+      notify(t('hotelGuestProfile.fileTooLarge'), 'error');
       return;
     }
     const reader = new FileReader();
@@ -213,7 +215,7 @@ export function HotelGuestProfileModal({
           expiryDate: docForm.expiryDate || null,
         }),
       });
-      notify('Document protégé enregistré.', 'success');
+      notify(t('hotelGuestProfile.docSaved'), 'success');
       setDocFormOpen(false);
       setDocForm({
         docType: 'CNI',
@@ -229,14 +231,14 @@ export function HotelGuestProfileModal({
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur ajout document.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.docAddError'), 'error');
     }
   };
 
   const handleAccessDoc = async (docId: string, mode: 'VIEW' | 'DOWNLOAD') => {
     const reason = docAccessReason.trim();
     if (reason.length < 3) {
-      notify('Indiquez d’abord un motif de consultation (3 car. min).', 'error');
+      notify(t('hotelGuestProfile.docAccessReasonRequired'), 'error');
       return;
     }
     try {
@@ -250,7 +252,7 @@ export function HotelGuestProfileModal({
       });
       setActiveDocPreview({
         id: res.document.id,
-        fileName: res.document.fileName || 'Document',
+        fileName: res.document.fileName || t('hotelGuestProfile.docFallbackName'),
         docNumber: res.docNumber,
         fileDataUrl: res.fileDataUrl,
         mimeType: res.document.mimeType,
@@ -261,10 +263,10 @@ export function HotelGuestProfileModal({
         a.download = res.document.fileName || `document-${docId}`;
         a.click();
       }
-      notify('Consultation document journalisée.', 'success');
+      notify(t('hotelGuestProfile.docAccessLogged'), 'success');
       await loadProfile();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Accès refusé.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.accessDenied'), 'error');
     }
   };
 
@@ -273,12 +275,12 @@ export function HotelGuestProfileModal({
       await apiFetch(`/api/restaurant/hotel/guests/${guestId}/documents/${docId}`, {
         method: 'DELETE',
       });
-      notify('Document supprimé.', 'success');
+      notify(t('hotelGuestProfile.docDeleted'), 'success');
       setActiveDocPreview(null);
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur suppression document.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.docDeleteError'), 'error');
     }
   };
 
@@ -292,7 +294,7 @@ export function HotelGuestProfileModal({
           ...complaintForm,
         }),
       });
-      notify('Réclamation enregistrée.', 'success');
+      notify(t('hotelGuestProfile.complaintSaved'), 'success');
       setComplaintOpen(false);
       setComplaintForm({
         category: 'SERVICE',
@@ -305,7 +307,7 @@ export function HotelGuestProfileModal({
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création réclamation.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.complaintCreateError'), 'error');
     }
   };
 
@@ -315,11 +317,11 @@ export function HotelGuestProfileModal({
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      notify('Statut réclamation mis à jour.', 'success');
+      notify(t('hotelGuestProfile.complaintStatusUpdated'), 'success');
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur mise à jour.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.updateError'), 'error');
     }
   };
 
@@ -330,12 +332,12 @@ export function HotelGuestProfileModal({
         method: 'POST',
         body: JSON.stringify(loyaltyForm),
       });
-      notify('Points de fidélité mis à jour.', 'success');
+      notify(t('hotelGuestProfile.loyaltyUpdated'), 'success');
       setLoyaltyForm({ txType: 'BONUS', pointsDelta: 50, reason: '' });
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur ajustement fidélité.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.loyaltyAdjustError'), 'error');
     }
   };
 
@@ -347,8 +349,8 @@ export function HotelGuestProfileModal({
     if (!recipient) {
       notify(
         msgForm.channel === 'EMAIL'
-          ? 'Aucun email renseigné pour ce client.'
-          : 'Aucun téléphone renseigné pour ce client.',
+          ? t('hotelGuestProfile.noEmailForGuest')
+          : t('hotelGuestProfile.noPhoneForGuest'),
         'error',
       );
       return;
@@ -366,11 +368,11 @@ export function HotelGuestProfileModal({
           body: msgForm.body,
         }),
       });
-      notify('Message enregistré dans l’historique.', 'success');
+      notify(t('hotelGuestProfile.messageLogged'), 'success');
       setMsgForm({ channel: 'WHATSAPP', subject: '', body: '' });
       await loadProfile();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur envoi message.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.messageSendError'), 'error');
     }
   };
 
@@ -384,11 +386,11 @@ export function HotelGuestProfileModal({
           retentionUntil: consentDraft.retentionUntil || null,
         }),
       });
-      notify('Consentements et durée de conservation enregistrés.', 'success');
+      notify(t('hotelGuestProfile.consentSaved'), 'success');
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur mise à jour consentements.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.consentSaveError'), 'error');
     }
   };
 
@@ -398,13 +400,13 @@ export function HotelGuestProfileModal({
         method: 'POST',
         body: JSON.stringify({ reason: anonReason }),
       });
-      notify('Fiche client anonymisée (données personnelles effacées).', 'success');
+      notify(t('hotelGuestProfile.anonymizedToast'), 'success');
       setShowAnonConfirm(false);
       setAnonReason('');
       await loadProfile();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur anonymisation.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelGuestProfile.anonymizeError'), 'error');
     }
   };
 
@@ -433,36 +435,36 @@ export function HotelGuestProfileModal({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-xl font-bold text-[var(--rm-ink)]">
-                {guest?.fullName || 'Chargement…'}
+                {guest?.fullName || t('hotelGuestProfile.loading')}
               </h2>
               {guest?.vipStatus && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                   <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                  {HOTEL_VIP_TIER_LABELS[guest.vipTier || 'GOLD']}
+                  {t(`hotelEnums.vipTier.${guest.vipTier || 'GOLD'}`, { defaultValue: HOTEL_VIP_TIER_LABELS[guest.vipTier || 'GOLD'] })}
                 </span>
               )}
               {guest?.blacklisted && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
                   <Ban className="h-3 w-3" />
-                  Liste noire
+                  {t('hotelGuestProfile.blacklisted')}
                 </span>
               )}
               {guest?.anonymizedAt && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                   <UserX className="h-3 w-3" />
-                  Anonymisée
+                  {t('hotelGuestProfile.anonymized')}
                 </span>
               )}
               {guest && !guest.anonymizedAt && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F5F1] px-2.5 py-0.5 text-xs font-semibold text-[#1E6655]">
                   <Award className="h-3 w-3" />
-                  {HOTEL_LOYALTY_TIER_LABELS[loyaltyTier]} · {currentPts} pts
+                  {t(`hotelEnums.loyaltyTier.${loyaltyTier}`, { defaultValue: HOTEL_LOYALTY_TIER_LABELS[loyaltyTier] })} · {t('hotelGuestProfile.pointsShort', { count: currentPts })}
                 </span>
               )}
             </div>
             <p className="mt-1 text-xs text-[var(--rm-ink-muted)]">
-              {guest?.phone || 'Téléphone non renseigné'} · {guest?.email || 'Email non renseigné'}
-              {profile?.company ? ` · Entreprise : ${profile.company.name}` : ''}
+              {guest?.phone || t('hotelGuestProfile.phoneMissing')} · {guest?.email || t('hotelGuestProfile.emailMissing')}
+              {profile?.company ? t('hotelGuestProfile.companySuffix', { name: profile.company.name }) : ''}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -472,7 +474,7 @@ export function HotelGuestProfileModal({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3 py-2 text-xs font-semibold text-white hover:bg-[#23725E]"
               >
                 <CalendarPlus className="h-3.5 w-3.5" />
-                Nouvelle réservation
+                {t('hotelGuestProfile.newBooking')}
               </a>
             )}
             {guest && !guest.anonymizedAt && canWrite && (
@@ -481,13 +483,13 @@ export function HotelGuestProfileModal({
                 onClick={onEditGuest}
                 className="rounded-xl border border-[var(--rm-border)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)]"
               >
-                Modifier
+                {t('hotelGuestProfile.edit')}
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Fermer"
+              aria-label={t('hotelGuestProfile.closeAria')}
               className="rounded-xl border border-[var(--rm-border)] p-2 text-[var(--rm-ink-muted)] hover:bg-[var(--rm-surface-soft)]"
             >
               <X className="h-4 w-4" />
@@ -499,26 +501,26 @@ export function HotelGuestProfileModal({
         <div className="flex gap-1 overflow-x-auto border-b border-[var(--rm-border)] bg-[var(--rm-surface-muted)] px-4 pt-2">
           {(
             [
-              { id: 'overview', label: 'Aperçu & Préférences' },
-              { id: 'stays', label: `Séjours & Dépenses (${stats?.staysCount || 0})` },
-              { id: 'documents', label: `Documents protégés (${profile?.documents.length || 0})` },
-              { id: 'complaints', label: `Réclamations (${profile?.complaints.length || 0})` },
-              { id: 'loyalty', label: 'Fidélité' },
-              { id: 'messages', label: `Communications (${profile?.messages.length || 0})` },
-              { id: 'privacy', label: 'Confidentialité' },
+              { id: 'overview', label: t('hotelGuestProfile.tabs.overview') },
+              { id: 'stays', label: t('hotelGuestProfile.tabs.stays', { count: stats?.staysCount || 0 }) },
+              { id: 'documents', label: t('hotelGuestProfile.tabs.documents', { count: profile?.documents.length || 0 }) },
+              { id: 'complaints', label: t('hotelGuestProfile.tabs.complaints', { count: profile?.complaints.length || 0 }) },
+              { id: 'loyalty', label: t('hotelGuestProfile.tabs.loyalty') },
+              { id: 'messages', label: t('hotelGuestProfile.tabs.messages', { count: profile?.messages.length || 0 }) },
+              { id: 'privacy', label: t('hotelGuestProfile.tabs.privacy') },
             ] as const
-          ).map((t) => (
+          ).map((tabItem) => (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tabItem.id)}
               className={`whitespace-nowrap rounded-t-xl px-3 py-2 text-xs font-semibold transition ${
-                tab === t.id
+                tab === tabItem.id
                   ? 'border border-b-0 border-[var(--rm-border)] bg-[var(--rm-surface)] text-[#2E8A73]'
                   : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
               }`}
             >
-              {t.label}
+              {tabItem.label}
             </button>
           ))}
         </div>
@@ -528,7 +530,7 @@ export function HotelGuestProfileModal({
           {loading || !profile || !guest || !stats ? (
             <div className="flex items-center justify-center py-14 text-sm text-[var(--rm-ink-muted)]">
               <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-              Chargement de la fiche client 360°…
+              {t('hotelGuestProfile.loadingProfile')}
             </div>
           ) : (
             <>
@@ -538,14 +540,14 @@ export function HotelGuestProfileModal({
                     <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-900">
                       <div className="flex items-center gap-2 font-semibold">
                         <AlertTriangle className="h-4 w-4 text-rose-600" />
-                        Client inscrit sur liste noire
+                        {t('hotelGuestProfile.blacklistBannerTitle')}
                       </div>
                       <p className="mt-1 text-xs">
-                        Motif : {guest.blacklistReason || 'Non précisé'}
-                        {guest.blacklistedAt ? ` · Le ${guest.blacklistedAt.slice(0, 10)}` : ''}
+                        {t('hotelGuestProfile.blacklistReasonPrefix', { reason: guest.blacklistReason || t('hotelGuestProfile.notSpecified') })}
+                        {guest.blacklistedAt ? t('hotelGuestProfile.blacklistDateSuffix', { date: guest.blacklistedAt.slice(0, 10) }) : ''}
                       </p>
                       <p className="mt-1 text-xs text-rose-700">
-                        Toute nouvelle réservation est automatiquement bloquée sauf dérogation manager motivée.
+                        {t('hotelGuestProfile.blacklistBannerHint')}
                       </p>
                     </div>
                   )}
@@ -553,19 +555,19 @@ export function HotelGuestProfileModal({
                   {/* KPI row */}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3">
-                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">Total dépensé</p>
+                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.kpiTotalSpent')}</p>
                       <p className="mt-1 text-lg font-bold text-[var(--rm-ink)]">
                         {formatFcfa(stats.totalSpentXof)}
                       </p>
                     </div>
                     <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3">
-                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">Séjours / Nuitées</p>
+                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.kpiStaysNights')}</p>
                       <p className="mt-1 text-lg font-bold text-[var(--rm-ink)]">
                         {stats.staysCount} / {stats.totalNights}
                       </p>
                     </div>
                     <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3">
-                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">Solde dû</p>
+                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.kpiBalanceDue')}</p>
                       <p
                         className={`mt-1 text-lg font-bold ${
                           stats.outstandingBalanceXof > 0 ? 'text-amber-600' : 'text-emerald-700'
@@ -575,7 +577,7 @@ export function HotelGuestProfileModal({
                       </p>
                     </div>
                     <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3">
-                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">Panier moyen</p>
+                      <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.kpiAvgSpend')}</p>
                       <p className="mt-1 text-lg font-bold text-[var(--rm-ink)]">
                         {formatFcfa(stats.avgSpendPerStayXof)}
                       </p>
@@ -585,34 +587,34 @@ export function HotelGuestProfileModal({
                   {/* Identity & Protected ID */}
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="rounded-xl border border-[var(--rm-border)] p-4">
-                      <h3 className="text-sm font-semibold text-[var(--rm-ink)]">Identité & Coordonnées</h3>
+                      <h3 className="text-sm font-semibold text-[var(--rm-ink)]">{t('hotelGuestProfile.identityTitle')}</h3>
                       <dl className="mt-3 space-y-2 text-xs">
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[var(--rm-ink-muted)]">Nationalité</dt>
+                          <dt className="text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.nationality')}</dt>
                           <dd className="font-medium text-[var(--rm-ink)]">{guest.nationality || '—'}</dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[var(--rm-ink-muted)]">Date de naissance</dt>
+                          <dt className="text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.dateOfBirth')}</dt>
                           <dd className="font-medium text-[var(--rm-ink)]">{guest.dateOfBirth || '—'}</dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[var(--rm-ink-muted)]">Adresse</dt>
+                          <dt className="text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.address')}</dt>
                           <dd className="text-right font-medium text-[var(--rm-ink)]">
                             {[guest.address, guest.city, guest.country].filter(Boolean).join(', ') || '—'}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[var(--rm-ink-muted)]">Chambre préférée</dt>
+                          <dt className="text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.favoriteRoom')}</dt>
                           <dd className="font-medium text-[var(--rm-ink)]">
                             {stats.favoriteRoomTypeName || '—'}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between gap-2 border-t border-[var(--rm-border)] pt-2">
                           <dt className="text-[var(--rm-ink-muted)]">
-                            Pièce ({HOTEL_ID_TYPE_LABELS[guest.idType] || guest.idType})
+                            {t('hotelGuestProfile.idDocLabel', { type: t(`hotelEnums.idType.${guest.idType}`, { defaultValue: HOTEL_ID_TYPE_LABELS[guest.idType] || guest.idType }) })}
                           </dt>
                           <dd className="flex items-center gap-2 font-mono text-xs font-semibold text-[var(--rm-ink)]">
-                            <span>{revealedId || guest.idNumberMasked || 'Non renseignée'}</span>
+                            <span>{revealedId || guest.idNumberMasked || t('hotelGuestProfile.idNotProvided')}</span>
                             {canManage && guest.hasProtectedId && !revealedId && (
                               <button
                                 type="button"
@@ -620,7 +622,7 @@ export function HotelGuestProfileModal({
                                 className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2 py-0.5 font-sans text-[11px] font-medium text-[#2E8A73] hover:bg-[var(--rm-surface-soft)]"
                               >
                                 <Eye className="h-3 w-3" />
-                                Révéler
+                                {t('hotelGuestProfile.reveal')}
                               </button>
                             )}
                           </dd>
@@ -629,7 +631,7 @@ export function HotelGuestProfileModal({
                       {showRevealForm && (
                         <form onSubmit={handleRevealId} className="mt-3 space-y-2 rounded-lg bg-[var(--rm-surface-muted)] p-3">
                           <p className="text-[11px] font-medium text-[var(--rm-ink)]">
-                            Accès sensible journalisé — indiquez le motif :
+                            {t('hotelGuestProfile.revealPrompt')}
                           </p>
                           <div className="flex gap-2">
                             <input
@@ -637,14 +639,14 @@ export function HotelGuestProfileModal({
                               minLength={3}
                               value={revealReason}
                               onChange={(e) => setRevealReason(e.target.value)}
-                              placeholder="Ex: Vérification fiche de police"
+                              placeholder={t('hotelGuestProfile.revealPlaceholder')}
                               className="flex-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
                             />
                             <button
                               type="submit"
                               className="rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
                             >
-                              Afficher
+                              {t('hotelGuestProfile.show')}
                             </button>
                           </div>
                         </form>
@@ -652,7 +654,7 @@ export function HotelGuestProfileModal({
                       {guest.companyName && (
                         <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
                           <Building2 className="h-3.5 w-3.5 text-[#2E8A73]" />
-                          Rattaché à <span className="font-semibold">{guest.companyName}</span>
+                          {t('hotelGuestProfile.linkedTo')} <span className="font-semibold">{guest.companyName}</span>
                           {profile.company && profile.company.discountPercent > 0
                             ? ` (−${profile.company.discountPercent}%)`
                             : ''}
@@ -661,48 +663,48 @@ export function HotelGuestProfileModal({
                     </div>
 
                     <div className="rounded-xl border border-[var(--rm-border)] p-4">
-                      <h3 className="text-sm font-semibold text-[var(--rm-ink)]">Préférences & Notes VIP</h3>
+                      <h3 className="text-sm font-semibold text-[var(--rm-ink)]">{t('hotelGuestProfile.prefsTitle')}</h3>
                       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
                         {guest.preferencesStructured?.smoking && (
                           <span className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-1">
                             {guest.preferencesStructured.smoking === 'NON_SMOKING'
-                              ? 'Non-fumeur'
-                              : 'Fumeur'}
+                              ? t('hotelGuestProfile.nonSmoking')
+                              : t('hotelGuestProfile.smoking')}
                           </span>
                         )}
                         {guest.preferencesStructured?.quietRoom && (
                           <span className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-1">
-                            Chambre calme
+                            {t('hotelGuestProfile.quietRoom')}
                           </span>
                         )}
                         {guest.preferencesStructured?.bedType && (
                           <span className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-1">
-                            Lit : {guest.preferencesStructured.bedType}
+                            {t('hotelGuestProfile.bedLabel', { value: guest.preferencesStructured.bedType })}
                           </span>
                         )}
                         {guest.preferencesStructured?.roomFloor && (
                           <span className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-1">
-                            Étage : {guest.preferencesStructured.roomFloor}
+                            {t('hotelGuestProfile.floorLabel', { value: guest.preferencesStructured.roomFloor })}
                           </span>
                         )}
                         {guest.preferencesStructured?.pillowType && (
                           <span className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-1">
-                            Oreiller : {guest.preferencesStructured.pillowType}
+                            {t('hotelGuestProfile.pillowLabel', { value: guest.preferencesStructured.pillowType })}
                           </span>
                         )}
                         {guest.preferencesStructured?.language && (
                           <span className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-1">
-                            Langue : {guest.preferencesStructured.language}
+                            {t('hotelGuestProfile.languageLabel', { value: guest.preferencesStructured.language })}
                           </span>
                         )}
                         {guest.preferencesStructured?.allergies && (
                           <span className="rounded-lg bg-amber-50 px-2 py-1 text-amber-800">
-                            Allergies : {guest.preferencesStructured.allergies}
+                            {t('hotelGuestProfile.allergiesLabel', { value: guest.preferencesStructured.allergies })}
                           </span>
                         )}
                         {guest.preferencesStructured?.dietary && (
                           <span className="rounded-lg bg-emerald-50 px-2 py-1 text-emerald-800">
-                            Régime : {guest.preferencesStructured.dietary}
+                            {t('hotelGuestProfile.dietaryLabel', { value: guest.preferencesStructured.dietary })}
                           </span>
                         )}
                       </div>
@@ -711,11 +713,11 @@ export function HotelGuestProfileModal({
                       )}
                       {guest.vipNotes && (
                         <div className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
-                          <span className="font-semibold">Consignes VIP :</span> {guest.vipNotes}
+                          <span className="font-semibold">{t('hotelGuestProfile.vipNotesLabel')}</span> {guest.vipNotes}
                         </div>
                       )}
                       {guest.notes && (
-                        <p className="mt-2 text-xs text-[var(--rm-ink-muted)]">Notes : {guest.notes}</p>
+                        <p className="mt-2 text-xs text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.notesLabel', { value: guest.notes })}</p>
                       )}
                       {guest.tags && guest.tags.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-1">
@@ -739,10 +741,10 @@ export function HotelGuestProfileModal({
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="rounded-xl border border-[var(--rm-border)] p-4">
                       <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-                        Répartition des dépenses
+                        {t('hotelGuestProfile.spendingBreakdownTitle')}
                       </h3>
                       {profile.expensesByCategory.length === 0 ? (
-                        <p className="mt-3 text-xs text-[var(--rm-ink-muted)]">Aucune dépense enregistrée.</p>
+                        <p className="mt-3 text-xs text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.noExpenses')}</p>
                       ) : (
                         <div className="mt-3 space-y-2">
                           {profile.expensesByCategory.map((e) => {
@@ -754,7 +756,7 @@ export function HotelGuestProfileModal({
                               <div key={e.category} className="text-xs">
                                 <div className="flex justify-between">
                                   <span className="text-[var(--rm-ink)]">
-                                    {e.label} ({e.count})
+                                    {t(`hotelEnums.folioCategory.${e.category}`, { defaultValue: e.label })} ({e.count})
                                   </span>
                                   <span className="font-semibold">{formatFcfa(e.amountXof)}</span>
                                 </div>
@@ -772,10 +774,10 @@ export function HotelGuestProfileModal({
                     </div>
                     <div className="rounded-xl border border-[var(--rm-border)] p-4">
                       <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-                        Historique des règlements ({profile.payments.length})
+                        {t('hotelGuestProfile.paymentsHistoryTitle', { count: profile.payments.length })}
                       </h3>
                       {profile.payments.length === 0 ? (
-                        <p className="mt-3 text-xs text-[var(--rm-ink-muted)]">Aucun paiement enregistré.</p>
+                        <p className="mt-3 text-xs text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.noPayments')}</p>
                       ) : (
                         <div className="mt-3 max-h-48 space-y-2 overflow-y-auto text-xs">
                           {profile.payments.map((p) => (
@@ -785,7 +787,7 @@ export function HotelGuestProfileModal({
                             >
                               <div>
                                 <p className="font-medium text-[var(--rm-ink)]">
-                                  {p.stayReference || p.stayId} · {p.method}
+                                  {p.stayReference || p.stayId} · {t(`hotelEnums.paymentMethod.${p.method}`, { defaultValue: p.method })}
                                 </p>
                                 <p className="text-[11px] text-[var(--rm-ink-muted)]">
                                   {p.createdAt.slice(0, 10)} {p.reference ? `· ${p.reference}` : ''}
@@ -803,23 +805,23 @@ export function HotelGuestProfileModal({
 
                   <div>
                     <h3 className="mb-2 text-sm font-semibold text-[var(--rm-ink)]">
-                      Séjours ({profile.stays.length})
+                      {t('hotelGuestProfile.staysTitle', { count: profile.stays.length })}
                     </h3>
                     {profile.stays.length === 0 ? (
                       <p className="rounded-xl border border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                        Aucun séjour associé à cette fiche client.
+                        {t('hotelGuestProfile.noStays')}
                       </p>
                     ) : (
                       <div className="overflow-x-auto rounded-xl border border-[var(--rm-border)]">
                         <table className="w-full text-left text-xs">
                           <thead className="bg-[var(--rm-surface-muted)] text-[11px] uppercase text-[var(--rm-ink-muted)]">
                             <tr>
-                              <th className="px-3 py-2.5">Référence</th>
-                              <th className="px-3 py-2.5">Chambre</th>
-                              <th className="px-3 py-2.5">Dates</th>
-                              <th className="px-3 py-2.5">Statut</th>
-                              <th className="px-3 py-2.5 text-right">Total</th>
-                              <th className="px-3 py-2.5 text-right">Solde</th>
+                              <th className="px-3 py-2.5">{t('hotelGuestProfile.colReference')}</th>
+                              <th className="px-3 py-2.5">{t('hotelGuestProfile.colRoom')}</th>
+                              <th className="px-3 py-2.5">{t('hotelGuestProfile.colDates')}</th>
+                              <th className="px-3 py-2.5">{t('hotelGuestProfile.colStatus')}</th>
+                              <th className="px-3 py-2.5 text-right">{t('hotelGuestProfile.colTotal')}</th>
+                              <th className="px-3 py-2.5 text-right">{t('hotelGuestProfile.colBalance')}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[var(--rm-border)]">
@@ -827,18 +829,18 @@ export function HotelGuestProfileModal({
                               <tr key={s.id}>
                                 <td className="px-3 py-2.5 font-mono font-semibold">{s.reference}</td>
                                 <td className="px-3 py-2.5">
-                                  Ch. {s.roomNumber || '—'} · {s.roomTypeName || ''}
+                                  {t('hotelGuestProfile.roomShort', { number: s.roomNumber || '—' })} · {s.roomTypeName || ''}
                                 </td>
                                 <td className="px-3 py-2.5">
                                   {s.checkInDate} → {s.checkOutDate} ({s.nightsCount}n)
                                 </td>
                                 <td className="px-3 py-2.5">
                                   <span className="rounded-full bg-[var(--rm-surface-muted)] px-2 py-0.5 text-[11px] font-medium">
-                                    {HOTEL_STAY_STATUS_LABELS[s.status]}
+                                    {t(`hotelEnums.stayStatus.${s.status}`, { defaultValue: HOTEL_STAY_STATUS_LABELS[s.status] })}
                                   </span>
                                   {s.blacklistOverrideAt && (
                                     <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                                      Dérogation
+                                      {t('hotelGuestProfile.overrideBadge')}
                                     </span>
                                   )}
                                 </td>
@@ -867,7 +869,7 @@ export function HotelGuestProfileModal({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                     <div className="flex items-center gap-2">
                       <FileLock2 className="h-4 w-4 text-amber-700" />
-                      Les numéros de pièces et copies sont chiffrés. Chaque consultation est réservée aux responsables et journalisée.
+                      {t('hotelGuestProfile.docsSecurityBanner')}
                     </div>
                     {canWrite && !guest.anonymizedAt && (
                       <button
@@ -876,7 +878,7 @@ export function HotelGuestProfileModal({
                         className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 font-semibold text-white"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Ajouter un document
+                        {t('hotelGuestProfile.addDocument')}
                       </button>
                     )}
                   </div>
@@ -884,12 +886,12 @@ export function HotelGuestProfileModal({
                   {canManage && profile.documents.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                        Motif obligatoire avant consultation :
+                        {t('hotelGuestProfile.docReasonLabel')}
                       </label>
                       <input
                         value={docAccessReason}
                         onChange={(e) => setDocAccessReason(e.target.value)}
-                        placeholder="Ex: Contrôle check-in / demande autorité"
+                        placeholder={t('hotelGuestProfile.docReasonPlaceholder')}
                         className="flex-1 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-1.5 text-xs"
                       />
                     </div>
@@ -901,7 +903,7 @@ export function HotelGuestProfileModal({
                       className="grid gap-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-4 sm:grid-cols-2"
                     >
                       <div>
-                        <label className="text-xs font-medium">Type de document</label>
+                        <label className="text-xs font-medium">{t('hotelGuestProfile.docTypeLabel')}</label>
                         <select
                           value={docForm.docType}
                           onChange={(e) =>
@@ -911,13 +913,13 @@ export function HotelGuestProfileModal({
                         >
                           {Object.entries(HOTEL_GUEST_DOC_TYPE_LABELS).map(([k, v]) => (
                             <option key={k} value={k}>
-                              {v}
+                              {t(`hotelEnums.guestDocType.${k}`, { defaultValue: v })}
                             </option>
                           ))}
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-medium">Numéro de pièce (chiffré)</label>
+                        <label className="text-xs font-medium">{t('hotelGuestProfile.docNumberLabel')}</label>
                         <input
                           value={docForm.docNumber}
                           onChange={(e) => setDocForm((p) => ({ ...p, docNumber: e.target.value }))}
@@ -925,7 +927,7 @@ export function HotelGuestProfileModal({
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-medium">Pays émetteur</label>
+                        <label className="text-xs font-medium">{t('hotelGuestProfile.issuingCountryLabel')}</label>
                         <input
                           value={docForm.issuingCountry}
                           onChange={(e) => setDocForm((p) => ({ ...p, issuingCountry: e.target.value }))}
@@ -933,7 +935,7 @@ export function HotelGuestProfileModal({
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-medium">Date d’expiration</label>
+                        <label className="text-xs font-medium">{t('hotelGuestProfile.expiryDateLabel')}</label>
                         <input
                           type="date"
                           value={docForm.expiryDate}
@@ -944,7 +946,7 @@ export function HotelGuestProfileModal({
                       <div className="sm:col-span-2">
                         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium text-[var(--rm-ink)]">
                           <Upload className="h-3.5 w-3.5 text-[#2E8A73]" />
-                          {docForm.fileName ? `Fichier : ${docForm.fileName}` : 'Joindre un scan (PNG, JPG, PDF — max 4 Mo)'}
+                          {docForm.fileName ? t('hotelGuestProfile.fileSelected', { name: docForm.fileName }) : t('hotelGuestProfile.attachScan')}
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/webp,application/pdf"
@@ -961,7 +963,7 @@ export function HotelGuestProfileModal({
                           onChange={(e) => setDocForm((p) => ({ ...p, verified: e.target.checked }))}
                         />
                         <label htmlFor="docVerified" className="text-xs">
-                          Pièce vérifiée physiquement
+                          {t('hotelGuestProfile.docVerifiedPhysically')}
                         </label>
                       </div>
                       <div className="flex justify-end gap-2">
@@ -970,13 +972,13 @@ export function HotelGuestProfileModal({
                           onClick={() => setDocFormOpen(false)}
                           className="rounded-xl border border-[var(--rm-border)] px-3 py-1.5 text-xs"
                         >
-                          Annuler
+                          {t('hotelGuestProfile.cancel')}
                         </button>
                         <button
                           type="submit"
                           className="rounded-xl bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
                         >
-                          Enregistrer
+                          {t('hotelGuestProfile.save')}
                         </button>
                       </div>
                     </form>
@@ -986,7 +988,7 @@ export function HotelGuestProfileModal({
                     <div className="rounded-xl border border-[#2E8A73]/40 bg-[#E8F5F1]/40 p-4">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold text-[var(--rm-ink)]">
-                          Aperçu sécurisé : {activeDocPreview.fileName} — N°{' '}
+                          {t('hotelGuestProfile.securePreviewPrefix', { fileName: activeDocPreview.fileName })}{' '}
                           <span className="font-mono">{activeDocPreview.docNumber || '—'}</span>
                         </p>
                         <button
@@ -994,13 +996,13 @@ export function HotelGuestProfileModal({
                           onClick={() => setActiveDocPreview(null)}
                           className="text-xs text-[var(--rm-ink-muted)] hover:underline"
                         >
-                          Masquer
+                          {t('hotelGuestProfile.hide')}
                         </button>
                       </div>
                       {activeDocPreview.fileDataUrl && activeDocPreview.mimeType.startsWith('image/') && (
                         <img
                           src={activeDocPreview.fileDataUrl}
-                          alt="Document client"
+                          alt={t('hotelGuestProfile.docImageAlt')}
                           className="mt-3 max-h-64 rounded-lg border border-[var(--rm-border)] object-contain"
                         />
                       )}
@@ -1009,7 +1011,7 @@ export function HotelGuestProfileModal({
 
                   {profile.documents.length === 0 ? (
                     <p className="rounded-xl border border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                      Aucun document d’identité archivé.
+                      {t('hotelGuestProfile.noDocuments')}
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -1020,19 +1022,19 @@ export function HotelGuestProfileModal({
                         >
                           <div>
                             <p className="font-semibold text-[var(--rm-ink)]">
-                              {HOTEL_GUEST_DOC_TYPE_LABELS[doc.docType] || doc.docType}{' '}
+                              {t(`hotelEnums.guestDocType.${doc.docType}`, { defaultValue: HOTEL_GUEST_DOC_TYPE_LABELS[doc.docType] || doc.docType })}{' '}
                               <span className="ml-1 font-mono text-[var(--rm-ink-muted)]">
                                 {doc.docNumberMasked || '••••'}
                               </span>
                               {doc.verified && (
                                 <span className="ml-2 inline-flex items-center gap-0.5 text-emerald-700">
-                                  <CheckCircle2 className="h-3 w-3" /> Vérifié
+                                  <CheckCircle2 className="h-3 w-3" /> {t('hotelGuestProfile.verifiedBadge')}
                                 </span>
                               )}
                             </p>
                             <p className="mt-0.5 text-[11px] text-[var(--rm-ink-muted)]">
-                              {doc.issuingCountry || 'Pays n/c'}
-                              {doc.expiryDate ? ` · Expire le ${doc.expiryDate}` : ''}
+                              {doc.issuingCountry || t('hotelGuestProfile.countryNa')}
+                              {doc.expiryDate ? t('hotelGuestProfile.expiresOn', { date: doc.expiryDate }) : ''}
                               {doc.fileName ? ` · ${doc.fileName}` : ''}
                             </p>
                           </div>
@@ -1045,7 +1047,7 @@ export function HotelGuestProfileModal({
                                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2.5 py-1 font-medium text-[#2E8A73] hover:bg-[var(--rm-surface-soft)]"
                                 >
                                   <Eye className="h-3 w-3" />
-                                  Consulter
+                                  {t('hotelGuestProfile.view')}
                                 </button>
                                 {doc.hasFile && (
                                   <button
@@ -1054,7 +1056,7 @@ export function HotelGuestProfileModal({
                                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2.5 py-1 font-medium hover:bg-[var(--rm-surface-soft)]"
                                   >
                                     <Download className="h-3 w-3" />
-                                    Télécharger
+                                    {t('hotelGuestProfile.download')}
                                   </button>
                                 )}
                                 <button
@@ -1067,7 +1069,7 @@ export function HotelGuestProfileModal({
                               </>
                             ) : (
                               <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                                Accès responsable requis
+                                {t('hotelGuestProfile.managerRequired')}
                               </span>
                             )}
                           </div>
@@ -1082,7 +1084,7 @@ export function HotelGuestProfileModal({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-                      Réclamations & incidents client
+                      {t('hotelGuestProfile.complaintsTitle')}
                     </h3>
                     {canWrite && (
                       <button
@@ -1091,7 +1093,7 @@ export function HotelGuestProfileModal({
                         className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Nouvelle réclamation
+                        {t('hotelGuestProfile.newComplaint')}
                       </button>
                     )}
                   </div>
@@ -1113,7 +1115,7 @@ export function HotelGuestProfileModal({
                       >
                         {Object.entries(HOTEL_COMPLAINT_CATEGORY_LABELS).map(([k, v]) => (
                           <option key={k} value={k}>
-                            {v}
+                            {t(`hotelEnums.complaintCategory.${k}`, { defaultValue: v })}
                           </option>
                         ))}
                       </select>
@@ -1129,7 +1131,7 @@ export function HotelGuestProfileModal({
                       >
                         {Object.entries(HOTEL_COMPLAINT_SEVERITY_LABELS).map(([k, v]) => (
                           <option key={k} value={k}>
-                            {v}
+                            {t(`hotelEnums.complaintSeverity.${k}`, { defaultValue: v })}
                           </option>
                         ))}
                       </select>
@@ -1137,7 +1139,7 @@ export function HotelGuestProfileModal({
                         required
                         value={complaintForm.subject}
                         onChange={(e) => setComplaintForm((p) => ({ ...p, subject: e.target.value }))}
-                        placeholder="Objet de la réclamation"
+                        placeholder={t('hotelGuestProfile.complaintSubjectPlaceholder')}
                         className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs sm:col-span-2"
                       />
                       <textarea
@@ -1146,7 +1148,7 @@ export function HotelGuestProfileModal({
                           setComplaintForm((p) => ({ ...p, description: e.target.value }))
                         }
                         rows={2}
-                        placeholder="Détails constatés…"
+                        placeholder={t('hotelGuestProfile.complaintDescPlaceholder')}
                         className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs sm:col-span-2"
                       />
                       <input
@@ -1159,7 +1161,7 @@ export function HotelGuestProfileModal({
                             compensationXof: Number(e.target.value || 0),
                           }))
                         }
-                        placeholder="Geste commercial (FCFA)"
+                        placeholder={t('hotelGuestProfile.compensationPlaceholder')}
                         className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs"
                       />
                       <div className="flex justify-end gap-2">
@@ -1168,13 +1170,13 @@ export function HotelGuestProfileModal({
                           onClick={() => setComplaintOpen(false)}
                           className="rounded-xl border border-[var(--rm-border)] px-3 py-1.5 text-xs"
                         >
-                          Annuler
+                          {t('hotelGuestProfile.cancel')}
                         </button>
                         <button
                           type="submit"
                           className="rounded-xl bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
                         >
-                          Enregistrer
+                          {t('hotelGuestProfile.save')}
                         </button>
                       </div>
                     </form>
@@ -1182,7 +1184,7 @@ export function HotelGuestProfileModal({
 
                   {profile.complaints.length === 0 ? (
                     <p className="rounded-xl border border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                      Aucune réclamation enregistrée pour ce client.
+                      {t('hotelGuestProfile.noComplaints')}
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -1192,8 +1194,8 @@ export function HotelGuestProfileModal({
                             <p className="font-semibold text-[var(--rm-ink)]">
                               {c.subject}{' '}
                               <span className="ml-1 rounded-full bg-[var(--rm-surface-muted)] px-2 py-0.5 text-[10px]">
-                                {HOTEL_COMPLAINT_CATEGORY_LABELS[c.category]} ·{' '}
-                                {HOTEL_COMPLAINT_SEVERITY_LABELS[c.severity]}
+                                {t(`hotelEnums.complaintCategory.${c.category}`, { defaultValue: HOTEL_COMPLAINT_CATEGORY_LABELS[c.category] })} ·{' '}
+                                {t(`hotelEnums.complaintSeverity.${c.severity}`, { defaultValue: HOTEL_COMPLAINT_SEVERITY_LABELS[c.severity] })}
                               </span>
                             </p>
                             {canWrite && (
@@ -1206,7 +1208,7 @@ export function HotelGuestProfileModal({
                               >
                                 {Object.entries(HOTEL_COMPLAINT_STATUS_LABELS).map(([k, v]) => (
                                   <option key={k} value={k}>
-                                    {v}
+                                    {t(`hotelEnums.complaintStatus.${k}`, { defaultValue: v })}
                                   </option>
                                 ))}
                               </select>
@@ -1218,7 +1220,7 @@ export function HotelGuestProfileModal({
                           <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
                             {c.reportedAt.slice(0, 10)}
                             {c.compensationXof > 0
-                              ? ` · Geste commercial : ${formatFcfa(c.compensationXof)}`
+                              ? t('hotelGuestProfile.commercialGestureSuffix', { amount: formatFcfa(c.compensationXof) })
                               : ''}
                           </p>
                         </div>
@@ -1233,15 +1235,21 @@ export function HotelGuestProfileModal({
                   <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-xs text-[var(--rm-ink-muted)]">Palier actuel</p>
+                        <p className="text-xs text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.currentTier')}</p>
                         <p className="text-lg font-bold text-[#1E6655]">
-                          {HOTEL_LOYALTY_TIER_LABELS[loyaltyTier]} · {currentPts} points
+                          {t('hotelGuestProfile.tierPoints', {
+                            tier: t(`hotelEnums.loyaltyTier.${loyaltyTier}`, { defaultValue: HOTEL_LOYALTY_TIER_LABELS[loyaltyTier] }),
+                            count: currentPts,
+                          })}
                         </p>
                       </div>
                       <p className="text-xs text-[var(--rm-ink-muted)]">
                         {nextTier
-                          ? `${Math.max(0, HOTEL_LOYALTY_THRESHOLDS[nextTier] - currentPts)} pts avant ${HOTEL_LOYALTY_TIER_LABELS[nextTier]}`
-                          : 'Palier maximal atteint'}
+                          ? t('hotelGuestProfile.ptsToNextTier', {
+                              pts: Math.max(0, HOTEL_LOYALTY_THRESHOLDS[nextTier] - currentPts),
+                              tier: t(`hotelEnums.loyaltyTier.${nextTier}`, { defaultValue: HOTEL_LOYALTY_TIER_LABELS[nextTier] }),
+                            })
+                          : t('hotelGuestProfile.maxTierReached')}
                       </p>
                     </div>
                     <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white">
@@ -1269,7 +1277,7 @@ export function HotelGuestProfileModal({
                       >
                         {Object.entries(HOTEL_LOYALTY_TX_LABELS).map(([k, v]) => (
                           <option key={k} value={k}>
-                            {v}
+                            {t(`hotelEnums.loyaltyTxType.${k}`, { defaultValue: v })}
                           </option>
                         ))}
                       </select>
@@ -1281,7 +1289,7 @@ export function HotelGuestProfileModal({
                           setLoyaltyForm((p) => ({ ...p, pointsDelta: Number(e.target.value || 0) }))
                         }
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
-                        placeholder="Points"
+                        placeholder={t('hotelGuestProfile.pointsPlaceholder')}
                       />
                       <input
                         required
@@ -1289,7 +1297,7 @@ export function HotelGuestProfileModal({
                         value={loyaltyForm.reason}
                         onChange={(e) => setLoyaltyForm((p) => ({ ...p, reason: e.target.value }))}
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
-                        placeholder="Motif"
+                        placeholder={t('hotelGuestProfile.reasonPlaceholder')}
                       />
                       <div className="flex items-center gap-1.5">
                         <button
@@ -1299,13 +1307,13 @@ export function HotelGuestProfileModal({
                           }
                           className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                         >
-                          Annuler
+                          {t('hotelGuestProfile.cancel')}
                         </button>
                         <button
                           type="submit"
                           className="flex-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                         >
-                          Appliquer
+                          {t('hotelGuestProfile.apply')}
                         </button>
                       </div>
                     </form>
@@ -1314,7 +1322,7 @@ export function HotelGuestProfileModal({
                   <div className="space-y-1.5">
                     {profile.loyaltyTransactions.length === 0 ? (
                       <p className="rounded-xl border border-[var(--rm-border)] p-5 text-center text-xs text-[var(--rm-ink-muted)]">
-                        Aucun mouvement de points pour le moment (1 pt / 1 000 FCFA payés au check-out).
+                        {t('hotelGuestProfile.noLoyaltyTx')}
                       </p>
                     ) : (
                       profile.loyaltyTransactions.map((tx) => (
@@ -1325,7 +1333,7 @@ export function HotelGuestProfileModal({
                           <div>
                             <p className="font-medium text-[var(--rm-ink)]">{tx.reason}</p>
                             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                              {HOTEL_LOYALTY_TX_LABELS[tx.txType]} · {tx.createdAt.slice(0, 10)}
+                              {t(`hotelEnums.loyaltyTxType.${tx.txType}`, { defaultValue: HOTEL_LOYALTY_TX_LABELS[tx.txType] })} · {tx.createdAt.slice(0, 10)}
                             </p>
                           </div>
                           <div className="text-right">
@@ -1337,7 +1345,7 @@ export function HotelGuestProfileModal({
                               {tx.pointsDelta >= 0 ? `+${tx.pointsDelta}` : tx.pointsDelta} pts
                             </p>
                             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                              Solde : {tx.balanceAfter}
+                              {t('hotelGuestProfile.balanceAfter', { balance: tx.balanceAfter })}
                             </p>
                           </div>
                         </div>
@@ -1365,14 +1373,14 @@ export function HotelGuestProfileModal({
                           }
                           className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
                         >
-                          <option value="WHATSAPP">WhatsApp</option>
-                          <option value="SMS">SMS</option>
-                          <option value="EMAIL">Email</option>
+                          <option value="WHATSAPP">{t('hotelGuestProfile.channelWhatsApp')}</option>
+                          <option value="SMS">{t('hotelGuestProfile.channelSms')}</option>
+                          <option value="EMAIL">{t('hotelGuestProfile.channelEmail')}</option>
                         </select>
                         <input
                           value={msgForm.subject}
                           onChange={(e) => setMsgForm((p) => ({ ...p, subject: e.target.value }))}
-                          placeholder="Objet (optionnel)"
+                          placeholder={t('hotelGuestProfile.msgSubjectPlaceholder')}
                           className="flex-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
                         />
                       </div>
@@ -1381,7 +1389,7 @@ export function HotelGuestProfileModal({
                           required
                           value={msgForm.body}
                           onChange={(e) => setMsgForm((p) => ({ ...p, body: e.target.value }))}
-                          placeholder="Rédiger un message client…"
+                          placeholder={t('hotelGuestProfile.msgBodyPlaceholder')}
                           className="flex-1 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs"
                         />
                         <button
@@ -1391,14 +1399,14 @@ export function HotelGuestProfileModal({
                           }
                           className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-1.5 text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                         >
-                          Annuler
+                          {t('hotelGuestProfile.cancel')}
                         </button>
                         <button
                           type="submit"
                           className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" />
-                          Envoyer
+                          {t('hotelGuestProfile.send')}
                         </button>
                       </div>
                     </form>
@@ -1407,7 +1415,7 @@ export function HotelGuestProfileModal({
                   {profile.messages.length === 0 ? (
                     <p className="rounded-xl border border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
                       <MessageSquare className="mx-auto mb-1 h-5 w-5 opacity-40" />
-                      Aucune communication enregistrée.
+                      {t('hotelGuestProfile.noMessages')}
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -1415,7 +1423,7 @@ export function HotelGuestProfileModal({
                         <div key={m.id} className="rounded-xl border border-[var(--rm-border)] p-3 text-xs">
                           <div className="flex justify-between text-[11px] text-[var(--rm-ink-muted)]">
                             <span className="font-semibold text-[var(--rm-ink)]">
-                              {m.channel} · {HOTEL_MESSAGE_EVENT_LABELS[m.eventType] || m.eventType}
+                              {m.channel} · {t(`hotelEnums.messageEvent.${m.eventType}`, { defaultValue: HOTEL_MESSAGE_EVENT_LABELS[m.eventType] || m.eventType })}
                             </span>
                             <span>{m.createdAt.slice(0, 16).replace('T', ' ')}</span>
                           </div>
@@ -1433,7 +1441,7 @@ export function HotelGuestProfileModal({
                   <div className="rounded-xl border border-[var(--rm-border)] p-4">
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--rm-ink)]">
                       <ShieldCheck className="h-4 w-4 text-[#2E8A73]" />
-                      Consentements & conservation des données
+                      {t('hotelGuestProfile.consentTitle')}
                     </h3>
                     <div className="mt-3 space-y-2 text-xs">
                       <label className="flex items-center gap-2">
@@ -1445,7 +1453,7 @@ export function HotelGuestProfileModal({
                             setConsentDraft((p) => ({ ...p, consentMarketing: e.target.checked }))
                           }
                         />
-                        Accepte les campagnes marketing et offres promotionnelles
+                        {t('hotelGuestProfile.consentMarketingLabel')}
                       </label>
                       <label className="flex items-center gap-2">
                         <input
@@ -1459,10 +1467,10 @@ export function HotelGuestProfileModal({
                             }))
                           }
                         />
-                        Accepte le traitement des données pour la gestion des séjours
+                        {t('hotelGuestProfile.consentDataLabel')}
                       </label>
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <label className="text-[var(--rm-ink-muted)]">Conserver jusqu’au :</label>
+                        <label className="text-[var(--rm-ink-muted)]">{t('hotelGuestProfile.retentionUntilLabel')}</label>
                         <input
                           type="date"
                           disabled={Boolean(guest.anonymizedAt) || !canWrite}
@@ -1478,7 +1486,7 @@ export function HotelGuestProfileModal({
                             onClick={handleSaveConsent}
                             className="rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
                           >
-                            Enregistrer
+                            {t('hotelGuestProfile.save')}
                           </button>
                         )}
                       </div>
@@ -1488,10 +1496,10 @@ export function HotelGuestProfileModal({
                   {canManage && !guest.anonymizedAt && (
                     <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-xs">
                       <h4 className="font-semibold text-rose-900">
-                        Droit à l’oubli — Anonymiser la fiche
+                        {t('hotelGuestProfile.rightToBeForgottenTitle')}
                       </h4>
                       <p className="mt-1 text-rose-800">
-                        Efface les données personnelles (nom, téléphone, email, pièces chiffrées, documents) tout en conservant les montants comptables anonymisés.
+                        {t('hotelGuestProfile.rightToBeForgottenDesc')}
                       </p>
                       {!showAnonConfirm ? (
                         <button
@@ -1499,14 +1507,14 @@ export function HotelGuestProfileModal({
                           onClick={() => setShowAnonConfirm(true)}
                           className="mt-3 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
                         >
-                          Anonymiser cette fiche
+                          {t('hotelGuestProfile.anonymizeBtn')}
                         </button>
                       ) : (
                         <div className="mt-3 flex flex-wrap gap-2">
                           <input
                             value={anonReason}
                             onChange={(e) => setAnonReason(e.target.value)}
-                            placeholder="Motif obligatoire (ex: Demande client / fin de conservation)"
+                            placeholder={t('hotelGuestProfile.anonymizeReasonPlaceholder')}
                             className="flex-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5"
                           />
                           <button
@@ -1514,7 +1522,7 @@ export function HotelGuestProfileModal({
                             onClick={handleAnonymize}
                             className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white"
                           >
-                            Confirmer l’anonymisation
+                            {t('hotelGuestProfile.confirmAnonymizeBtn')}
                           </button>
                         </div>
                       )}
@@ -1525,11 +1533,11 @@ export function HotelGuestProfileModal({
                     <div className="rounded-xl border border-[var(--rm-border)] p-4">
                       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--rm-ink)]">
                         <History className="h-4 w-4 text-[#2E8A73]" />
-                        Journal des consultations sensibles ({profile.accessLogs?.length || 0})
+                        {t('hotelGuestProfile.accessLogsTitle', { count: profile.accessLogs?.length || 0 })}
                       </h3>
                       {!profile.accessLogs || profile.accessLogs.length === 0 ? (
                         <p className="text-xs text-[var(--rm-ink-muted)]">
-                          Aucun accès sensible enregistré sur cette fiche.
+                          {t('hotelGuestProfile.noAccessLogs')}
                         </p>
                       ) : (
                         <div className="max-h-52 space-y-1.5 overflow-y-auto text-xs">
@@ -1540,7 +1548,7 @@ export function HotelGuestProfileModal({
                             >
                               <div>
                                 <p className="font-semibold text-[var(--rm-ink)]">
-                                  {HOTEL_GUEST_ACCESS_TYPE_LABELS[log.accessType] || log.accessType}
+                                  {t(`hotelEnums.accessType.${log.accessType}`, { defaultValue: HOTEL_GUEST_ACCESS_TYPE_LABELS[log.accessType] || log.accessType })}
                                 </p>
                                 <p className="text-[11px] text-[var(--rm-ink-muted)]">
                                   {log.actorEmail} ({log.actorRole})

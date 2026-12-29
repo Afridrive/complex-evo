@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Award,
@@ -64,6 +65,7 @@ export function CompanyDetailModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [detail, setDetail] = useState<HotelCompanyDetail360 | null>(null);
   const [loading, setLoading] = useState(true);
@@ -91,11 +93,11 @@ export function CompanyDetailModal({
       );
       setDetail(res.detail);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement entreprise.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.loadCompanyError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [companyId, notify]);
+  }, [companyId, notify, t]);
 
   useEffect(() => {
     void load();
@@ -120,13 +122,13 @@ export function CompanyDetailModal({
         method: 'POST',
         body: JSON.stringify(contractForm),
       });
-      notify('Contrat entreprise enregistré.', 'success');
+      notify(t('hotelCrmPanels.contractSaved'), 'success');
       setShowContractForm(false);
       setContractForm((p) => ({ ...p, reference: '', title: '', notes: '', negotiatedRates: [] }));
       await load();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création contrat.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.contractCreateError'), 'error');
     }
   };
 
@@ -138,12 +140,12 @@ export function CompanyDetailModal({
         `/api/restaurant/hotel/companies/${companyId}/contracts/${confirmDeleteContractId}`,
         { method: 'DELETE' },
       );
-      notify('Contrat supprimé.', 'success');
+      notify(t('hotelCrmPanels.contractDeleted'), 'success');
       setConfirmDeleteContractId(null);
       await load();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur suppression contrat.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.contractDeleteError'), 'error');
     } finally {
       setDeletingContract(false);
     }
@@ -162,11 +164,15 @@ export function CompanyDetailModal({
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--rm-ink)]">
               <Building2 className="h-5 w-5 text-[#2E8A73]" />
-              {comp?.name || 'Compte entreprise'}
+              {comp?.name || t('hotelCrmPanels.companyAccountFallback')}
             </h2>
             {comp && (
               <p className="mt-0.5 text-xs text-[var(--rm-ink-muted)]">
-                Contact : {comp.contactName || '—'} · {comp.phone || '—'} · {comp.email || '—'}
+                {t('hotelCrmPanels.contactSummary', {
+                  name: comp.contactName || '—',
+                  phone: comp.phone || '—',
+                  email: comp.email || '—',
+                })}
               </p>
             )}
           </div>
@@ -183,7 +189,7 @@ export function CompanyDetailModal({
           {loading || !detail || !comp ? (
             <div className="py-10 text-center text-sm text-[var(--rm-ink-muted)]">
               <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin" />
-              Chargement…
+              {t('hotelCrmPanels.loading')}
             </div>
           ) : (
             <>
@@ -197,11 +203,17 @@ export function CompanyDetailModal({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-[var(--rm-ink)]">
-                    Encours crédit : {formatFcfa(comp.outstandingBalanceXof || 0)}
-                    {comp.creditLimitXof > 0 ? ` / ${formatFcfa(comp.creditLimitXof)}` : ' (sans plafond)'}
+                    {t('hotelCrmPanels.creditBalance', { balance: formatFcfa(comp.outstandingBalanceXof || 0) })}
+                    {comp.creditLimitXof > 0
+                      ? t('hotelCrmPanels.creditLimitRatio', { limit: formatFcfa(comp.creditLimitXof) })
+                      : t('hotelCrmPanels.noCreditLimit')}
                   </span>
                   <span className="text-[var(--rm-ink-muted)]">
-                    Total facturé : {formatFcfa(comp.totalBilledXof || 0)} · Remise : {comp.discountPercent}% · Délai : {comp.paymentTermsDays ?? 30} j
+                    {t('hotelCrmPanels.creditStats', {
+                      billed: formatFcfa(comp.totalBilledXof || 0),
+                      discount: comp.discountPercent,
+                      days: comp.paymentTermsDays ?? 30,
+                    })}
                   </span>
                 </div>
                 {comp.creditLimitXof > 0 && (
@@ -215,7 +227,7 @@ export function CompanyDetailModal({
                 {comp.creditExceeded && (
                   <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-rose-700">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    Plafond dépassé — les nouvelles réservations à crédit requièrent une dérogation manager.
+                    {t('hotelCrmPanels.creditExceededWarning')}
                   </p>
                 )}
               </div>
@@ -224,7 +236,7 @@ export function CompanyDetailModal({
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-                    Contrats & tarifs négociés ({detail.contracts.length})
+                    {t('hotelCrmPanels.contractsTitle', { count: detail.contracts.length })}
                   </h3>
                   {canManage && (
                     <button
@@ -233,7 +245,7 @@ export function CompanyDetailModal({
                       className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Nouveau contrat
+                      {t('hotelCrmPanels.newContract')}
                     </button>
                   )}
                 </div>
@@ -248,14 +260,14 @@ export function CompanyDetailModal({
                         required
                         value={contractForm.reference}
                         onChange={(e) => setContractForm((p) => ({ ...p, reference: e.target.value }))}
-                        placeholder="Référence (ex: CTR-2026-01)"
+                        placeholder={t('hotelCrmPanels.contractRefPlaceholder')}
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2"
                       />
                       <input
                         required
                         value={contractForm.title}
                         onChange={(e) => setContractForm((p) => ({ ...p, title: e.target.value }))}
-                        placeholder="Intitulé du contrat"
+                        placeholder={t('hotelCrmPanels.contractTitlePlaceholder')}
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2"
                       />
                       <input
@@ -280,7 +292,7 @@ export function CompanyDetailModal({
                         onChange={(e) =>
                           setContractForm((p) => ({ ...p, discountPercent: Number(e.target.value || 0) }))
                         }
-                        placeholder="Remise %"
+                        placeholder={t('hotelCrmPanels.discountPlaceholder')}
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2"
                       />
                       <input
@@ -290,20 +302,20 @@ export function CompanyDetailModal({
                         onChange={(e) =>
                           setContractForm((p) => ({ ...p, creditLimitXof: Number(e.target.value || 0) }))
                         }
-                        placeholder="Plafond crédit FCFA"
+                        placeholder={t('hotelCrmPanels.creditLimitPlaceholder')}
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2"
                       />
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-medium">Tarifs nuitées négociés par type de chambre</span>
+                        <span className="font-medium">{t('hotelCrmPanels.negotiatedRatesTitle')}</span>
                         {roomTypes.length > 0 && (
                           <button
                             type="button"
                             onClick={addRateLine}
                             className="text-xs font-semibold text-[#2E8A73] hover:underline"
                           >
-                            + Ajouter un tarif
+                            {t('hotelCrmPanels.addRate')}
                           </button>
                         )}
                       </div>
@@ -340,7 +352,7 @@ export function CompanyDetailModal({
                               }))
                             }
                             className="w-32 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2 py-1.5"
-                            placeholder="FCFA/nuit"
+                            placeholder={t('hotelCrmPanels.ratePlaceholder')}
                           />
                           <button
                             type="button"
@@ -363,13 +375,13 @@ export function CompanyDetailModal({
                         onClick={() => setShowContractForm(false)}
                         className="rounded-lg border border-[var(--rm-border)] px-3 py-1.5"
                       >
-                        Annuler
+                        {t('hotelCrmPanels.cancel')}
                       </button>
                       <button
                         type="submit"
                         className="rounded-lg bg-[#2E8A73] px-3 py-1.5 font-semibold text-white"
                       >
-                        Enregistrer
+                        {t('hotelCrmPanels.save')}
                       </button>
                     </div>
                   </form>
@@ -377,7 +389,7 @@ export function CompanyDetailModal({
 
                 {detail.contracts.length === 0 ? (
                   <p className="rounded-xl border border-[var(--rm-border)] p-4 text-center text-xs text-[var(--rm-ink-muted)]">
-                    Aucun contrat enregistré.
+                    {t('hotelCrmPanels.noContracts')}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -388,12 +400,16 @@ export function CompanyDetailModal({
                             <p className="font-semibold text-[var(--rm-ink)]">
                               {ct.reference} — {ct.title}
                               <span className="ml-2 rounded-full bg-[#E8F5F1] px-2 py-0.5 text-[10px] font-semibold text-[#1E6655]">
-                                {HOTEL_CONTRACT_STATUS_LABELS[ct.status]}
+                                {t(`hotelEnums.contractStatus.${ct.status}`, { defaultValue: HOTEL_CONTRACT_STATUS_LABELS[ct.status] })}
                               </span>
                             </p>
                             <p className="mt-0.5 text-[11px] text-[var(--rm-ink-muted)]">
-                              {ct.startDate} → {ct.endDate} · Remise : {ct.discountPercent}% · Plafond :{' '}
-                              {formatFcfa(ct.creditLimitXof)}
+                              {t('hotelCrmPanels.contractDatesLine', {
+                                start: ct.startDate,
+                                end: ct.endDate,
+                                discount: ct.discountPercent,
+                                limit: formatFcfa(ct.creditLimitXof),
+                              })}
                             </p>
                             {ct.negotiatedRates.length > 0 && (
                               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -403,7 +419,7 @@ export function CompanyDetailModal({
                                     className="rounded-lg bg-[var(--rm-surface-muted)] px-2 py-0.5 text-[11px]"
                                   >
                                     {nr.roomTypeName || nr.roomTypeId} :{' '}
-                                    <strong>{formatFcfa(nr.negotiatedRateXof)}</strong>/nuit
+                                    <strong>{formatFcfa(nr.negotiatedRateXof)}</strong>{t('hotelCrmPanels.perNight')}
                                   </span>
                                 ))}
                               </div>
@@ -413,7 +429,7 @@ export function CompanyDetailModal({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteContractId(ct.id)}
-                              aria-label="Supprimer ce contrat"
+                              aria-label={t('hotelCrmPanels.deleteContractAria')}
                               className="rounded-lg p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -430,11 +446,11 @@ export function CompanyDetailModal({
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl border border-[var(--rm-border)] p-4">
                   <h4 className="text-sm font-semibold text-[var(--rm-ink)]">
-                    Collaborateurs rattachés ({detail.guests.length})
+                    {t('hotelCrmPanels.linkedGuestsTitle', { count: detail.guests.length })}
                   </h4>
                   <div className="mt-2 space-y-1.5 text-xs">
                     {detail.guests.length === 0 ? (
-                      <p className="text-[var(--rm-ink-muted)]">Aucun client lié.</p>
+                      <p className="text-[var(--rm-ink-muted)]">{t('hotelCrmPanels.noLinkedGuests')}</p>
                     ) : (
                       detail.guests.map((g) => (
                         <div key={g.id} className="flex justify-between rounded-lg bg-[var(--rm-surface-muted)] px-2.5 py-1.5">
@@ -447,18 +463,18 @@ export function CompanyDetailModal({
                 </div>
                 <div className="rounded-xl border border-[var(--rm-border)] p-4">
                   <h4 className="text-sm font-semibold text-[var(--rm-ink)]">
-                    Séjours facturés ({detail.stays.length})
+                    {t('hotelCrmPanels.billedStaysTitle', { count: detail.stays.length })}
                   </h4>
                   <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto text-xs">
                     {detail.stays.length === 0 ? (
-                      <p className="text-[var(--rm-ink-muted)]">Aucun séjour lié.</p>
+                      <p className="text-[var(--rm-ink-muted)]">{t('hotelCrmPanels.noLinkedStays')}</p>
                     ) : (
                       detail.stays.map((s) => (
                         <div key={s.id} className="flex justify-between rounded-lg bg-[var(--rm-surface-muted)] px-2.5 py-1.5">
                           <div>
                             <p className="font-semibold">{s.reference} · {s.guestName}</p>
                             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                              {s.checkInDate} · {HOTEL_STAY_STATUS_LABELS[s.status]}
+                              {s.checkInDate} · {t(`hotelEnums.stayStatus.${s.status}`, { defaultValue: HOTEL_STAY_STATUS_LABELS[s.status] })}
                             </p>
                           </div>
                           <span className="font-semibold">{formatFcfa(s.balanceDueXof)}</span>
@@ -475,9 +491,9 @@ export function CompanyDetailModal({
 
       <ConfirmDialog
         open={Boolean(confirmDeleteContractId)}
-        title="Supprimer ce contrat entreprise ?"
-        description="Le contrat et ses tarifs négociés associés seront définitivement retirés."
-        confirmLabel="Supprimer"
+        title={t('hotelCrmPanels.deleteContractConfirmTitle')}
+        description={t('hotelCrmPanels.deleteContractConfirmDesc')}
+        confirmLabel={t('hotelCrmPanels.deleteConfirmBtn')}
         busy={deletingContract}
         onCancel={() => setConfirmDeleteContractId(null)}
         onConfirm={() => void handleDeleteContract()}
@@ -499,6 +515,7 @@ export function ComplaintsPanel({
   canWrite: boolean;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [complaints, setComplaints] = useState<HotelGuestComplaint[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
@@ -520,9 +537,9 @@ export function ComplaintsPanel({
       );
       setComplaints(res.complaints || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement réclamations.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.loadComplaintsError'), 'error');
     }
-  }, [statusFilter, notify]);
+  }, [statusFilter, notify, t]);
 
   useEffect(() => {
     void load();
@@ -535,13 +552,13 @@ export function ComplaintsPanel({
         method: 'POST',
         body: JSON.stringify(form),
       });
-      notify('Réclamation enregistrée.', 'success');
+      notify(t('hotelCrmPanels.complaintSaved'), 'success');
       setOpenForm(false);
       setForm({ guestId: '', category: 'SERVICE', severity: 'MEDIUM', subject: '', description: '', compensationXof: 0 });
       await load();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création réclamation.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.complaintCreateError'), 'error');
     }
   };
 
@@ -551,11 +568,11 @@ export function ComplaintsPanel({
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      notify('Statut mis à jour.', 'success');
+      notify(t('hotelCrmPanels.statusUpdated'), 'success');
       await load();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur mise à jour.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.updateError'), 'error');
     }
   };
 
@@ -567,10 +584,10 @@ export function ComplaintsPanel({
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-medium"
         >
-          <option value="">Tous statuts</option>
+          <option value="">{t('hotelCrmPanels.allStatuses')}</option>
           {Object.entries(HOTEL_COMPLAINT_STATUS_LABELS).map(([k, v]) => (
             <option key={k} value={k}>
-              {v}
+              {t(`hotelEnums.complaintStatus.${k}`, { defaultValue: v })}
             </option>
           ))}
         </select>
@@ -581,7 +598,7 @@ export function ComplaintsPanel({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#23725E]"
           >
             <Plus className="h-3.5 w-3.5" />
-            Nouvelle réclamation
+            {t('hotelCrmPanels.newComplaint')}
           </button>
         )}
       </div>
@@ -597,7 +614,7 @@ export function ComplaintsPanel({
             onChange={(e) => setForm((p) => ({ ...p, guestId: e.target.value }))}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
           >
-            <option value="">Sélectionner un client…</option>
+            <option value="">{t('hotelCrmPanels.selectGuestPlaceholder')}</option>
             {guests
               .filter((g) => !g.anonymizedAt)
               .map((g) => (
@@ -613,7 +630,7 @@ export function ComplaintsPanel({
           >
             {Object.entries(HOTEL_COMPLAINT_CATEGORY_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {t(`hotelEnums.complaintCategory.${k}`, { defaultValue: v })}
               </option>
             ))}
           </select>
@@ -624,7 +641,7 @@ export function ComplaintsPanel({
           >
             {Object.entries(HOTEL_COMPLAINT_SEVERITY_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {t(`hotelEnums.complaintSeverity.${k}`, { defaultValue: v })}
               </option>
             ))}
           </select>
@@ -632,7 +649,7 @@ export function ComplaintsPanel({
             required
             value={form.subject}
             onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
-            placeholder="Objet de la réclamation"
+            placeholder={t('hotelCrmPanels.complaintSubjectPlaceholder')}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 sm:col-span-2"
           />
           <input
@@ -640,14 +657,14 @@ export function ComplaintsPanel({
             min={0}
             value={form.compensationXof}
             onChange={(e) => setForm((p) => ({ ...p, compensationXof: Number(e.target.value || 0) }))}
-            placeholder="Compensation FCFA"
+            placeholder={t('hotelCrmPanels.compensationPlaceholder')}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
           />
           <textarea
             value={form.description}
             onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             rows={2}
-            placeholder="Description…"
+            placeholder={t('hotelCrmPanels.descriptionPlaceholder')}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 sm:col-span-3"
           />
           <div className="flex justify-end gap-2 sm:col-span-3">
@@ -656,10 +673,10 @@ export function ComplaintsPanel({
               onClick={() => setOpenForm(false)}
               className="rounded-xl border border-[var(--rm-border)] px-3 py-1.5"
             >
-              Annuler
+              {t('hotelCrmPanels.cancel')}
             </button>
             <button type="submit" className="rounded-xl bg-[#2E8A73] px-3 py-1.5 font-semibold text-white">
-              Enregistrer
+              {t('hotelCrmPanels.save')}
             </button>
           </div>
         </form>
@@ -667,7 +684,7 @@ export function ComplaintsPanel({
 
       <div className="overflow-hidden rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)]">
         {complaints.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[var(--rm-ink-muted)]">Aucune réclamation trouvée.</p>
+          <p className="p-8 text-center text-sm text-[var(--rm-ink-muted)]">{t('hotelCrmPanels.noComplaints')}</p>
         ) : (
           <div className="divide-y divide-[var(--rm-border)]">
             {complaints.map((c) => (
@@ -676,7 +693,7 @@ export function ComplaintsPanel({
                   <p className="font-semibold text-[var(--rm-ink)]">
                     {c.subject}
                     <span className="ml-2 rounded-full bg-[var(--rm-surface-muted)] px-2 py-0.5 text-[10px]">
-                      {HOTEL_COMPLAINT_CATEGORY_LABELS[c.category]}
+                      {t(`hotelEnums.complaintCategory.${c.category}`, { defaultValue: HOTEL_COMPLAINT_CATEGORY_LABELS[c.category] })}
                     </span>
                     <span
                       className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -685,12 +702,12 @@ export function ComplaintsPanel({
                           : 'bg-amber-100 text-amber-800'
                       }`}
                     >
-                      {HOTEL_COMPLAINT_SEVERITY_LABELS[c.severity]}
+                      {t(`hotelEnums.complaintSeverity.${c.severity}`, { defaultValue: HOTEL_COMPLAINT_SEVERITY_LABELS[c.severity] })}
                     </span>
                   </p>
                   <p className="mt-1 text-[var(--rm-ink-muted)]">
-                    Client : <strong>{c.guestName || c.guestId}</strong> · {c.reportedAt.slice(0, 10)}
-                    {c.compensationXof > 0 ? ` · Geste : ${formatFcfa(c.compensationXof)}` : ''}
+                    {t('hotelCrmPanels.clientPrefix')} <strong>{c.guestName || c.guestId}</strong> · {c.reportedAt.slice(0, 10)}
+                    {c.compensationXof > 0 ? t('hotelCrmPanels.gestureSuffix', { amount: formatFcfa(c.compensationXof) }) : ''}
                   </p>
                   {c.description && <p className="mt-1 text-[var(--rm-ink)]">{c.description}</p>}
                 </div>
@@ -702,7 +719,7 @@ export function ComplaintsPanel({
                   >
                     {Object.entries(HOTEL_COMPLAINT_STATUS_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
-                        {v}
+                        {t(`hotelEnums.complaintStatus.${k}`, { defaultValue: v })}
                       </option>
                     ))}
                   </select>
@@ -721,14 +738,15 @@ export function ComplaintsPanel({
 // =========================================================================
 
 export function LoyaltyPanel({ guests }: { guests: HotelGuest[] }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [txs, setTxs] = useState<HotelLoyaltyTransaction[]>([]);
 
   useEffect(() => {
     void apiFetch<{ transactions: HotelLoyaltyTransaction[] }>('/api/restaurant/hotel/crm/loyalty/transactions')
       .then((res) => setTxs(res.transactions || []))
-      .catch((err) => notify(err instanceof Error ? err.message : 'Erreur chargement fidélité.', 'error'));
-  }, [notify]);
+      .catch((err) => notify(err instanceof Error ? err.message : t('hotelCrmPanels.loadLoyaltyError'), 'error'));
+  }, [notify, t]);
 
   const activeGuests = guests.filter((g) => !g.anonymizedAt);
   const topMembers = [...activeGuests]
@@ -740,21 +758,24 @@ export function LoyaltyPanel({ guests }: { guests: HotelGuest[] }) {
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--rm-ink)]">
           <Award className="h-4 w-4 text-[#2E8A73]" />
-          Meilleurs clients fidèles
+          {t('hotelCrmPanels.topLoyaltyTitle')}
         </h3>
         <div className="mt-3 space-y-2 text-xs">
           {topMembers.length === 0 ? (
-            <p className="text-[var(--rm-ink-muted)]">Aucun membre.</p>
+            <p className="text-[var(--rm-ink-muted)]">{t('hotelCrmPanels.noMembers')}</p>
           ) : (
             topMembers.map((g) => (
               <div key={g.id} className="flex items-center justify-between rounded-xl bg-[var(--rm-surface-muted)] px-3 py-2">
                 <div>
                   <p className="font-semibold text-[var(--rm-ink)]">{g.fullName}</p>
                   <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                    Palier {HOTEL_LOYALTY_TIER_LABELS[g.loyaltyTier || 'BRONZE']} · {g.staysCount || 0} séjour(s)
+                    {t('hotelCrmPanels.tierAndStays', {
+                      tier: t(`hotelEnums.loyaltyTier.${g.loyaltyTier || 'BRONZE'}`, { defaultValue: HOTEL_LOYALTY_TIER_LABELS[g.loyaltyTier || 'BRONZE'] }),
+                      count: g.staysCount || 0,
+                    })}
                   </p>
                 </div>
-                <span className="font-bold text-[#1E6655]">{g.loyaltyPoints || 0} pts</span>
+                <span className="font-bold text-[#1E6655]">{t('hotelCrmPanels.pointsUnit', { count: g.loyaltyPoints || 0 })}</span>
               </div>
             ))
           )}
@@ -762,25 +783,25 @@ export function LoyaltyPanel({ guests }: { guests: HotelGuest[] }) {
       </div>
 
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-        <h3 className="text-sm font-semibold text-[var(--rm-ink)]">Derniers mouvements de points</h3>
+        <h3 className="text-sm font-semibold text-[var(--rm-ink)]">{t('hotelCrmPanels.latestPointsTitle')}</h3>
         <div className="mt-3 max-h-80 space-y-2 overflow-y-auto text-xs">
           {txs.length === 0 ? (
             <p className="text-[var(--rm-ink-muted)]">
-              Aucun mouvement enregistré (attribution automatique : 1 pt / 1 000 FCFA encaissés au départ).
+              {t('hotelCrmPanels.noPointsMovements')}
             </p>
           ) : (
-            txs.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-xl bg-[var(--rm-surface-muted)] px-3 py-2">
+            txs.map((tx) => (
+              <div key={tx.id} className="flex items-center justify-between rounded-xl bg-[var(--rm-surface-muted)] px-3 py-2">
                 <div>
                   <p className="font-medium text-[var(--rm-ink)]">
-                    {t.guestName || t.guestId} — {t.reason}
+                    {tx.guestName || tx.guestId} — {tx.reason}
                   </p>
                   <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                    {HOTEL_LOYALTY_TX_LABELS[t.txType]} · {t.createdAt.slice(0, 10)}
+                    {t(`hotelEnums.loyaltyTxType.${tx.txType}`, { defaultValue: HOTEL_LOYALTY_TX_LABELS[tx.txType] })} · {tx.createdAt.slice(0, 10)}
                   </p>
                 </div>
-                <span className={`font-bold ${t.pointsDelta >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                  {t.pointsDelta >= 0 ? `+${t.pointsDelta}` : t.pointsDelta} pts
+                <span className={`font-bold ${tx.pointsDelta >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {t('hotelCrmPanels.pointsUnit', { count: tx.pointsDelta >= 0 ? `+${tx.pointsDelta}` : tx.pointsDelta })}
                 </span>
               </div>
             ))
@@ -804,6 +825,7 @@ const DEFAULT_AUTOMATION_EVENTS: HotelMessageEventType[] = [
 ];
 
 export function CampaignsPanel({ canManage }: { canManage: boolean }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [campaigns, setCampaigns] = useState<HotelCrmCampaign[]>([]);
   const [rules, setRules] = useState<HotelCrmAutomationRule[]>([]);
@@ -821,7 +843,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
     enabled: true,
     requireMarketingConsent: false,
     subjectTemplate: '',
-    bodyTemplate: 'Bonjour {{nom}}, votre séjour {{reference}} en chambre {{chambre}} est confirmé.',
+    bodyTemplate: t('hotelCrmPanels.defaultRuleBody'),
   });
 
   const load = useCallback(async () => {
@@ -835,9 +857,9 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
       setRules(aRes.rules || []);
       setMessages(mRes.messages || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement communications.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.loadCommsError'), 'error');
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void load();
@@ -859,8 +881,8 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
         channel: 'WHATSAPP',
         enabled: true,
         requireMarketingConsent: false,
-        subjectTemplate: HOTEL_MESSAGE_EVENT_LABELS[ev],
-        bodyTemplate: 'Bonjour {{nom}}, information concernant votre séjour {{reference}}.',
+        subjectTemplate: t(`hotelEnums.messageEvent.${ev}`, { defaultValue: HOTEL_MESSAGE_EVENT_LABELS[ev] }),
+        bodyTemplate: t('hotelCrmPanels.fallbackRuleBody'),
       });
     }
   };
@@ -872,11 +894,11 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
         method: 'POST',
         body: JSON.stringify(campForm),
       });
-      notify('Campagne créée (brouillon).', 'success');
+      notify(t('hotelCrmPanels.campaignCreated'), 'success');
       setCampForm({ name: '', channel: 'WHATSAPP', targetSegment: 'CONSENTED_ONLY', subject: '', body: '' });
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création campagne.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.campaignCreateError'), 'error');
     }
   };
 
@@ -887,12 +909,15 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
         { method: 'POST' },
       );
       notify(
-        `Campagne envoyée : ${res.campaign.recipientsCount} destinataire(s), ${res.campaign.skippedNoConsentCount} exclu(s) sans consentement.`,
+        t('hotelCrmPanels.campaignSent', {
+          sent: res.campaign.recipientsCount,
+          skipped: res.campaign.skippedNoConsentCount,
+        }),
         'success',
       );
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur envoi campagne.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.campaignSendError'), 'error');
     }
   };
 
@@ -903,10 +928,10 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
         method: 'PUT',
         body: JSON.stringify(ruleDraft),
       });
-      notify('Règle de notification enregistrée.', 'success');
+      notify(t('hotelCrmPanels.ruleSaved'), 'success');
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur enregistrement règle.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.ruleSaveError'), 'error');
     }
   };
 
@@ -917,7 +942,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
         <div className="space-y-3 rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--rm-ink)]">
             <Megaphone className="h-4 w-4 text-[#2E8A73]" />
-            Campagnes marketing (consentement requis)
+            {t('hotelCrmPanels.campaignsTitle')}
           </h3>
           {canManage && (
             <form onSubmit={handleCreateCampaign} className="space-y-2 text-xs">
@@ -925,7 +950,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                 required
                 value={campForm.name}
                 onChange={(e) => setCampForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Nom de la campagne"
+                placeholder={t('hotelCrmPanels.campaignNamePlaceholder')}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
               />
               <div className="grid grid-cols-2 gap-2">
@@ -934,9 +959,9 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                   onChange={(e) => setCampForm((p) => ({ ...p, channel: e.target.value as HotelMessageChannel }))}
                   className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
                 >
-                  <option value="WHATSAPP">WhatsApp</option>
-                  <option value="SMS">SMS</option>
-                  <option value="EMAIL">Email</option>
+                  <option value="WHATSAPP">{t('hotelCrmPanels.channelWhatsApp')}</option>
+                  <option value="SMS">{t('hotelCrmPanels.channelSms')}</option>
+                  <option value="EMAIL">{t('hotelCrmPanels.channelEmail')}</option>
                 </select>
                 <select
                   value={campForm.targetSegment}
@@ -947,7 +972,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                 >
                   {Object.entries(HOTEL_CAMPAIGN_SEGMENT_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {t(`hotelEnums.campaignSegment.${k}`, { defaultValue: v })}
                     </option>
                   ))}
                 </select>
@@ -957,7 +982,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                 rows={2}
                 value={campForm.body}
                 onChange={(e) => setCampForm((p) => ({ ...p, body: e.target.value }))}
-                placeholder="Message (variables : {{nom}}, {{palier}}, {{points}})"
+                placeholder={t('hotelCrmPanels.campaignBodyPlaceholder')}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2"
               />
               <div className="flex flex-wrap items-center gap-2">
@@ -965,7 +990,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                   type="submit"
                   className="rounded-xl bg-[#2E8A73] px-3.5 py-2 font-semibold text-white cursor-pointer"
                 >
-                  Créer le brouillon
+                  {t('hotelCrmPanels.createDraft')}
                 </button>
                 <button
                   type="button"
@@ -980,7 +1005,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                   }
                   className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  Annuler
+                  {t('hotelCrmPanels.cancel')}
                 </button>
               </div>
             </form>
@@ -993,10 +1018,10 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                     {c.name} <span className="text-[11px] font-normal text-[var(--rm-ink-muted)]">({c.channel})</span>
                   </p>
                   <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                    {HOTEL_CAMPAIGN_SEGMENT_LABELS[c.targetSegment]}
+                    {t(`hotelEnums.campaignSegment.${c.targetSegment}`, { defaultValue: HOTEL_CAMPAIGN_SEGMENT_LABELS[c.targetSegment] })}
                     {c.status === 'SENT'
-                      ? ` · ${c.recipientsCount} envoyé(s), ${c.skippedNoConsentCount} exclu(s)`
-                      : ' · Brouillon'}
+                      ? t('hotelCrmPanels.campaignSentMeta', { sent: c.recipientsCount, skipped: c.skippedNoConsentCount })
+                      : t('hotelCrmPanels.campaignDraftMeta')}
                   </p>
                 </div>
                 {canManage && c.status !== 'SENT' && (
@@ -1006,7 +1031,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                     className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-2.5 py-1.5 font-semibold text-white"
                   >
                     <Send className="h-3 w-3" />
-                    Envoyer
+                    {t('hotelCrmPanels.send')}
                   </button>
                 )}
               </div>
@@ -1018,7 +1043,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
         <div className="space-y-3 rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--rm-ink)]">
             <BellRing className="h-4 w-4 text-[#2E8A73]" />
-            Notifications automatiques
+            {t('hotelCrmPanels.autoNotifsTitle')}
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {DEFAULT_AUTOMATION_EVENTS.map((ev) => {
@@ -1035,7 +1060,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                   }`}
                 >
                   {activeRule ? '● ' : ''}
-                  {HOTEL_MESSAGE_EVENT_LABELS[ev]}
+                  {t(`hotelEnums.messageEvent.${ev}`, { defaultValue: HOTEL_MESSAGE_EVENT_LABELS[ev] })}
                 </button>
               );
             })}
@@ -1048,9 +1073,9 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                   onChange={(e) => setRuleDraft((p) => ({ ...p, channel: e.target.value as HotelMessageChannel }))}
                   className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5"
                 >
-                  <option value="WHATSAPP">WhatsApp</option>
-                  <option value="SMS">SMS</option>
-                  <option value="EMAIL">Email</option>
+                  <option value="WHATSAPP">{t('hotelCrmPanels.channelWhatsApp')}</option>
+                  <option value="SMS">{t('hotelCrmPanels.channelSms')}</option>
+                  <option value="EMAIL">{t('hotelCrmPanels.channelEmail')}</option>
                 </select>
                 <label className="flex items-center gap-1.5">
                   <input
@@ -1058,7 +1083,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                     checked={ruleDraft.enabled}
                     onChange={(e) => setRuleDraft((p) => ({ ...p, enabled: e.target.checked }))}
                   />
-                  Règle active
+                  {t('hotelCrmPanels.ruleActive')}
                 </label>
                 <label className="flex items-center gap-1.5">
                   <input
@@ -1068,7 +1093,7 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                       setRuleDraft((p) => ({ ...p, requireMarketingConsent: e.target.checked }))
                     }
                   />
-                  Exiger consentement
+                  {t('hotelCrmPanels.requireConsent')}
                 </label>
               </div>
               <textarea
@@ -1083,14 +1108,14 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
                   type="submit"
                   className="rounded-xl bg-[#2E8A73] px-3.5 py-2 font-semibold text-white cursor-pointer"
                 >
-                  Enregistrer la règle
+                  {t('hotelCrmPanels.saveRule')}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSelectRule(editingRule)}
                   className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  Annuler
+                  {t('hotelCrmPanels.cancel')}
                 </button>
               </div>
             </form>
@@ -1101,17 +1126,17 @@ export function CampaignsPanel({ canManage }: { canManage: boolean }) {
       {/* Message log */}
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
         <h3 className="mb-3 text-sm font-semibold text-[var(--rm-ink)]">
-          Historique global des communications ({messages.length})
+          {t('hotelCrmPanels.globalHistoryTitle', { count: messages.length })}
         </h3>
         {messages.length === 0 ? (
-          <p className="text-xs text-[var(--rm-ink-muted)]">Aucun message envoyé.</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('hotelCrmPanels.noMessagesSent')}</p>
         ) : (
           <div className="max-h-72 space-y-2 overflow-y-auto text-xs">
             {messages.map((m) => (
               <div key={m.id} className="rounded-xl bg-[var(--rm-surface-muted)] p-3">
                 <div className="flex justify-between text-[11px] text-[var(--rm-ink-muted)]">
                   <span className="font-semibold text-[var(--rm-ink)]">
-                    {m.channel} · {HOTEL_MESSAGE_EVENT_LABELS[m.eventType] || m.eventType} → {m.recipient}
+                    {m.channel} · {t(`hotelEnums.messageEvent.${m.eventType}`, { defaultValue: HOTEL_MESSAGE_EVENT_LABELS[m.eventType] || m.eventType })} → {m.recipient}
                   </span>
                   <span>{m.createdAt.slice(0, 16).replace('T', ' ')}</span>
                 </div>
@@ -1136,6 +1161,7 @@ export function PrivacyAuditPanel({
   canManage: boolean;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [candidates, setCandidates] = useState<HotelGuest[]>([]);
   const [logs, setLogs] = useState<HotelGuestAccessLog[]>([]);
@@ -1150,9 +1176,9 @@ export function PrivacyAuditPanel({
       setCandidates(rRes.candidates || []);
       setLogs(lRes.logs || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement audit confidentialité.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.loadPrivacyError'), 'error');
     }
-  }, [canManage, notify]);
+  }, [canManage, notify, t]);
 
   useEffect(() => {
     void load();
@@ -1162,13 +1188,13 @@ export function PrivacyAuditPanel({
     try {
       await apiFetch(`/api/restaurant/hotel/guests/${guestId}/anonymize`, {
         method: 'POST',
-        body: JSON.stringify({ reason: 'Fin de durée de conservation réglementaire' }),
+        body: JSON.stringify({ reason: t('hotelCrmPanels.anonymizeReasonDefault') }),
       });
-      notify('Fiche anonymisée.', 'success');
+      notify(t('hotelCrmPanels.guestAnonymized'), 'success');
       await load();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur anonymisation.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelCrmPanels.anonymizeError'), 'error');
     }
   };
 
@@ -1176,7 +1202,7 @@ export function PrivacyAuditPanel({
     return (
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-8 text-center text-sm text-[var(--rm-ink-muted)]">
         <ShieldCheck className="mx-auto mb-2 h-6 w-6 text-[#2E8A73]" />
-        L’accès au journal des consultations sensibles et aux règles de conservation est réservé aux responsables (hotel:manage).
+        {t('hotelCrmPanels.privacyRestricted')}
       </div>
     );
   }
@@ -1185,11 +1211,11 @@ export function PrivacyAuditPanel({
     <div className="space-y-4">
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
         <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-          Fiches arrivées à échéance de conservation ({candidates.length})
+          {t('hotelCrmPanels.retentionTitle', { count: candidates.length })}
         </h3>
         {candidates.length === 0 ? (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" /> Aucune fiche client dépassant sa date de conservation.
+            <CheckCircle2 className="h-4 w-4" /> {t('hotelCrmPanels.noRetentionCandidates')}
           </p>
         ) : (
           <div className="mt-3 space-y-2 text-xs">
@@ -1198,7 +1224,7 @@ export function PrivacyAuditPanel({
                 <div>
                   <p className="font-semibold text-amber-900">{g.fullName}</p>
                   <p className="text-[11px] text-amber-800">
-                    Échéance : {g.retentionUntil}
+                    {t('hotelCrmPanels.dueDatePrefix', { date: g.retentionUntil })}
                   </p>
                 </div>
                 <button
@@ -1206,7 +1232,7 @@ export function PrivacyAuditPanel({
                   onClick={() => handleAnonymize(g.id)}
                   className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white"
                 >
-                  Anonymiser
+                  {t('hotelCrmPanels.anonymize')}
                 </button>
               </div>
             ))}
@@ -1216,19 +1242,19 @@ export function PrivacyAuditPanel({
 
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
         <h3 className="mb-3 text-sm font-semibold text-[var(--rm-ink)]">
-          Journal des accès sensibles & dérogations ({logs.length})
+          {t('hotelCrmPanels.accessLogsTitle', { count: logs.length })}
         </h3>
         {logs.length === 0 ? (
-          <p className="text-xs text-[var(--rm-ink-muted)]">Aucun événement sensible journalisé.</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('hotelCrmPanels.noAccessLogs')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[11px] uppercase text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-3 py-2">Date</th>
-                  <th className="px-3 py-2">Opérateur</th>
-                  <th className="px-3 py-2">Action</th>
-                  <th className="px-3 py-2">Motif</th>
+                  <th className="px-3 py-2">{t('hotelCrmPanels.colDate')}</th>
+                  <th className="px-3 py-2">{t('hotelCrmPanels.colOperator')}</th>
+                  <th className="px-3 py-2">{t('hotelCrmPanels.colAction')}</th>
+                  <th className="px-3 py-2">{t('hotelCrmPanels.colReason')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border)]">
@@ -1237,7 +1263,7 @@ export function PrivacyAuditPanel({
                     <td className="px-3 py-2 whitespace-nowrap">{l.createdAt.slice(0, 16).replace('T', ' ')}</td>
                     <td className="px-3 py-2">{l.actorEmail} ({l.actorRole})</td>
                     <td className="px-3 py-2 font-semibold">
-                      {HOTEL_GUEST_ACCESS_TYPE_LABELS[l.accessType] || l.accessType}
+                      {t(`hotelEnums.accessType.${l.accessType}`, { defaultValue: HOTEL_GUEST_ACCESS_TYPE_LABELS[l.accessType] || l.accessType })}
                     </td>
                     <td className="px-3 py-2 text-[var(--rm-ink-muted)]">{l.reason || '—'}</td>
                   </tr>

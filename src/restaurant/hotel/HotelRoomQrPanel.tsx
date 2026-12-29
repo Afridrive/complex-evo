@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
@@ -27,6 +28,7 @@ function RoomQrImage({
   alt: string;
   sizeClass?: string;
 }) {
+  const { t } = useTranslation();
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -57,7 +59,7 @@ function RoomQrImage({
         role="alert"
         className={`${sizeClass} flex items-center justify-center rounded-xl bg-rose-50 text-rose-700 text-[11px] p-2 text-center`}
       >
-        QR indisponible
+        {t('hotelRoomQr.qrUnavailable')}
       </div>
     );
   }
@@ -68,7 +70,7 @@ function RoomQrImage({
         role="status"
         className={`${sizeClass} flex items-center justify-center rounded-xl bg-slate-50 text-slate-400 text-[11px]`}
       >
-        Génération…
+        {t('hotelRoomQr.generating')}
       </div>
     );
   }
@@ -94,10 +96,11 @@ export function HotelRoomQrPanel({
   rooms: HotelRoom[];
   highlightRoomId?: string | null;
 }) {
+  const { t } = useTranslation();
   const { user, hasFeature } = useAuth();
   const { notify } = useToast();
   const slug = user?.restaurantSlug || 'mon-hotel';
-  const hotelLabel = user?.restaurantName || 'Hôtel';
+  const hotelLabel = user?.restaurantName || t('hotelRoomQr.defaultHotel');
   const hasQrMenuFeature = hasFeature('qr_menu');
 
   const [search, setSearch] = useState('');
@@ -134,9 +137,9 @@ export function HotelRoomQrPanel({
     const url = buildRoomPortalUrl(slug, room.number);
     try {
       await navigator.clipboard.writeText(url);
-      notify(`Lien QR chambre ${room.number} copié.`, 'success');
+      notify(t('hotelRoomQr.copied', { number: room.number }), 'success');
     } catch {
-      notify('Copie impossible sur ce navigateur.', 'error');
+      notify(t('hotelRoomQr.copyError'), 'error');
     }
   };
 
@@ -155,11 +158,12 @@ export function HotelRoomQrPanel({
           <div className="space-y-0.5">
             <h2 className="text-sm font-extrabold text-[var(--rm-ink)] flex items-center gap-2">
               <QrCode className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-              <span>QR Codes Chambres — Menu QR & Conciergerie</span>
+              <span>{t('hotelRoomQr.title')}</span>
             </h2>
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              Un seul QR code par chambre donne accès au <strong>Menu QR (Room Service)</strong>{' '}
-              et à la <strong>Conciergerie Hôtel</strong> (ménage, réveil, maintenance).
+              {t('hotelRoomQr.subtitlePrefix')}<strong>{t('hotelRoomQr.subtitleMenu')}</strong>
+              {t('hotelRoomQr.subtitleAnd')}<strong>{t('hotelRoomQr.subtitleConcierge')}</strong>
+              {t('hotelRoomQr.subtitleSuffix')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -168,7 +172,7 @@ export function HotelRoomQrPanel({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-xs font-bold text-[var(--rm-ink)] hover:border-[#2E8A73]"
             >
               <BellRing className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-              <span>Demandes reçues</span>
+              <span>{t('hotelRoomQr.requestsReceived')}</span>
             </Link>
             <button
               type="button"
@@ -177,7 +181,7 @@ export function HotelRoomQrPanel({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#1D2623] hover:bg-[#27332F] dark:bg-[#1F6F5C] text-white px-3.5 py-2 text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Imprimer chevalets A6 ({filteredRooms.length})</span>
+              <span>{t('hotelRoomQr.printA6', { count: filteredRooms.length })}</span>
             </button>
           </div>
         </div>
@@ -185,11 +189,11 @@ export function HotelRoomQrPanel({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F6F5C]/12 text-[#185849] dark:text-[#FDBA74] px-2.5 py-1 text-[11px] font-bold">
             <UtensilsCrossed className="w-3 h-3" />
-            {hasQrMenuFeature ? 'Menu QR Room Service actif' : 'Option Menu QR à activer'}
+            {hasQrMenuFeature ? t('hotelRoomQr.qrMenuActive') : t('hotelRoomQr.qrMenuInactive')}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E8A73]/12 text-[#1B5B4B] dark:text-[#5EEAD4] px-2.5 py-1 text-[11px] font-bold">
             <Sparkles className="w-3 h-3" />
-            Conciergerie connectée
+            {t('hotelRoomQr.conciergeConnected')}
           </span>
         </div>
 
@@ -200,7 +204,7 @@ export function HotelRoomQrPanel({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher une chambre (ex. 101, Suite)…"
+              placeholder={t('hotelRoomQr.searchPlaceholder')}
               className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#2E8A73]"
             />
           </div>
@@ -215,7 +219,7 @@ export function HotelRoomQrPanel({
                     : 'border-[var(--rm-border)] text-[var(--rm-ink-muted)]'
                 }`}
               >
-                Tous étages
+                {t('hotelRoomQr.allFloors')}
               </button>
               {floors.map((f) => (
                 <button
@@ -239,7 +243,7 @@ export function HotelRoomQrPanel({
       {/* Room QR Cards Grid */}
       {filteredRooms.length === 0 ? (
         <div className="qr-chevalet-screen-only rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-10 text-center text-xs text-[var(--rm-ink-muted)]">
-          Aucune chambre active ne correspond à votre filtre.
+          {t('hotelRoomQr.empty')}
         </div>
       ) : (
         <div className="qr-chevalet-screen-only grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -259,7 +263,7 @@ export function HotelRoomQrPanel({
                 <div className="w-full flex items-center justify-between gap-2 text-left">
                   <div className="min-w-0">
                     <div className="text-sm font-extrabold text-[var(--rm-ink)]">
-                      Chambre {room.number}
+                      {t('hotelRoomQr.roomLabel', { number: room.number })}
                     </div>
                     <div className="text-[11px] text-[var(--rm-ink-muted)] truncate">
                       {room.roomTypeName}
@@ -269,24 +273,24 @@ export function HotelRoomQrPanel({
                   <span
                     className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold ${ROOM_STATUS_BADGE[room.status]}`}
                   >
-                    {HOTEL_ROOM_STATUS_LABELS[room.status]}
+                    {t(`hotelEnums.roomStatus.${room.status}`, { defaultValue: HOTEL_ROOM_STATUS_LABELS[room.status] })}
                   </span>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs">
                   <RoomQrImage
                     url={url}
-                    alt={`QR Code Chambre ${room.number}`}
+                    alt={t('hotelRoomQr.qrAlt', { number: room.number })}
                     sizeClass="w-36 h-36"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold">
                   <span className="inline-flex items-center gap-1 rounded-md bg-[#E6F0ED] text-[#185849] px-2 py-0.5">
-                    <UtensilsCrossed className="w-2.5 h-2.5" /> Menu QR
+                    <UtensilsCrossed className="w-2.5 h-2.5" /> {t('hotelRoomQr.badgeMenu')}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 text-[#1B5B4B] dark:text-[#56C0A6] px-2 py-0.5">
-                    <Sparkles className="w-2.5 h-2.5" /> Conciergerie
+                    <Sparkles className="w-2.5 h-2.5" /> {t('hotelRoomQr.badgeConcierge')}
                   </span>
                 </div>
 
@@ -297,7 +301,7 @@ export function HotelRoomQrPanel({
                     className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--rm-border)] px-2 py-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
-                    <span>Copier</span>
+                    <span>{t('hotelRoomQr.copy')}</span>
                   </button>
                   <button
                     type="button"
@@ -305,7 +309,7 @@ export function HotelRoomQrPanel({
                     className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--rm-border)] px-2 py-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                   >
                     <Printer className="w-3 h-3" />
-                    <span>Imprimer</span>
+                    <span>{t('hotelRoomQr.print')}</span>
                   </button>
                   <a
                     href={svgEndpoint}
@@ -322,7 +326,7 @@ export function HotelRoomQrPanel({
                     className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#2E8A73] text-white px-2 py-1.5 hover:bg-[#23725E]"
                   >
                     <ExternalLink className="w-3 h-3" />
-                    <span>Ouvrir</span>
+                    <span>{t('hotelRoomQr.open')}</span>
                   </Link>
                 </div>
               </div>
@@ -344,7 +348,7 @@ export function HotelRoomQrPanel({
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#2E8A73] dark:text-[#56C0A6]">
                   {hotelLabel}
                 </p>
-                <h2 className="text-3xl font-extrabold">Chambre {room.number}</h2>
+                <h2 className="text-3xl font-extrabold">{t('hotelRoomQr.roomLabel', { number: room.number })}</h2>
                 <p className="text-xs text-slate-500">
                   {room.roomTypeName}
                   {room.floor ? ` · ${room.floor}` : ''}
@@ -354,19 +358,19 @@ export function HotelRoomQrPanel({
               <div className="p-3 rounded-2xl border-2 border-[#1D2623] bg-white">
                 <RoomQrImage
                   url={url}
-                  alt={`QR Code Chambre ${room.number}`}
+                  alt={t('hotelRoomQr.qrAlt', { number: room.number })}
                   sizeClass="w-48 h-48"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <p className="text-xs font-extrabold uppercase tracking-wide text-[#1D2623]">
-                  Scannez avec votre téléphone
+                  {t('hotelRoomQr.scanPrompt')}
                 </p>
                 <p className="text-[11px] text-slate-600 leading-snug">
-                  <strong>Menu QR & Room Service</strong> — Commandez en chambre
+                  <strong>{t('hotelRoomQr.scanMenuLine')}</strong>{t('hotelRoomQr.scanMenuDesc')}
                   <br />
-                  <strong>Conciergerie Hôtel</strong> — Ménage, réveil & assistance
+                  <strong>{t('hotelRoomQr.scanConciergeLine')}</strong>{t('hotelRoomQr.scanConciergeDesc')}
                 </p>
               </div>
             </div>

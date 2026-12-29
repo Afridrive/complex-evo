@@ -9,6 +9,7 @@ import {
   Smartphone,
   Wallet,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../services/api';
 import {
   formatFcfa,
@@ -19,8 +20,6 @@ import type {
   RevenueCalendarDay,
   RevenueCalendarResponse,
 } from '../../types';
-
-const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
 function getAbidjanTodayIso(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -38,10 +37,10 @@ function shiftYearMonth(ym: string, deltaMonths: number): string {
   return `${nextY}-${nextM}`;
 }
 
-function formatMonthLabel(ym: string): string {
+function formatMonthLabel(ym: string, locale: string): string {
   const [yStr, mStr] = ym.split('-');
   const d = new Date(Date.UTC(Number(yStr), Number(mStr) - 1, 1));
-  const formatted = new Intl.DateTimeFormat('fr-FR', {
+  const formatted = new Intl.DateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -49,10 +48,10 @@ function formatMonthLabel(ym: string): string {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-function formatFullDayLabel(ymd: string): string {
+function formatFullDayLabel(ymd: string, locale: string): string {
   const [yStr, mStr, dStr] = ymd.split('-');
   const d = new Date(Date.UTC(Number(yStr), Number(mStr) - 1, Number(dStr)));
-  const formatted = new Intl.DateTimeFormat('fr-FR', {
+  const formatted = new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -79,6 +78,9 @@ export function RevenueCalendar({
   initialCalendar?: RevenueCalendarResponse | null;
   refreshTrigger?: number;
 }) {
+  const { t, i18n } = useTranslation();
+  const intlLocale = i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR';
+  const weekdays = t('revenueCalendar.weekdays', { returnObjects: true }) as string[];
   const todayIso = useMemo(() => getAbidjanTodayIso(), []);
   const currentMonthIso = todayIso.slice(0, 7);
 
@@ -196,7 +198,7 @@ export function RevenueCalendar({
           <div className="flex items-center gap-2">
             <CalendarDays className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
             <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-              Calendrier des recettes — {formatMonthLabel(month)}
+              {t('revenueCalendar.title', { month: formatMonthLabel(month, intlLocale) })}
             </h3>
             {loading && (
               <RefreshCw className="w-3.5 h-3.5 text-[var(--rm-ink-muted)] animate-spin" />
@@ -208,7 +210,7 @@ export function RevenueCalendar({
               data-testid="calendar-prev-month"
               onClick={() => handleChangeMonth(-1)}
               className="p-1.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] hover:border-[#1F6F5C] text-[var(--rm-ink)] cursor-pointer"
-              aria-label="Mois précédent"
+              aria-label={t('revenueCalendar.prevMonthAria')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -217,14 +219,14 @@ export function RevenueCalendar({
               onClick={handleJumpToday}
               className="px-2.5 py-1.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] hover:border-[#2E8A73] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
             >
-              Aujourd’hui
+              {t('revenueCalendar.today')}
             </button>
             <button
               type="button"
               data-testid="calendar-next-month"
               onClick={() => handleChangeMonth(1)}
               className="p-1.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] hover:border-[#1F6F5C] text-[var(--rm-ink)] cursor-pointer"
-              aria-label="Mois suivant"
+              aria-label={t('revenueCalendar.nextMonthAria')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -234,7 +236,7 @@ export function RevenueCalendar({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2.5">
             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-              Recettes nettes du mois
+              {t('revenueCalendar.monthNet')}
             </p>
             <p className="text-sm font-extrabold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums mt-0.5">
               {formatFcfa(calendar?.monthNetXof ?? 0)}
@@ -242,7 +244,7 @@ export function RevenueCalendar({
           </div>
           <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2.5">
             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-              Encaissé brut
+              {t('revenueCalendar.monthGross')}
             </p>
             <p className="text-sm font-bold text-[var(--rm-ink)] tabular-nums mt-0.5">
               {formatFcfa(calendar?.monthTotalCollectedXof ?? 0)}
@@ -250,7 +252,7 @@ export function RevenueCalendar({
           </div>
           <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2.5">
             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-              Remboursements
+              {t('revenueCalendar.refunds')}
             </p>
             <p className="text-sm font-bold text-[#C24B4B] tabular-nums mt-0.5">
               {formatFcfa(calendar?.monthTotalRefundsXof ?? 0)}
@@ -258,10 +260,13 @@ export function RevenueCalendar({
           </div>
           <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2.5">
             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-              Activité du mois
+              {t('revenueCalendar.monthActivity')}
             </p>
             <p className="text-sm font-bold text-[var(--rm-ink)] tabular-nums mt-0.5">
-              {activeDaysCount} j · {calendar?.monthOrdersCount ?? 0} cmd
+              {t('revenueCalendar.monthActivityValue', {
+                days: activeDaysCount,
+                orders: calendar?.monthOrdersCount ?? 0,
+              })}
             </p>
           </div>
         </div>
@@ -270,7 +275,7 @@ export function RevenueCalendar({
       {/* Calendar Grid */}
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-3">
         <div className="grid grid-cols-7 gap-1.5 mb-1.5">
-          {WEEKDAYS.map((wd) => (
+          {weekdays.map((wd) => (
             <div
               key={wd}
               className="text-center text-[11px] font-bold uppercase tracking-wider text-[var(--rm-ink-muted)] py-1"
@@ -365,16 +370,20 @@ export function RevenueCalendar({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-[var(--rm-ink)]">
-              Détail du {formatFullDayLabel(selectedDay)}
+              {t('revenueCalendar.dayDetailTitle', {
+                day: formatFullDayLabel(selectedDay, intlLocale),
+              })}
             </p>
             <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-              {selectedDaySummary.ordersCount} commande(s) ·{' '}
-              {selectedDaySummary.paymentsCount} encaissement(s)
+              {t('revenueCalendar.dayDetailSubtitle', {
+                orders: selectedDaySummary.ordersCount,
+                payments: selectedDaySummary.paymentsCount,
+              })}
             </p>
           </div>
           <div className="text-right tabular-nums">
             <p className="text-[11px] text-[var(--rm-ink-muted)]">
-              Recettes nettes du jour
+              {t('revenueCalendar.dayNet')}
             </p>
             <p className="text-base font-extrabold text-[#2E8A73] dark:text-[#56C0A6]">
               {formatFcfa(selectedDaySummary.netXof)}
@@ -386,7 +395,7 @@ export function RevenueCalendar({
           <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2.5 flex items-center gap-2">
             <Wallet className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] text-[var(--rm-ink-muted)]">Espèces</p>
+              <p className="text-[10px] text-[var(--rm-ink-muted)]">{t('revenueCalendar.cash')}</p>
               <p className="font-bold tabular-nums truncate">
                 {formatFcfa(selectedDaySummary.cashXof)}
               </p>
@@ -396,7 +405,7 @@ export function RevenueCalendar({
             <Smartphone className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
             <div className="min-w-0">
               <p className="text-[10px] text-[var(--rm-ink-muted)]">
-                Mobile Money
+                {t('revenueCalendar.mobileMoney')}
               </p>
               <p className="font-bold tabular-nums truncate">
                 {formatFcfa(selectedDaySummary.mobileXof)}
@@ -406,7 +415,7 @@ export function RevenueCalendar({
           <div className="rounded-lg bg-[var(--rm-surface)] border border-[var(--rm-border)] p-2.5 flex items-center gap-2">
             <CreditCard className="w-3.5 h-3.5 text-sky-500 shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] text-[var(--rm-ink-muted)]">Carte</p>
+              <p className="text-[10px] text-[var(--rm-ink-muted)]">{t('revenueCalendar.card')}</p>
               <p className="font-bold tabular-nums truncate">
                 {formatFcfa(selectedDaySummary.cardXof)}
               </p>
@@ -416,7 +425,7 @@ export function RevenueCalendar({
             <Receipt className="w-3.5 h-3.5 text-[#C24B4B] shrink-0" />
             <div className="min-w-0">
               <p className="text-[10px] text-[var(--rm-ink-muted)]">
-                Remboursements
+                {t('revenueCalendar.refunds')}
               </p>
               <p className="font-bold text-[#C24B4B] tabular-nums truncate">
                 {formatFcfa(selectedDaySummary.refundsXof)}
@@ -427,7 +436,9 @@ export function RevenueCalendar({
 
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--rm-ink-muted)]">
-            Encaissements du jour ({calendar?.selectedDay === selectedDay ? calendar.dayPayments.length : 0})
+            {t('revenueCalendar.dayPaymentsTitle', {
+              count: calendar?.selectedDay === selectedDay ? calendar.dayPayments.length : 0,
+            })}
           </p>
           {calendar?.selectedDay === selectedDay &&
           calendar.dayPayments.length > 0 ? (
@@ -465,7 +476,7 @@ export function RevenueCalendar({
             </div>
           ) : (
             <p className="text-xs text-[var(--rm-ink-muted)] py-2">
-              Aucun encaissement enregistré pour cette journée.
+              {t('revenueCalendar.noPaymentsDay')}
             </p>
           )}
         </div>

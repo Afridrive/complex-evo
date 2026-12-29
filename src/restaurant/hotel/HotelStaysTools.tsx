@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   FileText,
   Mail,
@@ -24,13 +25,13 @@ import {
 } from '../../shared/hotel';
 import { formatShortDateFr, todayIsoDate } from './hotelUi';
 
-export async function downloadPoliceRegisterCsv(): Promise<void> {
+export async function downloadPoliceRegisterCsv(errorMessage?: string): Promise<void> {
   const token = getStoredToken();
   const res = await fetch('/api/restaurant/hotel/police-register.csv', {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     credentials: 'include',
   });
-  if (!res.ok) throw new Error('Export registre de police impossible.');
+  if (!res.ok) throw new Error(errorMessage || 'Export registre de police impossible.');
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -66,6 +67,7 @@ export function HotelInvoiceModal({
   stayId: string;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [data, setData] = useState<InvoicePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,11 +77,14 @@ export function HotelInvoiceModal({
     apiFetch<{ invoice: InvoicePayload }>(`/api/restaurant/hotel/stays/${stayId}/invoice`)
       .then((res) => setData(res.invoice))
       .catch((err) => {
-        notify(err instanceof Error ? err.message : 'Erreur chargement facture.', 'error');
+        notify(
+          err instanceof Error ? err.message : t('hotelStaysTools.invoiceLoadError'),
+          'error',
+        );
         onClose();
       })
       .finally(() => setLoading(false));
-  }, [stayId, notify, onClose]);
+  }, [stayId, notify, onClose, t]);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
@@ -87,7 +92,7 @@ export function HotelInvoiceModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50 print:hidden">
           <div className="flex items-center gap-2 font-extrabold text-sm">
             <FileText className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-            <span>Facture Folio imprimable / PDF</span>
+            <span>{t('hotelStaysTools.invoiceTitle')}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -96,7 +101,7 @@ export function HotelInvoiceModal({
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#23725E]"
             >
               <Printer className="w-3.5 h-3.5" />
-              Imprimer / Enregistrer PDF
+              {t('hotelStaysTools.printPdf')}
             </button>
             <button type="button" onClick={onClose} className="p-1 text-slate-500">
               <X className="w-4 h-4" />
@@ -106,7 +111,7 @@ export function HotelInvoiceModal({
 
         {loading || !data ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            Préparation de la facture...
+            {t('hotelStaysTools.preparingInvoice')}
           </div>
         ) : (
           <div className="p-6 space-y-5 text-xs">
@@ -123,40 +128,56 @@ export function HotelInvoiceModal({
               </div>
               <div className="text-right">
                 <div className="text-sm font-extrabold text-slate-900">
-                  FACTURE {data.invoiceNumber}
+                  {t('hotelStaysTools.invoiceLabel', { number: data.invoiceNumber })}
                 </div>
                 <div className="text-slate-500">
-                  Émise le {formatShortDateFr(data.issuedAt)}
+                  {t('hotelStaysTools.issuedOn', { date: formatShortDateFr(data.issuedAt) })}
                 </div>
-                <div className="text-slate-500">Séjour : {data.stay.reference}</div>
+                <div className="text-slate-500">
+                  {t('hotelStaysTools.stayRef', { ref: data.stay.reference })}
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 bg-slate-50 rounded-xl p-3.5">
               <div>
-                <div className="text-[10px] font-bold uppercase text-slate-500">Client</div>
+                <div className="text-[10px] font-bold uppercase text-slate-500">
+                  {t('hotelStaysTools.clientSection')}
+                </div>
                 <div className="font-extrabold text-sm">{data.stay.guestName}</div>
                 <div className="text-slate-600">
                   {data.stay.guestPhone} {data.stay.guestEmail ? `• ${data.stay.guestEmail}` : ''}
                 </div>
                 {data.stay.guestIdNumber && (
                   <div className="text-slate-600">
-                    Pièce : {data.stay.guestIdType} {data.stay.guestIdNumber}
+                    {t('hotelStaysTools.idPiece', {
+                      type: data.stay.guestIdType,
+                      number: data.stay.guestIdNumber,
+                    })}
                   </div>
                 )}
               </div>
               <div className="text-right">
-                <div className="text-[10px] font-bold uppercase text-slate-500">Séjour</div>
+                <div className="text-[10px] font-bold uppercase text-slate-500">
+                  {t('hotelStaysTools.staySection')}
+                </div>
                 <div className="font-extrabold">
-                  Chambre {data.stay.roomNumber} ({data.stay.roomTypeName})
+                  {t('hotelStaysTools.roomLine', {
+                    number: data.stay.roomNumber,
+                    type: data.stay.roomTypeName,
+                  })}
                 </div>
                 <div className="text-slate-600">
                   {formatShortDateFr(data.stay.checkInDate)} →{' '}
-                  {formatShortDateFr(data.stay.checkOutDate)} ({data.stay.nightsCount} nuit
-                  {data.stay.nightsCount > 1 ? 's' : ''})
+                  {formatShortDateFr(data.stay.checkOutDate)} (
+                  {t('hotelStaysTools.night', { count: data.stay.nightsCount })})
                 </div>
                 <div className="text-slate-600">
-                  Formule : {HOTEL_BOARD_PLAN_LABELS[data.stay.boardPlan || 'RO']}
+                  {t('hotelStaysTools.boardPlan', {
+                    plan: t(`hotelEnums.boardPlan.${data.stay.boardPlan || 'RO'}`, {
+                      defaultValue: HOTEL_BOARD_PLAN_LABELS[data.stay.boardPlan || 'RO'],
+                    }),
+                  })}
                 </div>
               </div>
             </div>
@@ -191,17 +212,17 @@ export function HotelInvoiceModal({
                   <div>
                     <div className="flex items-center justify-between border-b border-teal-200 pb-1 mb-1">
                       <span className="text-[11px] font-extrabold uppercase text-teal-700">
-                        Hébergement & Prestations Hôtel
+                        {t('hotelStaysTools.hotelSection')}
                       </span>
                       <span className="font-extrabold text-teal-800">{formatFcfa(hotelSub)}</span>
                     </div>
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
-                          <th className="py-1.5">Prestation</th>
-                          <th className="py-1.5 text-center">Qté</th>
-                          <th className="py-1.5 text-right">P.U.</th>
-                          <th className="py-1.5 text-right">Total</th>
+                          <th className="py-1.5">{t('hotelStaysTools.serviceCol')}</th>
+                          <th className="py-1.5 text-center">{t('hotelStaysTools.qtyCol')}</th>
+                          <th className="py-1.5 text-right">{t('hotelStaysTools.unitPriceCol')}</th>
+                          <th className="py-1.5 text-right">{t('hotelStaysTools.totalCol')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -210,7 +231,9 @@ export function HotelInvoiceModal({
                             <td className="py-1.5">
                               <div className="font-semibold">{item.description}</div>
                               <div className="text-[10px] text-slate-500">
-                                {HOTEL_FOLIO_CATEGORY_LABELS[item.category]}
+                                {t(`hotelEnums.folioCategory.${item.category}`, {
+                                  defaultValue: HOTEL_FOLIO_CATEGORY_LABELS[item.category],
+                                })}
                               </div>
                             </td>
                             <td className="py-1.5 text-center">{item.quantity}</td>
@@ -226,17 +249,17 @@ export function HotelInvoiceModal({
                     <div>
                       <div className="flex items-center justify-between border-b border-orange-200 pb-1 mb-1">
                         <span className="text-[11px] font-extrabold uppercase text-orange-700">
-                          Prestations Restauration (Imputées sur la chambre)
+                          {t('hotelStaysTools.restoSection')}
                         </span>
                         <span className="font-extrabold text-orange-800">{formatFcfa(restoSub)}</span>
                       </div>
                       <table className="w-full text-left border-collapse">
                         <thead>
                           <tr className="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
-                            <th className="py-1.5">Prestation / Commande</th>
-                            <th className="py-1.5 text-center">Qté</th>
-                            <th className="py-1.5 text-right">P.U.</th>
-                            <th className="py-1.5 text-right">Total</th>
+                            <th className="py-1.5">{t('hotelStaysTools.serviceOrderCol')}</th>
+                            <th className="py-1.5 text-center">{t('hotelStaysTools.qtyCol')}</th>
+                            <th className="py-1.5 text-right">{t('hotelStaysTools.unitPriceCol')}</th>
+                            <th className="py-1.5 text-right">{t('hotelStaysTools.totalCol')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -245,8 +268,12 @@ export function HotelInvoiceModal({
                               <td className="py-1.5">
                                 <div className="font-semibold">{item.description}</div>
                                 <div className="text-[10px] text-slate-500">
-                                  {HOTEL_FOLIO_CATEGORY_LABELS[item.category]}
-                                  {item.linkedOrderId ? ` • Réf. resto : ${item.linkedOrderId}` : ''}
+                                  {t(`hotelEnums.folioCategory.${item.category}`, {
+                                    defaultValue: HOTEL_FOLIO_CATEGORY_LABELS[item.category],
+                                  })}
+                                  {item.linkedOrderId
+                                    ? ` • ${t('hotelStaysTools.restoRef', { id: item.linkedOrderId })}`
+                                    : ''}
                                 </div>
                               </td>
                               <td className="py-1.5 text-center">{item.quantity}</td>
@@ -262,39 +289,39 @@ export function HotelInvoiceModal({
                   <div className="flex justify-end">
                     <div className="w-full max-w-xs space-y-1.5 border-t border-slate-200 pt-3">
                       <div className="flex justify-between text-slate-700 font-semibold">
-                        <span>Sous-total Hôtel</span>
+                        <span>{t('hotelStaysTools.subtotalHotel')}</span>
                         <span>{formatFcfa(hotelSub)}</span>
                       </div>
                       {restoSub > 0 && (
                         <div className="flex justify-between text-orange-700 font-semibold">
-                          <span>Sous-total Restauration</span>
+                          <span>{t('hotelStaysTools.subtotalResto')}</span>
                           <span>{formatFcfa(restoSub)}</span>
                         </div>
                       )}
                       <div className="flex justify-between text-slate-600">
-                        <span>Total HT</span>
+                        <span>{t('hotelStaysTools.totalHt')}</span>
                         <span>{formatFcfa(data.htAmountXof)}</span>
                       </div>
                       <div className="flex justify-between text-slate-600">
-                        <span>TVA ({data.vatRatePercent}%)</span>
+                        <span>{t('hotelStaysTools.vatLabel', { rate: data.vatRatePercent })}</span>
                         <span>{formatFcfa(data.vatAmountXof)}</span>
                       </div>
                       {data.cityTaxTotalXof > 0 && (
                         <div className="flex justify-between text-slate-600">
-                          <span>Taxe de séjour</span>
+                          <span>{t('hotelStaysTools.cityTax')}</span>
                           <span>{formatFcfa(data.cityTaxTotalXof)}</span>
                         </div>
                       )}
                       <div className="flex justify-between font-extrabold text-sm border-t border-slate-300 pt-1.5">
-                        <span>Total Global Séjour TTC</span>
+                        <span>{t('hotelStaysTools.grandTotal')}</span>
                         <span>{formatFcfa(data.grandTotalXof)}</span>
                       </div>
                       <div className="flex justify-between text-emerald-700 font-bold">
-                        <span>Total payé</span>
+                        <span>{t('hotelStaysTools.totalPaid')}</span>
                         <span>{formatFcfa(data.stay.totalPaidXof)}</span>
                       </div>
                       <div className="flex justify-between font-extrabold text-rose-600">
-                        <span>Solde restant</span>
+                        <span>{t('hotelStaysTools.balanceRemaining')}</span>
                         <span>{formatFcfa(data.balanceWithTaxXof)}</span>
                       </div>
                     </div>
@@ -306,13 +333,16 @@ export function HotelInvoiceModal({
             {(data.stay.payments || []).length > 0 && (
               <div className="border-t border-slate-200 pt-3">
                 <div className="text-[10px] font-bold uppercase text-slate-500 mb-1.5">
-                  Paiements reçus
+                  {t('hotelStaysTools.paymentsReceived')}
                 </div>
                 <div className="space-y-1">
                   {(data.stay.payments || []).map((p) => (
                     <div key={p.id} className="flex justify-between text-slate-600">
                       <span>
-                        {formatShortDateFr(p.createdAt)} — {HOTEL_PAYMENT_METHOD_LABELS[p.method]}
+                        {formatShortDateFr(p.createdAt)} —{' '}
+                        {t(`hotelEnums.paymentMethod.${p.method}`, {
+                          defaultValue: HOTEL_PAYMENT_METHOD_LABELS[p.method],
+                        })}
                         {p.reference ? ` (${p.reference})` : ''}
                       </span>
                       <span className="font-bold text-slate-900">{formatFcfa(p.amountXof)}</span>
@@ -341,6 +371,7 @@ export function HotelNightAuditModal({
   onClose: () => void;
   onRun: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [audits, setAudits] = useState<HotelNightAudit[]>([]);
   const [auditDate, setAuditDate] = useState(todayIsoDate());
@@ -356,11 +387,11 @@ export function HotelNightAuditModal({
       setAudits(res.audits || []);
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Impossible de charger les clôtures de nuit.',
+        err instanceof Error ? err.message : t('hotelStaysTools.nightAuditLoadError'),
         'error',
       );
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void load();
@@ -374,12 +405,12 @@ export function HotelNightAuditModal({
         method: 'POST',
         body: JSON.stringify({ auditDate, markNoShows, notes }),
       });
-      notify('Clôture de nuit exécutée avec succès.', 'success');
+      notify(t('hotelStaysTools.nightAuditSuccess'), 'success');
       setNotes('');
       await load();
       onRun();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Clôture impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelStaysTools.nightAuditError'), 'error');
     } finally {
       setRunning(false);
     }
@@ -392,7 +423,7 @@ export function HotelNightAuditModal({
           <div className="flex items-center gap-2">
             <Moon className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-              Clôture de nuit (Night Audit)
+              {t('hotelStaysTools.nightAuditTitle')}
             </h3>
           </div>
           <button type="button" onClick={onClose}>
@@ -407,7 +438,9 @@ export function HotelNightAuditModal({
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold mb-1">Date de clôture</label>
+                <label className="block text-[11px] font-bold mb-1">
+                  {t('hotelStaysTools.auditDate')}
+                </label>
                 <input
                   type="date"
                   value={auditDate}
@@ -423,7 +456,7 @@ export function HotelNightAuditModal({
                     onChange={(e) => setMarkNoShows(e.target.checked)}
                     className="accent-[#2E8A73]"
                   />
-                  Marquer les arrivées non présentées en No-Show
+                  {t('hotelStaysTools.markNoShows')}
                 </label>
               </div>
             </div>
@@ -431,7 +464,7 @@ export function HotelNightAuditModal({
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Observations de garde / réception..."
+              placeholder={t('hotelStaysTools.notesPlaceholder')}
               className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
             />
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -440,7 +473,7 @@ export function HotelNightAuditModal({
                 onClick={onClose}
                 className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
               >
-                Annuler
+                {t('hotelStaysTools.cancel')}
               </button>
               <button
                 type="submit"
@@ -448,15 +481,17 @@ export function HotelNightAuditModal({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-60 cursor-pointer"
               >
                 <Moon className="w-3.5 h-3.5" />
-                {running ? 'Exécution...' : 'Lancer la clôture de nuit'}
+                {running ? t('hotelStaysTools.running') : t('hotelStaysTools.runAudit')}
               </button>
             </div>
           </form>
 
           <div className="space-y-2">
-            <h4 className="font-extrabold text-[var(--rm-ink)]">Historique des clôtures</h4>
+            <h4 className="font-extrabold text-[var(--rm-ink)]">
+              {t('hotelStaysTools.auditHistory')}
+            </h4>
             {audits.length === 0 ? (
-              <p className="text-[var(--rm-ink-muted)] py-3">Aucune clôture enregistrée.</p>
+              <p className="text-[var(--rm-ink-muted)] py-3">{t('hotelStaysTools.noAudits')}</p>
             ) : (
               <div className="divide-y divide-[var(--rm-border)] rounded-xl border border-[var(--rm-border)]">
                 {audits.map((a) => (
@@ -464,15 +499,25 @@ export function HotelNightAuditModal({
                     <div>
                       <div className="font-extrabold">{formatShortDateFr(a.auditDate)}</div>
                       <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                        {a.occupiedRoomsCount}/{a.totalRoomsCount} chambres ({a.occupancyRatePercent}%) • {a.noShowsMarked} no-show(s)
+                        {t('hotelStaysTools.auditRoomsSummary', {
+                          occupied: a.occupiedRoomsCount,
+                          total: a.totalRoomsCount,
+                          rate: a.occupancyRatePercent,
+                          noShows: a.noShowsMarked,
+                        })}
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-[#1B5B4B] dark:text-[#56C0A6]">
-                        Revenu nuit : {formatFcfa(a.nightRevenueXof)}
+                        {t('hotelStaysTools.nightRevenue', {
+                          amount: formatFcfa(a.nightRevenueXof),
+                        })}
                       </div>
                       <div className="text-[11px] text-rose-600">
-                        Créances : {a.pendingBalancesCount} ({formatFcfa(a.pendingBalancesTotalXof)})
+                        {t('hotelStaysTools.receivables', {
+                          count: a.pendingBalancesCount,
+                          amount: formatFcfa(a.pendingBalancesTotalXof),
+                        })}
                       </div>
                     </div>
                   </div>
@@ -493,13 +538,20 @@ export function HotelStayMessagesModal({
   stay: HotelStay;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [messages, setMessages] = useState<HotelMessageLog[]>([]);
   const [channel, setChannel] = useState<HotelMessageChannel>('WHATSAPP');
   const [eventType, setEventType] = useState<HotelMessageEventType>('BOOKING_CONFIRM');
   const [recipient, setRecipient] = useState(stay.guestPhone || stay.guestEmail || '');
-  const [body, setBody] = useState(
-    `Bonjour ${stay.guestName}, votre séjour ${stay.reference} (chambre ${stay.roomNumber}, du ${formatShortDateFr(stay.checkInDate)} au ${formatShortDateFr(stay.checkOutDate)}) est confirmé. À très bientôt !`,
+  const [body, setBody] = useState(() =>
+    t('hotelStaysTools.msgDefaultConfirm', {
+      name: stay.guestName,
+      ref: stay.reference,
+      room: stay.roomNumber,
+      checkIn: formatShortDateFr(stay.checkInDate),
+      checkOut: formatShortDateFr(stay.checkOutDate),
+    }),
   );
   const [sending, setSending] = useState(false);
 
@@ -522,15 +574,30 @@ export function HotelStayMessagesModal({
     setEventType(ev);
     if (ev === 'BOOKING_CONFIRM') {
       setBody(
-        `Bonjour ${stay.guestName}, votre réservation ${stay.reference} (ch. ${stay.roomNumber}, ${formatShortDateFr(stay.checkInDate)} → ${formatShortDateFr(stay.checkOutDate)}) est confirmée.`,
+        t('hotelStaysTools.msgTemplateConfirm', {
+          name: stay.guestName,
+          ref: stay.reference,
+          room: stay.roomNumber,
+          checkIn: formatShortDateFr(stay.checkInDate),
+          checkOut: formatShortDateFr(stay.checkOutDate),
+        }),
       );
     } else if (ev === 'PRE_ARRIVAL') {
       setBody(
-        `Bonjour ${stay.guestName}, nous vous attendons le ${formatShortDateFr(stay.checkInDate)} pour votre séjour (réf. ${stay.reference}). Merci de préparer votre pièce d’identité.`,
+        t('hotelStaysTools.msgTemplatePreArrival', {
+          name: stay.guestName,
+          checkIn: formatShortDateFr(stay.checkInDate),
+          ref: stay.reference,
+        }),
       );
     } else if (ev === 'CHECK_OUT_RECEIPT') {
       setBody(
-        `Merci pour votre séjour ${stay.guestName} ! Facturé : ${formatFcfa(stay.totalChargesXof)}, Payé : ${formatFcfa(stay.totalPaidXof)}, Solde : ${formatFcfa(stay.balanceDueXof)}.`,
+        t('hotelStaysTools.msgTemplateCheckout', {
+          name: stay.guestName,
+          charges: formatFcfa(stay.totalChargesXof),
+          paid: formatFcfa(stay.totalPaidXof),
+          balance: formatFcfa(stay.balanceDueXof),
+        }),
       );
     }
   };
@@ -546,14 +613,16 @@ export function HotelStayMessagesModal({
           channel,
           eventType,
           recipient,
-          subject: HOTEL_MESSAGE_EVENT_LABELS[eventType],
+          subject: t(`hotelEnums.messageEvent.${eventType}`, {
+            defaultValue: HOTEL_MESSAGE_EVENT_LABELS[eventType],
+          }),
           body,
         }),
       });
-      notify('Message enregistré dans le journal client.', 'success');
+      notify(t('hotelStaysTools.msgSaved'), 'success');
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Envoi impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelStaysTools.msgError'), 'error');
     } finally {
       setSending(false);
     }
@@ -565,7 +634,7 @@ export function HotelStayMessagesModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--rm-border)]">
           <div className="flex items-center gap-2 text-sm font-extrabold">
             <Mail className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-            <span>Notifications client — {stay.reference}</span>
+            <span>{t('hotelStaysTools.msgTitle', { ref: stay.reference })}</span>
           </div>
           <button type="button" onClick={onClose}>
             <X className="w-4 h-4" />
@@ -583,9 +652,9 @@ export function HotelStayMessagesModal({
                 }}
                 className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
               >
-                <option value="WHATSAPP">WhatsApp</option>
-                <option value="SMS">SMS</option>
-                <option value="EMAIL">E-mail</option>
+                <option value="WHATSAPP">{t('hotelStaysTools.channelWhatsapp')}</option>
+                <option value="SMS">{t('hotelStaysTools.channelSms')}</option>
+                <option value="EMAIL">{t('hotelStaysTools.channelEmail')}</option>
               </select>
               <select
                 value={eventType}
@@ -594,7 +663,7 @@ export function HotelStayMessagesModal({
               >
                 {Object.entries(HOTEL_MESSAGE_EVENT_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v}
+                    {t(`hotelEnums.messageEvent.${k}`, { defaultValue: v })}
                   </option>
                 ))}
               </select>
@@ -603,7 +672,7 @@ export function HotelStayMessagesModal({
               required
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
-              placeholder="Téléphone ou email"
+              placeholder={t('hotelStaysTools.recipientPlaceholder')}
               className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
             />
             <textarea
@@ -619,12 +688,14 @@ export function HotelStayMessagesModal({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white"
             >
               <Send className="w-3.5 h-3.5" />
-              {sending ? 'Envoi...' : 'Enregistrer & envoyer'}
+              {sending ? t('hotelStaysTools.sending') : t('hotelStaysTools.saveAndSend')}
             </button>
           </form>
 
           <div className="space-y-1.5 border-t border-[var(--rm-border)] pt-3">
-            <div className="font-bold text-[var(--rm-ink-muted)]">Historique ({messages.length})</div>
+            <div className="font-bold text-[var(--rm-ink-muted)]">
+              {t('hotelStaysTools.historyCount', { count: messages.length })}
+            </div>
             {messages.map((m) => (
               <div
                 key={m.id}
@@ -632,7 +703,10 @@ export function HotelStayMessagesModal({
               >
                 <div className="flex justify-between font-bold">
                   <span>
-                    {m.channel} • {HOTEL_MESSAGE_EVENT_LABELS[m.eventType]}
+                    {m.channel} •{' '}
+                    {t(`hotelEnums.messageEvent.${m.eventType}`, {
+                      defaultValue: HOTEL_MESSAGE_EVENT_LABELS[m.eventType],
+                    })}
                   </span>
                   <span className="text-[10px] text-[var(--rm-ink-muted)]">
                     {formatShortDateFr(m.createdAt)}

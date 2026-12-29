@@ -7,6 +7,7 @@ import {
   Plus,
   Users,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { DiningTable, Reservation } from '../../types';
 
 export type CalendarServiceWindow = 'ALL' | 'LUNCH' | 'DINNER';
@@ -24,10 +25,10 @@ interface ReservationDailyCalendarProps {
   onClickFreeSlot: (tableId: string, hour: number) => void;
 }
 
-const SERVICE_RANGES: Record<CalendarServiceWindow, { startHour: number; endHour: number; label: string }> = {
-  ALL: { startHour: 9, endHour: 23, label: 'Journée (09h–23h)' },
-  LUNCH: { startHour: 11, endHour: 16, label: 'Midi (11h–16h)' },
-  DINNER: { startHour: 18, endHour: 23, label: 'Soir (18h–23h)' },
+const SERVICE_RANGES: Record<CalendarServiceWindow, { startHour: number; endHour: number; labelKey: string }> = {
+  ALL: { startHour: 9, endHour: 23, labelKey: 'reservationCalendar.windowAll' },
+  LUNCH: { startHour: 11, endHour: 16, labelKey: 'reservationCalendar.windowLunch' },
+  DINNER: { startHour: 18, endHour: 23, labelKey: 'reservationCalendar.windowDinner' },
 };
 
 function addDaysToYmd(ymd: string, delta: number): string {
@@ -36,11 +37,11 @@ function addDaysToYmd(ymd: string, delta: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
-function formatDayHeadingFr(ymd: string): string {
+function formatDayHeading(ymd: string, locale: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
   if (!y || !m || !d) return ymd;
   const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -91,6 +92,8 @@ export function ReservationDailyCalendar({
   onOpenWhatsappModal,
   onClickFreeSlot,
 }: ReservationDailyCalendarProps) {
+  const { t, i18n } = useTranslation();
+  const intlLocale = i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR';
   const range = SERVICE_RANGES[serviceWindow];
   const hours = useMemo(
     () =>
@@ -124,7 +127,7 @@ export function ReservationDailyCalendar({
       (r) => Boolean(r.whatsappConfirmedAt) || r.whatsappLastStatus === 'SENT',
     ).length;
     const unassignedCount = activeDayReservations.filter((r) => !r.tableId).length;
-    const totalCapacity = tables.reduce((sum, t) => sum + Number(t.capacity || 0), 0);
+    const totalCapacity = tables.reduce((sum, tbl) => sum + Number(tbl.capacity || 0), 0);
     return {
       totalRes,
       totalCovers,
@@ -166,14 +169,14 @@ export function ReservationDailyCalendar({
       return [
         {
           id: '__UNASSIGNED__',
-          label: 'À assigner',
-          sublabel: `${unassigned.length} en attente`,
+          label: t('reservationCalendar.unassignedLane'),
+          sublabel: t('reservationCalendar.pendingSublabel', { count: unassigned.length }),
         },
         ...base,
       ];
     }
     return base;
-  }, [tables, byTableId]);
+  }, [tables, byTableId, t]);
 
   return (
     <div className="space-y-4" data-testid="reservation-daily-calendar">
@@ -183,7 +186,7 @@ export function ReservationDailyCalendar({
           <button
             type="button"
             onClick={() => onChangeDate(addDaysToYmd(selectedDate, -1))}
-            aria-label="Jour précédent"
+            aria-label={t('reservationCalendar.prevDayAria')}
             className="p-2 rounded-lg border border-[var(--rm-border)] text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -199,7 +202,7 @@ export function ReservationDailyCalendar({
           <button
             type="button"
             onClick={() => onChangeDate(addDaysToYmd(selectedDate, 1))}
-            aria-label="Jour suivant"
+            aria-label={t('reservationCalendar.nextDayAria')}
             className="p-2 rounded-lg border border-[var(--rm-border)] text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
@@ -213,10 +216,10 @@ export function ReservationDailyCalendar({
                 : 'border border-[var(--rm-border)] text-[var(--rm-ink)] hover:border-[#1F6F5C]'
             }`}
           >
-            Aujourd’hui
+            {t('reservationCalendar.today')}
           </button>
           <span className="ml-1 text-sm font-bold text-[var(--rm-ink)] capitalize">
-            {formatDayHeadingFr(selectedDate)}
+            {formatDayHeading(selectedDate, intlLocale)}
           </span>
         </div>
 
@@ -232,7 +235,7 @@ export function ReservationDailyCalendar({
                   : 'border border-[var(--rm-border)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
               }`}
             >
-              {SERVICE_RANGES[key].label}
+              {t(SERVICE_RANGES[key].labelKey)}
             </button>
           ))}
         </div>
@@ -242,50 +245,50 @@ export function ReservationDailyCalendar({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--rm-ink-muted)]">
-            Réservations actives
+            {t('reservationCalendar.activeReservations')}
           </p>
           <p className="mt-1 text-2xl font-extrabold text-[var(--rm-ink)] tabular-nums">
             {metrics.totalRes}
           </p>
           <p className="text-[11px] text-[var(--rm-ink-muted)] mt-0.5">
             {metrics.unassignedCount > 0
-              ? `${metrics.unassignedCount} sans table assignée`
-              : 'Toutes assignées'}
+              ? t('reservationCalendar.unassignedCount', { count: metrics.unassignedCount })
+              : t('reservationCalendar.allAssigned')}
           </p>
         </div>
 
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--rm-ink-muted)]">
-            Couverts attendus
+            {t('reservationCalendar.expectedCovers')}
           </p>
           <p className="mt-1 text-2xl font-extrabold text-[var(--rm-ink)] tabular-nums">
             {metrics.totalCovers}
           </p>
           <p className="text-[11px] text-[var(--rm-ink-muted)] mt-0.5 tabular-nums">
-            Capacité salle : {metrics.totalCapacity} places
+            {t('reservationCalendar.roomCapacity', { count: metrics.totalCapacity })}
           </p>
         </div>
 
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--rm-ink-muted)]">
-            Confirmations WhatsApp
+            {t('reservationCalendar.whatsappConfirmations')}
           </p>
           <p className="mt-1 text-2xl font-extrabold text-[#16A34A] tabular-nums">
             {metrics.whatsappConfirmed} / {metrics.totalRes}
           </p>
           <p className="text-[11px] text-[var(--rm-ink-muted)] mt-0.5">
-            Notifications clients tracées
+            {t('reservationCalendar.notificationsTracked')}
           </p>
         </div>
 
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4 flex flex-col justify-between">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--rm-ink-muted)]">
-            Légende rapide
+            {t('reservationCalendar.quickLegend')}
           </p>
           <div className="text-[11px] text-[var(--rm-ink-muted)] space-y-1 mt-1">
-            <p className="text-[#D97706] font-semibold">En attente · action requise</p>
-            <p className="text-[#2E8A73] dark:text-[#56C0A6] font-semibold">Confirmée · créneau bloqué</p>
-            <p className="text-[var(--rm-ink)] font-semibold">Installée · service en cours</p>
+            <p className="text-[#D97706] font-semibold">{t('reservationCalendar.legendPending')}</p>
+            <p className="text-[#2E8A73] dark:text-[#56C0A6] font-semibold">{t('reservationCalendar.legendConfirmed')}</p>
+            <p className="text-[var(--rm-ink)] font-semibold">{t('reservationCalendar.legendSeated')}</p>
           </div>
         </div>
       </div>
@@ -297,7 +300,7 @@ export function ReservationDailyCalendar({
             {/* Header row */}
             <div className="flex border-b border-[var(--rm-border)] bg-[var(--rm-surface-muted)]">
               <div className="w-44 shrink-0 px-4 py-2.5 text-xs font-bold text-[var(--rm-ink)] border-r border-[var(--rm-border)]">
-                Table / Salle
+                {t('reservationCalendar.tableRoomHeader')}
               </div>
               <div
                 className="flex-1 grid"
@@ -308,7 +311,7 @@ export function ReservationDailyCalendar({
                     key={h}
                     className="px-1.5 py-2.5 text-center text-[11px] font-semibold text-[var(--rm-ink-muted)] border-r border-[var(--rm-border-subtle)] last:border-r-0 tabular-nums"
                   >
-                    {String(h).padStart(2, '0')}h
+                    {String(h).padStart(2, '0')}{t('reservationCalendar.hourSuffix')}
                   </div>
                 ))}
               </div>
@@ -317,7 +320,7 @@ export function ReservationDailyCalendar({
             {/* Table lanes */}
             {lanes.length === 0 ? (
               <div className="p-8 text-center text-xs text-[var(--rm-ink-muted)]">
-                Aucune table configurée dans le plan de salle.
+                {t('reservationCalendar.noTablesConfigured')}
               </div>
             ) : (
               <div className="divide-y divide-[var(--rm-border-subtle)]">
@@ -350,7 +353,10 @@ export function ReservationDailyCalendar({
                               onClick={() => onClickFreeSlot(lane.id, h)}
                               title={
                                 canWrite && lane.id !== '__UNASSIGNED__'
-                                  ? `Réserver ${lane.label} à ${String(h).padStart(2, '0')}h00`
+                                  ? t('reservationCalendar.bookSlotTitle', {
+                                      label: lane.label,
+                                      hour: String(h).padStart(2, '0'),
+                                    })
                                   : undefined
                               }
                               className="h-full min-h-[56px] border-r border-[var(--rm-border-subtle)] last:border-r-0 hover:bg-[#1F6F5C]/5 transition-colors flex items-center justify-center group disabled:hover:bg-transparent cursor-pointer disabled:cursor-default"
@@ -434,7 +440,7 @@ export function ReservationDailyCalendar({
                                     e.stopPropagation();
                                     onOpenWhatsappModal(res);
                                   }}
-                                  title="Confirmer par WhatsApp"
+                                  title={t('reservationCalendar.whatsappConfirmTitle')}
                                   className="shrink-0 p-1 rounded hover:bg-[#25D366]/20 text-[#25D366] cursor-pointer"
                                 >
                                   <MessageCircle className="w-3.5 h-3.5" />

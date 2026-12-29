@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   Briefcase,
@@ -178,6 +179,7 @@ function emptyEmployeeForm() {
 }
 
 export function HotelStaffPage() {
+  const { t } = useTranslation();
   const { can, user } = useAuth();
   const { notify } = useToast();
   const canManage = can('staff:manage');
@@ -241,12 +243,12 @@ export function HotelStaffPage() {
       setRoleCeilings(res.roleCeilings || {});
     } catch (err) {
       setLoadError(
-        err instanceof Error ? err.message : 'Impossible de charger le personnel hôtelier.',
+        err instanceof Error ? err.message : t('hotelStaff.loadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -264,10 +266,14 @@ export function HotelStaffPage() {
         emp.matricule.toLowerCase().includes(q) ||
         emp.phone.toLowerCase().includes(q) ||
         emp.email.toLowerCase().includes(q) ||
-        HOTEL_STAFF_DEPARTMENT_LABELS[emp.department].toLowerCase().includes(q)
+        t(`hotelEnums.staffDepartment.${emp.department}`, {
+          defaultValue: HOTEL_STAFF_DEPARTMENT_LABELS[emp.department],
+        })
+          .toLowerCase()
+          .includes(q)
       );
     });
-  }, [employees, departmentFilter, statusFilter, search]);
+  }, [employees, departmentFilter, statusFilter, search, t]);
 
   const openCreate = () => {
     setEditingEmployee(null);
@@ -366,7 +372,7 @@ export function HotelStaffPage() {
     e.preventDefault();
     const resolvedTitle = form.useCustomJob ? form.customJobTitle.trim() : form.jobTitle.trim();
     if (!resolvedTitle) {
-      notify('Veuillez indiquer le poste occupé.', 'error');
+      notify(t('hotelStaff.jobTitleRequired'), 'error');
       return;
     }
 
@@ -391,7 +397,7 @@ export function HotelStaffPage() {
             notes: form.notes.trim(),
           }),
         });
-        notify('Fiche collaborateur hôtel mise à jour.', 'success');
+        notify(t('hotelStaff.employeeUpdated'), 'success');
       } else {
         const payload = {
           matricule: form.matricule.trim(),
@@ -425,15 +431,15 @@ export function HotelStaffPage() {
         });
         notify(
           form.createAccess
-            ? 'Collaborateur ajouté avec son accès PMS hôtel exclusif.'
-            : 'Collaborateur ajouté à l’équipe hôtel.',
+            ? t('hotelStaff.employeeCreatedWithAccess')
+            : t('hotelStaff.employeeCreated'),
           'success',
         );
       }
       setShowEditor(false);
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Enregistrement impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelStaff.saveError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -456,11 +462,11 @@ export function HotelStaffPage() {
           ...(accessForm.pin.trim() ? { pin: accessForm.pin.trim() } : {}),
         }),
       });
-      notify(`Accès PMS hôtel enregistré pour ${accessTarget.fullName}.`, 'success');
+      notify(t('hotelStaff.accessSaved', { name: accessTarget.fullName }), 'success');
       setAccessTarget(null);
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Mise à jour accès impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelStaff.accessUpdateError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -502,10 +508,10 @@ export function HotelStaffPage() {
           notes: payrollForm.notes.trim(),
         }),
       });
-      notify(`Fiche de paie hôtel créée pour ${payrollTarget.fullName}.`, 'success');
+      notify(t('hotelStaff.payrollCreated', { name: payrollTarget.fullName }), 'success');
       setPayrollTarget(null);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Création de fiche de paie impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelStaff.payrollCreateError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -518,11 +524,11 @@ export function HotelStaffPage() {
       await apiFetch(`/api/restaurant/hotel/staff/${deleteTarget.id}`, {
         method: 'DELETE',
       });
-      notify(`${deleteTarget.fullName} retiré de l’effectif hôtel.`, 'info');
+      notify(t('hotelStaff.employeeRemoved', { name: deleteTarget.fullName }), 'info');
       setDeleteTarget(null);
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelStaff.deleteError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -541,7 +547,7 @@ export function HotelStaffPage() {
 
   return (
     <RestaurantLayout
-      title="Équipe & Postes Hôtel"
+      title={t('hotelStaff.pageTitle')}
       actions={
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <button
@@ -550,7 +556,7 @@ export function HotelStaffPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Imprimer</span>
+            <span>{t('hotelStaff.print')}</span>
           </button>
           <button
             type="button"
@@ -558,7 +564,7 @@ export function HotelStaffPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Actualiser</span>
+            <span>{t('hotelStaff.refresh')}</span>
           </button>
           {canManage && (
             <button
@@ -567,7 +573,7 @@ export function HotelStaffPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Ajouter un collaborateur</span>
+              <span>{t('hotelStaff.addEmployee')}</span>
             </button>
           )}
         </div>
@@ -581,8 +587,8 @@ export function HotelStaffPage() {
           <div className="flex items-center gap-2.5 text-xs text-[var(--rm-ink)]">
             <Building2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
             <span>
-              <strong>Registre RH exclusif Hôtel</strong> — Ce personnel et ses accès PMS sont
-              strictement séparés des équipes du restaurant (salle, cuisine, bar).
+              <strong>{t('hotelStaff.bannerTitle')}</strong>
+              {t('hotelStaff.bannerDesc')}
             </span>
           </div>
           {canWriteFinance && (
@@ -590,7 +596,7 @@ export function HotelStaffPage() {
               to="/app/hotel/finance?view=management&section=payroll"
               className="text-xs font-bold text-[#2E8A73] dark:text-[#56C0A6] hover:underline print:hidden"
             >
-              Voir la paie hôtel →
+              {t('hotelStaff.seePayrollLink')}
             </Link>
           )}
         </div>
@@ -599,51 +605,54 @@ export function HotelStaffPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--rm-ink-muted)]">
-              <span>Effectif hôtel actif</span>
+              <span>{t('hotelStaff.kpiActiveHeadcount')}</span>
               <Users className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             </div>
             <p className="mt-2 text-2xl font-extrabold tabular-nums text-[var(--rm-ink)]">
               {summary?.activeCount ?? 0}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              {summary?.onLeaveCount || 0} en congé · {summary?.inactiveCount || 0} inactif
-              {(summary?.inactiveCount || 0) > 1 ? 's' : ''}
+              {t('hotelStaff.kpiLeaveInactive', {
+                count: summary?.inactiveCount || 0,
+                leave: summary?.onLeaveCount || 0,
+                inactive: summary?.inactiveCount || 0,
+              })}
             </p>
           </div>
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--rm-ink-muted)]">
-              <span>Masse salariale mensuelle</span>
+              <span>{t('hotelStaff.kpiMonthlyPayroll')}</span>
               <Wallet className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             </div>
             <p className="mt-2 text-2xl font-extrabold tabular-nums text-[var(--rm-ink)]">
               {formatFcfa(summary?.monthlyPayrollXof ?? 0)}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              Salaires de base (hors primes)
+              {t('hotelStaff.kpiBaseSalariesSub')}
             </p>
           </div>
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--rm-ink-muted)]">
-              <span>Services couverts</span>
+              <span>{t('hotelStaff.kpiCoveredDepts')}</span>
               <Briefcase className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             </div>
             <p className="mt-2 text-2xl font-extrabold tabular-nums text-[var(--rm-ink)]">
               {summary?.byDepartment.length ?? 0}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              Sur {HOTEL_STAFF_DEPARTMENTS.length} départements hôteliers
+              {t('hotelStaff.kpiOutOfDepts', { count: HOTEL_STAFF_DEPARTMENTS.length })}
             </p>
           </div>
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--rm-ink-muted)]">
-              <span>Accès logiciels PMS</span>
+              <span>{t('hotelStaff.kpiPmsAccess')}</span>
               <KeyRound className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             </div>
             <p className="mt-2 text-2xl font-extrabold tabular-nums text-[var(--rm-ink)]">
               {summary?.withAccessCount ?? 0}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              Comptes strictement Hôtel
+              {t('hotelStaff.kpiHotelOnlyAccounts')}
             </p>
           </div>
         </div>
@@ -660,7 +669,7 @@ export function HotelStaffPage() {
                   : 'border-[var(--rm-border)] bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
               }`}
             >
-              Tous ({employees.length})
+              {t('hotelStaff.filterAll', { count: employees.length })}
             </button>
             {HOTEL_STAFF_DEPARTMENTS.map((dept) => {
               const count = deptCountMap.get(dept) || 0;
@@ -676,7 +685,10 @@ export function HotelStaffPage() {
                       : 'border-[var(--rm-border)] bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
                   } ${count === 0 && !active ? 'opacity-60' : ''}`}
                 >
-                  {HOTEL_STAFF_DEPARTMENT_LABELS[dept]} ({count})
+                  {t(`hotelEnums.staffDepartment.${dept}`, {
+                    defaultValue: HOTEL_STAFF_DEPARTMENT_LABELS[dept],
+                  })}{' '}
+                  ({count})
                 </button>
               );
             })}
@@ -689,7 +701,7 @@ export function HotelStaffPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher un nom, poste, matricule ou téléphone…"
+                placeholder={t('hotelStaff.searchPlaceholder')}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] pl-9 pr-3 py-2 text-xs text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
               />
             </div>
@@ -698,10 +710,10 @@ export function HotelStaffPage() {
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | HotelEmploymentStatus)}
               className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] outline-none focus:border-[#2E8A73]"
             >
-              <option value="ALL">Tous les statuts</option>
-              <option value="ACTIVE">Actifs</option>
-              <option value="ON_LEAVE">En congé</option>
-              <option value="INACTIVE">Inactifs</option>
+              <option value="ALL">{t('hotelStaff.allStatuses')}</option>
+              <option value="ACTIVE">{t('hotelStaff.statusActive')}</option>
+              <option value="ON_LEAVE">{t('hotelStaff.statusOnLeave')}</option>
+              <option value="INACTIVE">{t('hotelStaff.statusInactive')}</option>
             </select>
           </div>
         </div>
@@ -710,12 +722,14 @@ export function HotelStaffPage() {
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-[var(--rm-border)]">
             <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-              Annuaire & postes de l’hôtel ({filteredEmployees.length})
+              {t('hotelStaff.rosterTitle', { count: filteredEmployees.length })}
             </h2>
             <span className="text-[11px] font-medium text-[var(--rm-ink-muted)]">
               {departmentFilter === 'ALL'
-                ? 'Tous les départements hébergement'
-                : HOTEL_STAFF_DEPARTMENT_LABELS[departmentFilter]}
+                ? t('hotelStaff.allDepartments')
+                : t(`hotelEnums.staffDepartment.${departmentFilter}`, {
+                    defaultValue: HOTEL_STAFF_DEPARTMENT_LABELS[departmentFilter],
+                  })}
             </span>
           </div>
 
@@ -723,26 +737,26 @@ export function HotelStaffPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-soft)] text-[11px] font-bold uppercase tracking-wider text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                 <tr>
-                  <th className="px-5 py-3">Collaborateur</th>
-                  <th className="px-4 py-3">Département & Poste</th>
-                  <th className="px-4 py-3">Contrat & Horaire</th>
-                  <th className="px-4 py-3 text-right">Salaire base</th>
-                  <th className="px-4 py-3">Accès PMS</th>
-                  <th className="px-4 py-3">Statut</th>
-                  <th className="px-5 py-3 text-right print:hidden">Actions</th>
+                  <th className="px-5 py-3">{t('hotelStaff.colEmployee')}</th>
+                  <th className="px-4 py-3">{t('hotelStaff.colDeptPosition')}</th>
+                  <th className="px-4 py-3">{t('hotelStaff.colContractSchedule')}</th>
+                  <th className="px-4 py-3 text-right">{t('hotelStaff.colBaseSalary')}</th>
+                  <th className="px-4 py-3">{t('hotelStaff.colPmsAccess')}</th>
+                  <th className="px-4 py-3">{t('hotelStaff.colStatus')}</th>
+                  <th className="px-5 py-3 text-right print:hidden">{t('hotelStaff.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border)]">
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="px-5 py-10 text-center text-[var(--rm-ink-muted)]">
-                      Chargement du personnel hôtelier…
+                      {t('hotelStaff.loadingRoster')}
                     </td>
                   </tr>
                 ) : filteredEmployees.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-5 py-10 text-center text-[var(--rm-ink-muted)]">
-                      Aucun collaborateur hôtel ne correspond aux filtres.
+                      {t('hotelStaff.noEmployeesMatch')}
                     </td>
                   </tr>
                 ) : (
@@ -763,29 +777,33 @@ export function HotelStaffPage() {
                           )}
                         </div>
                         <div className="mt-0.5 text-[11px] text-[var(--rm-ink-muted)]">
-                          {emp.phone || emp.email || 'Aucun contact renseigné'}
+                          {emp.phone || emp.email || t('hotelStaff.noContact')}
                           {emp.phone && emp.email ? ` · ${emp.email}` : ''}
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="font-bold text-[var(--rm-ink)]">{emp.jobTitle}</div>
                         <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                          {HOTEL_STAFF_DEPARTMENT_LABELS[emp.department]}
+                          {t(`hotelEnums.staffDepartment.${emp.department}`, {
+                            defaultValue: HOTEL_STAFF_DEPARTMENT_LABELS[emp.department],
+                          })}
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-1.5">
                           <span className="rounded border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--rm-ink)]">
-                            {HOTEL_CONTRACT_TYPE_LABELS[emp.contractType]}
+                            {t(`hotelEnums.contractType.${emp.contractType}`, {
+                              defaultValue: HOTEL_CONTRACT_TYPE_LABELS[emp.contractType],
+                            })}
                           </span>
                           {emp.hireDate && (
                             <span className="text-[10px] text-[var(--rm-ink-muted)]">
-                              depuis {emp.hireDate}
+                              {t('hotelStaff.sinceDate', { date: emp.hireDate })}
                             </span>
                           )}
                         </div>
                         <div className="mt-0.5 text-[11px] text-[var(--rm-ink-muted)]">
-                          {emp.shiftLabel || 'Horaire non défini'}
+                          {emp.shiftLabel || t('hotelStaff.scheduleUndefined')}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-right font-extrabold tabular-nums text-[var(--rm-ink)]">
@@ -802,7 +820,9 @@ export function HotelStaffPage() {
                               }`}
                             >
                               <UserCheck className="w-3 h-3" />
-                              {emp.access.status === 'ACTIVE' ? 'Actif' : 'Suspendu'}
+                              {emp.access.status === 'ACTIVE'
+                                ? t('hotelStaff.accessActive')
+                                : t('hotelStaff.accessSuspended')}
                             </span>
                             <div className="text-[10px] text-[var(--rm-ink-muted)]">
                               {emp.access.username || emp.access.email}
@@ -811,7 +831,7 @@ export function HotelStaffPage() {
                           </div>
                         ) : (
                           <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                            Sans compte
+                            {t('hotelStaff.noAccount')}
                           </span>
                         )}
                       </td>
@@ -819,7 +839,9 @@ export function HotelStaffPage() {
                         <span
                           className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold ${STATUS_BADGE[emp.employmentStatus]}`}
                         >
-                          {HOTEL_EMPLOYMENT_STATUS_LABELS[emp.employmentStatus]}
+                          {t(`hotelEnums.employmentStatus.${emp.employmentStatus}`, {
+                            defaultValue: HOTEL_EMPLOYMENT_STATUS_LABELS[emp.employmentStatus],
+                          })}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-right print:hidden">
@@ -829,7 +851,7 @@ export function HotelStaffPage() {
                               <button
                                 type="button"
                                 onClick={() => openEdit(emp)}
-                                title="Modifier la fiche"
+                                title={t('hotelStaff.editTitle')}
                                 className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -837,7 +859,11 @@ export function HotelStaffPage() {
                               <button
                                 type="button"
                                 onClick={() => openAccessModal(emp)}
-                                title={emp.access ? 'Gérer l’accès PMS' : 'Créer un accès PMS hôtel'}
+                                title={
+                                  emp.access
+                                    ? t('hotelStaff.manageAccessTitle')
+                                    : t('hotelStaff.createAccessTitle')
+                                }
                                 className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[#2E8A73] dark:text-[#56C0A6] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                               >
                                 <Shield className="w-3.5 h-3.5" />
@@ -848,7 +874,7 @@ export function HotelStaffPage() {
                             <button
                               type="button"
                               onClick={() => openPayrollModal(emp)}
-                              title="Générer une fiche de paie hôtel"
+                              title={t('hotelStaff.generatePayrollTitle')}
                               className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
                             >
                               <Wallet className="w-3.5 h-3.5" />
@@ -858,7 +884,7 @@ export function HotelStaffPage() {
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(emp)}
-                              title="Supprimer"
+                              title={t('hotelStaff.deleteTitle')}
                               className="rounded-lg border border-[var(--rm-border)] p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -886,11 +912,11 @@ export function HotelStaffPage() {
               <div>
                 <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
                   {editingEmployee
-                    ? `Modifier — ${editingEmployee.fullName}`
-                    : 'Nouveau collaborateur hôtelier'}
+                    ? t('hotelStaff.editorEditTitle', { name: editingEmployee.fullName })
+                    : t('hotelStaff.editorNewTitle')}
                 </h3>
                 <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                  Fiche strictement rattachée à l’entité Hôtel.
+                  {t('hotelStaff.editorSubtitle')}
                 </p>
               </div>
               <button
@@ -906,7 +932,7 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Nom complet *
+                    {t('hotelStaff.fullNameLabel')}
                   </label>
                   <input
                     type="text"
@@ -920,19 +946,19 @@ export function HotelStaffPage() {
                         accessUsername: p.accessUsername || suggestUsername(val),
                       }));
                     }}
-                    placeholder="Ex. Fatou Coulibaly"
+                    placeholder={t('hotelStaff.fullNamePlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Matricule (optionnel)
+                    {t('hotelStaff.matriculeLabel')}
                   </label>
                   <input
                     type="text"
                     value={form.matricule}
                     onChange={(e) => setForm((p) => ({ ...p, matricule: e.target.value }))}
-                    placeholder="Auto (HTL-XXX)"
+                    placeholder={t('hotelStaff.matriculePlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)] font-mono"
                   />
                 </div>
@@ -941,7 +967,7 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Département hôtelier *
+                    {t('hotelStaff.deptLabel')}
                   </label>
                   <select
                     value={form.department}
@@ -959,7 +985,9 @@ export function HotelStaffPage() {
                   >
                     {HOTEL_STAFF_DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>
-                        {HOTEL_STAFF_DEPARTMENT_LABELS[d]}
+                        {t(`hotelEnums.staffDepartment.${d}`, {
+                          defaultValue: HOTEL_STAFF_DEPARTMENT_LABELS[d],
+                        })}
                       </option>
                     ))}
                   </select>
@@ -967,14 +995,14 @@ export function HotelStaffPage() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[11px] font-bold text-[var(--rm-ink-muted)]">
-                      Poste occupé *
+                      {t('hotelStaff.jobLabel')}
                     </label>
                     <button
                       type="button"
                       onClick={() => setForm((p) => ({ ...p, useCustomJob: !p.useCustomJob }))}
                       className="text-[10px] font-bold text-[#2E8A73] dark:text-[#56C0A6] hover:underline cursor-pointer"
                     >
-                      {form.useCustomJob ? 'Choisir dans la liste' : 'Intitulé personnalisé'}
+                      {form.useCustomJob ? t('hotelStaff.chooseFromList') : t('hotelStaff.customJobTitleBtn')}
                     </button>
                   </div>
                   {form.useCustomJob ? (
@@ -983,7 +1011,7 @@ export function HotelStaffPage() {
                       required
                       value={form.customJobTitle}
                       onChange={(e) => setForm((p) => ({ ...p, customJobTitle: e.target.value }))}
-                      placeholder="Ex. Responsable séminaires"
+                      placeholder={t('hotelStaff.customJobPlaceholder')}
                       className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                     />
                   ) : (
@@ -1005,7 +1033,7 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Contrat
+                    {t('hotelStaff.contractLabel')}
                   </label>
                   <select
                     value={form.contractType}
@@ -1016,14 +1044,14 @@ export function HotelStaffPage() {
                   >
                     {Object.entries(HOTEL_CONTRACT_TYPE_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>
-                        {label}
+                        {t(`hotelEnums.contractType.${k}`, { defaultValue: label })}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Statut
+                    {t('hotelStaff.statusLabel')}
                   </label>
                   <select
                     value={form.employmentStatus}
@@ -1037,14 +1065,14 @@ export function HotelStaffPage() {
                   >
                     {Object.entries(HOTEL_EMPLOYMENT_STATUS_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>
-                        {label}
+                        {t(`hotelEnums.employmentStatus.${k}`, { defaultValue: label })}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Salaire base (FCFA / mois)
+                    {t('hotelStaff.baseSalaryMonthlyLabel')}
                   </label>
                   <input
                     type="number"
@@ -1062,13 +1090,13 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Horaire / Shift
+                    {t('hotelStaff.shiftLabel')}
                   </label>
                   <input
                     list="hotel-shift-presets"
                     value={form.shiftLabel}
                     onChange={(e) => setForm((p) => ({ ...p, shiftLabel: e.target.value }))}
-                    placeholder="Ex. Matin (06h-14h)"
+                    placeholder={t('hotelStaff.shiftPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                   <datalist id="hotel-shift-presets">
@@ -1079,7 +1107,7 @@ export function HotelStaffPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Date d’embauche
+                    {t('hotelStaff.hireDateLabel')}
                   </label>
                   <input
                     type="date"
@@ -1093,7 +1121,7 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Téléphone
+                    {t('hotelStaff.phoneLabel')}
                   </label>
                   <input
                     type="tel"
@@ -1105,7 +1133,7 @@ export function HotelStaffPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    E-mail
+                    {t('hotelStaff.emailLabel')}
                   </label>
                   <input
                     type="email"
@@ -1120,25 +1148,25 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Contact d’urgence
+                    {t('hotelStaff.emergencyContactLabel')}
                   </label>
                   <input
                     type="text"
                     value={form.emergencyContact}
                     onChange={(e) => setForm((p) => ({ ...p, emergencyContact: e.target.value }))}
-                    placeholder="Nom & téléphone"
+                    placeholder={t('hotelStaff.emergencyContactPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Notes internes
+                    {t('hotelStaff.internalNotesLabel')}
                   </label>
                   <input
                     type="text"
                     value={form.notes}
                     onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
-                    placeholder="Langues parlées, certifications, zone d’étage…"
+                    placeholder={t('hotelStaff.internalNotesPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
@@ -1156,11 +1184,10 @@ export function HotelStaffPage() {
                     />
                     <div>
                       <p className="font-bold text-[var(--rm-ink)]">
-                        Créer aussi un accès logiciel PMS (strictement Hôtel)
+                        {t('hotelStaff.createAccessCheckboxTitle')}
                       </p>
                       <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                        Utile pour Réception, Direction, Veilleur de nuit ou Gouvernante. Aucun
-                        accès à la caisse restaurant ni au personnel restaurant.
+                        {t('hotelStaff.createAccessCheckboxDesc')}
                       </p>
                     </div>
                   </label>
@@ -1170,7 +1197,7 @@ export function HotelStaffPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                            Identifiant de connexion *
+                            {t('hotelStaff.usernameLabel')}
                           </label>
                           <input
                             type="text"
@@ -1179,13 +1206,13 @@ export function HotelStaffPage() {
                             onChange={(e) =>
                               setForm((p) => ({ ...p, accessUsername: e.target.value }))
                             }
-                            placeholder="ex. awa.reception"
+                            placeholder={t('hotelStaff.usernamePlaceholder')}
                             className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-[var(--rm-ink)]"
                           />
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                            Profil PMS hôtel
+                            {t('hotelStaff.pmsProfileLabel')}
                           </label>
                           <select
                             value={form.accessRole}
@@ -1201,7 +1228,7 @@ export function HotelStaffPage() {
                               (opt) => !(isManager && opt.role === 'MANAGER'),
                             ).map((opt) => (
                               <option key={opt.role} value={opt.role}>
-                                {opt.label}
+                                {t(`hotelStaff.accessRoles.${opt.role}.label`, { defaultValue: opt.label })}
                               </option>
                             ))}
                           </select>
@@ -1210,7 +1237,7 @@ export function HotelStaffPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                            Mot de passe (min. 8 car.) *
+                            {t('hotelStaff.passwordMinLabel')}
                           </label>
                           <PasswordInput
                             required
@@ -1224,7 +1251,7 @@ export function HotelStaffPage() {
                         </div>
                         <div>
                           <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                            PIN rapide hôtel (optionnel)
+                            {t('hotelStaff.pinOptionalLabel')}
                           </label>
                           <input
                             type="text"
@@ -1232,7 +1259,7 @@ export function HotelStaffPage() {
                             maxLength={6}
                             value={form.accessPin}
                             onChange={(e) => setForm((p) => ({ ...p, accessPin: e.target.value }))}
-                            placeholder="4 à 6 chiffres"
+                            placeholder={t('hotelStaff.pinPlaceholder')}
                             className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-[var(--rm-ink)]"
                           />
                         </div>
@@ -1249,7 +1276,7 @@ export function HotelStaffPage() {
                 onClick={() => setShowEditor(false)}
                 className="rounded-xl border border-[var(--rm-border)] px-3.5 py-2 text-xs font-bold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelStaff.cancel')}
               </button>
               <button
                 type="submit"
@@ -1257,10 +1284,10 @@ export function HotelStaffPage() {
                 className="rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] disabled:opacity-60 cursor-pointer"
               >
                 {saving
-                  ? 'Enregistrement…'
+                  ? t('hotelStaff.saving')
                   : editingEmployee
-                    ? 'Mettre à jour'
-                    : 'Ajouter à l’équipe hôtel'}
+                    ? t('hotelStaff.updateBtn')
+                    : t('hotelStaff.addToHotelTeamBtn')}
               </button>
             </div>
           </form>
@@ -1277,10 +1304,10 @@ export function HotelStaffPage() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)] shrink-0">
               <div>
                 <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                  Accès PMS hôtel — {accessTarget.fullName}
+                  {t('hotelStaff.accessModalTitle', { name: accessTarget.fullName })}
                 </h3>
                 <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                  {accessTarget.jobTitle} · Périmètre exclusif Hôtel
+                  {t('hotelStaff.accessModalSubtitle', { jobTitle: accessTarget.jobTitle })}
                   {accessTarget.access ? ` (${getRoleLabel(accessTarget.access.role as 'MANAGER')})` : ''}
                 </p>
               </div>
@@ -1297,7 +1324,7 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Identifiant *
+                    {t('hotelStaff.usernameShortLabel')}
                   </label>
                   <input
                     type="text"
@@ -1309,7 +1336,7 @@ export function HotelStaffPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Profil PMS hôtel
+                    {t('hotelStaff.pmsProfileLabel')}
                   </label>
                   <select
                     value={accessForm.role}
@@ -1328,7 +1355,7 @@ export function HotelStaffPage() {
                       (opt) => !(isManager && opt.role === 'MANAGER'),
                     ).map((opt) => (
                       <option key={opt.role} value={opt.role}>
-                        {opt.label}
+                        {t(`hotelStaff.accessRoles.${opt.role}.label`, { defaultValue: opt.label })}
                       </option>
                     ))}
                   </select>
@@ -1338,20 +1365,20 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    {accessTarget.access ? 'Nouveau mot de passe' : 'Mot de passe *'}
+                    {accessTarget.access ? t('hotelStaff.newPasswordLabel') : t('hotelStaff.passwordRequiredLabel')}
                   </label>
                   <PasswordInput
                     required={!accessTarget.access}
                     minLength={8}
                     value={accessForm.password}
                     onChange={(e) => setAccessForm((p) => ({ ...p, password: e.target.value }))}
-                    placeholder={accessTarget.access ? 'Laisser vide' : 'Min. 8 car.'}
+                    placeholder={accessTarget.access ? t('hotelStaff.leaveBlankPlaceholder') : t('hotelStaff.min8Placeholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    PIN rapide (4–6 ch.)
+                    {t('hotelStaff.pinShortLabel')}
                   </label>
                   <input
                     type="text"
@@ -1359,13 +1386,13 @@ export function HotelStaffPage() {
                     maxLength={6}
                     value={accessForm.pin}
                     onChange={(e) => setAccessForm((p) => ({ ...p, pin: e.target.value }))}
-                    placeholder="Optionnel"
+                    placeholder={t('hotelStaff.optionalPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Statut du compte
+                    {t('hotelStaff.accountStatusLabel')}
                   </label>
                   <select
                     value={accessForm.status}
@@ -1377,15 +1404,15 @@ export function HotelStaffPage() {
                     }
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   >
-                    <option value="ACTIVE">Actif</option>
-                    <option value="SUSPENDED">Suspendu</option>
+                    <option value="ACTIVE">{t('hotelStaff.accountActive')}</option>
+                    <option value="SUSPENDED">{t('hotelStaff.accountSuspended')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <p className="text-[11px] font-bold text-[var(--rm-ink-muted)] uppercase tracking-wider">
-                  Permissions hôtel autorisées
+                  {t('hotelStaff.allowedHotelPerms')}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {HOTEL_PERM_META.map((meta) => {
@@ -1411,9 +1438,11 @@ export function HotelStaffPage() {
                           className="mt-0.5 h-3.5 w-3.5 accent-[#2E8A73]"
                         />
                         <div className="min-w-0">
-                          <div className="font-bold text-[var(--rm-ink)]">{meta.label}</div>
+                          <div className="font-bold text-[var(--rm-ink)]">
+                            {t(`hotelStaff.perms.${meta.key}.label`, { defaultValue: meta.label })}
+                          </div>
                           <div className="text-[10px] text-[var(--rm-ink-muted)]">
-                            {meta.description}
+                            {t(`hotelStaff.perms.${meta.key}.desc`, { defaultValue: meta.description })}
                           </div>
                         </div>
                       </label>
@@ -1429,7 +1458,7 @@ export function HotelStaffPage() {
                 onClick={() => setAccessTarget(null)}
                 className="rounded-xl border border-[var(--rm-border)] px-3.5 py-2 text-xs font-bold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelStaff.cancel')}
               </button>
               <button
                 type="submit"
@@ -1437,10 +1466,10 @@ export function HotelStaffPage() {
                 className="rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] disabled:opacity-60 cursor-pointer"
               >
                 {saving
-                  ? 'Enregistrement…'
+                  ? t('hotelStaff.saving')
                   : accessTarget.access
-                    ? 'Mettre à jour l’accès'
-                    : 'Créer l’accès hôtel'}
+                    ? t('hotelStaff.updateAccessBtn')
+                    : t('hotelStaff.createAccessBtn')}
               </button>
             </div>
           </form>
@@ -1457,7 +1486,7 @@ export function HotelStaffPage() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)]">
               <div>
                 <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                  Fiche de paie hôtel
+                  {t('hotelStaff.payrollModalTitle')}
                 </h3>
                 <p className="text-[11px] text-[var(--rm-ink-muted)]">
                   {payrollTarget.fullName} · {payrollTarget.jobTitle}
@@ -1475,7 +1504,7 @@ export function HotelStaffPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Période *
+                    {t('hotelStaff.periodLabel')}
                   </label>
                   <input
                     type="month"
@@ -1489,7 +1518,7 @@ export function HotelStaffPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Statut
+                    {t('hotelStaff.statusLabel')}
                   </label>
                   <select
                     value={payrollForm.status}
@@ -1501,15 +1530,15 @@ export function HotelStaffPage() {
                     }
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   >
-                    <option value="DRAFT">Brouillon</option>
-                    <option value="PAID">Payé</option>
+                    <option value="DRAFT">{t('hotelStaff.draftOption')}</option>
+                    <option value="PAID">{t('hotelStaff.paidOption')}</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Salaire base
+                    {t('hotelStaff.baseSalaryShort')}
                   </label>
                   <input
                     type="number"
@@ -1523,7 +1552,7 @@ export function HotelStaffPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Prime
+                    {t('hotelStaff.bonusLabel')}
                   </label>
                   <input
                     type="number"
@@ -1537,7 +1566,7 @@ export function HotelStaffPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Retenue
+                    {t('hotelStaff.deductionLabel')}
                   </label>
                   <input
                     type="number"
@@ -1551,7 +1580,7 @@ export function HotelStaffPage() {
                 </div>
               </div>
               <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 flex items-center justify-between">
-                <span className="font-semibold text-[var(--rm-ink-muted)]">Net à payer</span>
+                <span className="font-semibold text-[var(--rm-ink-muted)]">{t('hotelStaff.netPayLabel')}</span>
                 <span className="font-extrabold tabular-nums text-[var(--rm-ink)]">
                   {formatFcfa(
                     Math.max(
@@ -1570,14 +1599,14 @@ export function HotelStaffPage() {
                 onClick={() => setPayrollTarget(null)}
                 className="rounded-xl border border-[var(--rm-border)] px-3.5 py-2 text-xs font-bold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelStaff.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={saving}
                 className="rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] disabled:opacity-60 cursor-pointer"
               >
-                {saving ? 'Création…' : 'Enregistrer la paie'}
+                {saving ? t('hotelStaff.creating') : t('hotelStaff.savePayrollBtn')}
               </button>
             </div>
           </form>
@@ -1590,13 +1619,11 @@ export function HotelStaffPage() {
           <div className="w-full max-w-sm rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 shadow-xl space-y-4">
             <div>
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                Retirer {deleteTarget.fullName} ?
+                {t('hotelStaff.deleteConfirmTitle', { name: deleteTarget.fullName })}
               </h3>
               <p className="mt-1 text-xs text-[var(--rm-ink-muted)]">
-                Cette fiche hôtel ({deleteTarget.jobTitle}) sera supprimée.
-                {deleteTarget.access
-                  ? ' Son accès logiciel PMS exclusivement hôtel sera révoqué.'
-                  : ''}
+                {t('hotelStaff.deleteConfirmDesc', { jobTitle: deleteTarget.jobTitle })}
+                {deleteTarget.access ? t('hotelStaff.deleteConfirmRevoke') : ''}
               </p>
             </div>
             <div className="flex items-center justify-end gap-2">
@@ -1605,7 +1632,7 @@ export function HotelStaffPage() {
                 onClick={() => setDeleteTarget(null)}
                 className="rounded-xl border border-[var(--rm-border)] px-3.5 py-2 text-xs font-bold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelStaff.cancel')}
               </button>
               <button
                 type="button"
@@ -1613,7 +1640,7 @@ export function HotelStaffPage() {
                 onClick={() => void handleConfirmDelete()}
                 className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
               >
-                Supprimer
+                {t('hotelStaff.deleteBtn')}
               </button>
             </div>
           </div>

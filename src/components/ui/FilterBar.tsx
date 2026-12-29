@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, Loader2, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import {
   downloadAuthorizedCsv,
@@ -18,20 +19,30 @@ export interface ExportCsvButtonProps {
 export function ExportCsvButton({
   entity,
   params,
-  label = 'Exporter CSV',
+  label,
   className = '',
   testId,
 }: ExportCsvButtonProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [exporting, setExporting] = useState(false);
+  const resolvedLabel = label ?? t('uiShared.filterBar.defaultExportLabel');
 
   const handleExport = async () => {
     setExporting(true);
     try {
       const res = await downloadAuthorizedCsv(entity, params);
-      notify(`Export généré (${res.rowCount} ligne${res.rowCount > 1 ? 's' : ''}).`, 'success');
+      notify(
+        res.rowCount > 1
+          ? t('uiShared.filterBar.exportSuccessMany', { count: res.rowCount })
+          : t('uiShared.filterBar.exportSuccessOne', { count: res.rowCount }),
+        'success',
+      );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Export CSV impossible.', 'error');
+      notify(
+        err instanceof Error ? err.message : t('uiShared.filterBar.exportError'),
+        'error',
+      );
     } finally {
       setExporting(false);
     }
@@ -50,7 +61,7 @@ export function ExportCsvButton({
       ) : (
         <Download className="w-3.5 h-3.5 text-[var(--rm-accent)] shrink-0" />
       )}
-      <span>{exporting ? 'Export…' : label}</span>
+      <span>{exporting ? t('uiShared.filterBar.exporting') : resolvedLabel}</span>
     </button>
   );
 }
@@ -58,7 +69,7 @@ export function ExportCsvButton({
 export function FilterBar({
   search,
   onSearchChange,
-  searchPlaceholder = 'Rechercher…',
+  searchPlaceholder,
   advancedContent,
   onReset,
   hasActiveFilters = false,
@@ -76,6 +87,7 @@ export function FilterBar({
   exportParams?: AuthorizedExportParams;
   extraActions?: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   return (
@@ -87,7 +99,7 @@ export function FilterBar({
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder}
+            placeholder={searchPlaceholder ?? t('uiShared.filterBar.searchPlaceholder')}
             className="w-full h-9 pl-9 pr-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] text-xs text-[var(--rm-ink)] placeholder:text-[var(--rm-ink-muted)] outline-none focus:border-[var(--rm-accent)]"
           />
         </label>
@@ -104,7 +116,7 @@ export function FilterBar({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-            <span>Filtres</span>
+            <span>{t('uiShared.filterBar.filters')}</span>
           </button>
         )}
 
@@ -115,7 +127,7 @@ export function FilterBar({
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-            <span>Réinitialiser</span>
+            <span>{t('uiShared.filterBar.reset')}</span>
           </button>
         )}
 

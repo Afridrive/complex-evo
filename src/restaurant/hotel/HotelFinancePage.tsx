@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -109,6 +110,7 @@ function BreakdownList({
 }
 
 export function HotelFinancePage() {
+  const { t } = useTranslation();
   const { can, hasFeature } = useAuth();
   const { notify } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -191,16 +193,11 @@ export function HotelFinancePage() {
       );
       setSummary(data);
     } catch (err) {
-      notify(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de charger les finances de l’hôtel.',
-        'error',
-      );
+      notify(err instanceof Error ? err.message : t('hotelFinance.loadError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [from, to, notify]);
+  }, [from, to, notify, t]);
 
   useEffect(() => {
     void loadSummary();
@@ -236,7 +233,7 @@ export function HotelFinancePage() {
         },
       );
       if (!res.ok) {
-        throw new Error('Export CSV impossible.');
+        throw new Error(t('hotelFinance.csvExportImpossible'));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -247,9 +244,9 @@ export function HotelFinancePage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      notify('Export CSV téléchargé.', 'success');
+      notify(t('hotelFinance.csvExportDownloaded'), 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur export CSV.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelFinance.csvExportError'), 'error');
     } finally {
       setExporting(false);
     }
@@ -298,18 +295,18 @@ export function HotelFinancePage() {
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        notify('Dépense hôtelière mise à jour.', 'success');
+        notify(t('hotelFinance.expenseUpdated'), 'success');
       } else {
         await apiFetch('/api/restaurant/hotel/finance/expenses', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        notify('Dépense hôtelière enregistrée.', 'success');
+        notify(t('hotelFinance.expenseCreated'), 'success');
       }
       setExpenseModalOpen(false);
       await loadSummary();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Enregistrement impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelFinance.saveError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -322,11 +319,11 @@ export function HotelFinancePage() {
       await apiFetch(`/api/restaurant/hotel/finance/expenses/${confirmDelete.id}`, {
         method: 'DELETE',
       });
-      notify('Dépense supprimée.', 'success');
+      notify(t('hotelFinance.expenseDeleted'), 'success');
       setConfirmDelete(null);
       await loadSummary();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelFinance.deleteError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -348,10 +345,10 @@ export function HotelFinancePage() {
 
   const viewTitle =
     viewMode === 'management'
-      ? 'Hôtel — Gestion intégrée (12 modules)'
+      ? t('hotelFinance.titleManagement')
       : viewMode === 'b2b'
-        ? 'Hôtel — Finances, B2B & FNE'
-        : 'Hôtel — Finances & Trésorerie';
+        ? t('hotelFinance.titleB2b')
+        : t('hotelFinance.titleHotel');
 
   return (
     <RestaurantLayout
@@ -366,7 +363,7 @@ export function HotelFinancePage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Actualiser</span>
+              <span>{t('hotelFinance.refresh')}</span>
             </button>
             <button
               type="button"
@@ -375,7 +372,7 @@ export function HotelFinancePage() {
               className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] px-3 text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer whitespace-nowrap no-print"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Imprimer</span>
+              <span>{t('hotelFinance.print')}</span>
             </button>
             <button
               type="button"
@@ -384,7 +381,7 @@ export function HotelFinancePage() {
               className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] px-3 text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] disabled:opacity-50 cursor-pointer whitespace-nowrap no-print"
             >
               <Download className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-              <span>Export CSV</span>
+              <span>{t('hotelFinance.exportCsv')}</span>
             </button>
             {canWrite && (
               <button
@@ -393,7 +390,7 @@ export function HotelFinancePage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#185849] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Nouvelle dépense</span>
+                <span>{t('hotelFinance.newExpense')}</span>
               </button>
             )}
           </div>
@@ -417,7 +414,7 @@ export function HotelFinancePage() {
             }`}
           >
             <Wallet className="w-3.5 h-3.5" />
-            <span>Finances Hôtel</span>
+            <span>{t('hotelFinance.modeHotel')}</span>
           </button>
           <button
             type="button"
@@ -430,7 +427,7 @@ export function HotelFinancePage() {
             }`}
           >
             <Briefcase className="w-3.5 h-3.5" />
-            <span>Gestion intégrée (12 modules)</span>
+            <span>{t('hotelFinance.modeManagement')}</span>
           </button>
           <button
             type="button"
@@ -443,7 +440,7 @@ export function HotelFinancePage() {
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Comptabilité SYSCOHADA</span>
+            <span>{t('hotelFinance.modeAccounting')}</span>
           </button>
           <button
             type="button"
@@ -456,7 +453,7 @@ export function HotelFinancePage() {
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Finances, B2B & FNE</span>
+            <span>{t('hotelFinance.modeB2b')}</span>
           </button>
         </div>
 
@@ -464,11 +461,10 @@ export function HotelFinancePage() {
           <div className="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/20 p-8 text-center space-y-2">
             <Lock className="w-7 h-7 mx-auto text-amber-600" />
             <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-              Option « Comptabilité & Finance » requise
+              {t('hotelFinance.optionRequiredTitle')}
             </h3>
             <p className="text-xs text-[var(--rm-ink-muted)] max-w-md mx-auto">
-              Les 12 modules de gestion intégrée et la facturation B2B & FNE nécessitent
-              l’activation de l’option Comptabilité & Finance sur votre abonnement.
+              {t('hotelFinance.optionRequiredDesc')}
             </p>
           </div>
         ) : viewMode === 'management' ? (
@@ -498,10 +494,10 @@ export function HotelFinancePage() {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: '7d', label: '7 jours' },
-                { id: '30d', label: '30 jours' },
-                { id: 'month', label: 'Mois en cours' },
-                { id: '90d', label: '90 jours' },
+                { id: '7d', label: t('hotelFinance.preset7d') },
+                { id: '30d', label: t('hotelFinance.preset30d') },
+                { id: 'month', label: t('hotelFinance.presetMonth') },
+                { id: '90d', label: t('hotelFinance.preset90d') },
               ] as const
             ).map((p) => (
               <button
@@ -515,14 +511,14 @@ export function HotelFinancePage() {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label className="text-[var(--rm-ink-muted)] font-semibold">Du</label>
+            <label className="text-[var(--rm-ink-muted)] font-semibold">{t('hotelFinance.fromLabel')}</label>
             <input
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-1.5 text-[var(--rm-ink)]"
             />
-            <label className="text-[var(--rm-ink-muted)] font-semibold">au</label>
+            <label className="text-[var(--rm-ink-muted)] font-semibold">{t('hotelFinance.toLabel')}</label>
             <input
               type="date"
               value={to}
@@ -537,7 +533,7 @@ export function HotelFinancePage() {
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                CA Hôtel facturé
+                {t('hotelFinance.kpiBilledRevenue')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-[#2E8A73] dark:text-[#56C0A6] flex items-center justify-center">
                 <BarChart3 className="w-4 h-4" />
@@ -547,15 +543,17 @@ export function HotelFinancePage() {
               {summary ? formatFcfa(summary.billedTotalXof) : '—'}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              Nuitées : {formatFcfa(summary?.roomRevenueXof ?? 0)} · Extras :{' '}
-              {formatFcfa(summary?.extrasRevenueXof ?? 0)}
+              {t('hotelFinance.kpiBilledSub', {
+                rooms: formatFcfa(summary?.roomRevenueXof ?? 0),
+                extras: formatFcfa(summary?.extrasRevenueXof ?? 0),
+              })}
             </p>
           </div>
 
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                Encaissements reçus
+                {t('hotelFinance.kpiCollected')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center">
                 <ArrowUpRight className="w-4 h-4" />
@@ -565,7 +563,7 @@ export function HotelFinancePage() {
               {summary ? formatFcfa(summary.collectedTotalXof) : '—'}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              Taux de recouvrement :{' '}
+              {t('hotelFinance.kpiCollectionRate')}{' '}
               <span className="font-bold text-[var(--rm-ink)]">
                 {summary?.collectionRatePercent ?? 0}%
               </span>
@@ -575,7 +573,7 @@ export function HotelFinancePage() {
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                Dépenses & charges Hôtel
+                {t('hotelFinance.kpiExpenses')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center">
                 <ArrowDownRight className="w-4 h-4" />
@@ -585,14 +583,14 @@ export function HotelFinancePage() {
               {summary ? formatFcfa(summary.expensesTotalXof) : '—'}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              {summary?.expenses.length ?? 0} dépense(s) enregistrée(s)
+              {t('hotelFinance.kpiExpensesCount', { count: summary?.expenses.length ?? 0 })}
             </p>
           </div>
 
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                Trésorerie nette Hôtel
+                {t('hotelFinance.kpiNetCash')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-[var(--rm-accent-soft)] text-[#1F6F5C] dark:text-[#56C0A6] flex items-center justify-center">
                 <Wallet className="w-4 h-4" />
@@ -608,8 +606,10 @@ export function HotelFinancePage() {
               {summary ? formatFcfa(summary.netCashFlowXof) : '—'}
             </p>
             <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)]">
-              Marge exploit. : {formatFcfa(summary?.netOperatingMarginXof ?? 0)} (
-              {summary?.marginPercent ?? 0}%)
+              {t('hotelFinance.kpiOperatingMargin', {
+                amount: formatFcfa(summary?.netOperatingMarginXof ?? 0),
+                pct: summary?.marginPercent ?? 0,
+              })}
             </p>
           </div>
         </div>
@@ -618,7 +618,7 @@ export function HotelFinancePage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              ADR (Prix moy. / nuit)
+              {t('hotelFinance.kpiAdr')}
             </p>
             <p className="mt-1 text-base font-extrabold text-[var(--rm-ink)]">
               {formatFcfa(summary?.adrXof ?? 0)}
@@ -626,7 +626,7 @@ export function HotelFinancePage() {
           </div>
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              RevPAR (Rev. / ch. dispo.)
+              {t('hotelFinance.kpiRevPar')}
             </p>
             <p className="mt-1 text-base font-extrabold text-[var(--rm-ink)]">
               {formatFcfa(summary?.revParXof ?? 0)}
@@ -634,15 +634,18 @@ export function HotelFinancePage() {
           </div>
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Nuitées / Séjours
+              {t('hotelFinance.kpiNightsStays')}
             </p>
             <p className="mt-1 text-base font-extrabold text-[var(--rm-ink)]">
-              {summary?.nightsSold ?? 0} nuits · {summary?.staysCount ?? 0} séj.
+              {t('hotelFinance.kpiNightsStaysValue', {
+                nights: summary?.nightsSold ?? 0,
+                stays: summary?.staysCount ?? 0,
+              })}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-4 py-3">
             <p className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-              Créances clients à encaisser
+              {t('hotelFinance.kpiReceivables')}
             </p>
             <p className="mt-1 text-base font-extrabold text-[#1F6F5C] dark:text-[#56C0A6]">
               {formatFcfa(summary?.pendingBalanceXof ?? 0)}
@@ -654,32 +657,32 @@ export function HotelFinancePage() {
         <div className="inline-flex flex-wrap rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-1 gap-1">
           {(
             [
-              { id: 'overview', label: 'Synthèse & analyses' },
+              { id: 'overview', label: t('hotelFinance.tabOverview') },
               {
                 id: 'expenses',
-                label: `Dépenses Hôtel (${summary?.expenses.length ?? 0})`,
+                label: t('hotelFinance.tabExpenses', { count: summary?.expenses.length ?? 0 }),
               },
               {
                 id: 'payments',
-                label: `Encaissements (${summary?.payments.length ?? 0})`,
+                label: t('hotelFinance.tabPayments', { count: summary?.payments.length ?? 0 }),
               },
               {
                 id: 'receivables',
-                label: `Créances (${summary?.pendingStaysCount ?? 0})`,
+                label: t('hotelFinance.tabReceivables', { count: summary?.pendingStaysCount ?? 0 }),
               },
             ] as Array<{ id: FinanceTab; label: string }>
-          ).map((t) => (
+          ).map((tabItem) => (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => setActiveTab(tabItem.id)}
               className={`rounded-lg px-3.5 py-2 text-xs font-bold cursor-pointer ${
-                activeTab === t.id
+                activeTab === tabItem.id
                   ? 'bg-[#1D2623] text-white dark:bg-[#2E8A73]'
                   : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
               }`}
             >
-              {t.label}
+              {tabItem.label}
             </button>
           ))}
         </div>
@@ -689,21 +692,21 @@ export function HotelFinancePage() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <BreakdownList
-                title="Revenus par catégorie de folio"
+                title={t('hotelFinance.revenueByCategoryTitle')}
                 items={summary?.revenueByCategory || []}
-                emptyLabel="Aucun revenu facturé sur cette période."
+                emptyLabel={t('hotelFinance.revenueByCategoryEmpty')}
                 barColor="fill-[#2E8A73]"
               />
               <BreakdownList
-                title="Encaissements par moyen de paiement"
+                title={t('hotelFinance.paymentsByMethodTitle')}
                 items={summary?.paymentsByMethod || []}
-                emptyLabel="Aucun encaissement sur cette période."
+                emptyLabel={t('hotelFinance.paymentsByMethodEmpty')}
                 barColor="fill-emerald-500"
               />
               <BreakdownList
-                title="Dépenses par poste hôtelier"
+                title={t('hotelFinance.expensesByCategoryTitle')}
                 items={summary?.expensesByCategory || []}
-                emptyLabel="Aucune dépense saisie sur cette période."
+                emptyLabel={t('hotelFinance.expensesByCategoryEmpty')}
                 barColor="fill-[#1F6F5C]"
               />
             </div>
@@ -714,16 +717,16 @@ export function HotelFinancePage() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-extrabold text-[var(--rm-ink)] flex items-center gap-2">
                     <TrendingUp className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-                    <span>Encaissements vs Dépenses (par jour)</span>
+                    <span>{t('hotelFinance.dailyCashTitle')}</span>
                   </h3>
                   <div className="flex items-center gap-3 text-[11px] font-semibold text-[var(--rm-ink-muted)]">
                     <span className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#2E8A73]" />
-                      Entrées
+                      {t('hotelFinance.legendIn')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#1F6F5C]" />
-                      Sorties
+                      {t('hotelFinance.legendOut')}
                     </span>
                   </div>
                 </div>
@@ -786,7 +789,7 @@ export function HotelFinancePage() {
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--rm-ink-muted)] py-6 text-center">
-                    Aucun mouvement financier enregistré sur cette période.
+                    {t('hotelFinance.dailyCashEmpty')}
                   </p>
                 )}
               </div>
@@ -794,18 +797,18 @@ export function HotelFinancePage() {
               {/* Performance par type de chambre */}
               <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
                 <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                  Performance par type de chambre
+                  {t('hotelFinance.roomTypePerfTitle')}
                 </h3>
                 {summary && summary.roomTypePerformance.length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                         <tr>
-                          <th className="py-2 font-bold">Catégorie</th>
-                          <th className="py-2 font-bold text-right">Séjours</th>
-                          <th className="py-2 font-bold text-right">Nuitées</th>
-                          <th className="py-2 font-bold text-right">Tarif moy.</th>
-                          <th className="py-2 font-bold text-right">CA Nuitées</th>
+                          <th className="py-2 font-bold">{t('hotelFinance.colCategory')}</th>
+                          <th className="py-2 font-bold text-right">{t('hotelFinance.colStays')}</th>
+                          <th className="py-2 font-bold text-right">{t('hotelFinance.colNights')}</th>
+                          <th className="py-2 font-bold text-right">{t('hotelFinance.colAvgRate')}</th>
+                          <th className="py-2 font-bold text-right">{t('hotelFinance.colRoomRevenue')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--rm-border)]">
@@ -829,7 +832,7 @@ export function HotelFinancePage() {
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--rm-ink-muted)] py-6 text-center">
-                    Aucun séjour comptabilisé sur cette période.
+                    {t('hotelFinance.roomTypePerfEmpty')}
                   </p>
                 )}
               </div>
@@ -850,7 +853,7 @@ export function HotelFinancePage() {
                     : 'bg-[var(--rm-surface)] text-[var(--rm-ink)] border-[var(--rm-border)]'
                 }`}
               >
-                Toutes
+                {t('hotelFinance.filterAll')}
               </button>
               {(Object.keys(HOTEL_EXPENSE_CATEGORY_LABELS) as HotelExpenseCategory[]).map(
                 (cat) => (
@@ -864,7 +867,7 @@ export function HotelFinancePage() {
                         : 'bg-[var(--rm-surface)] text-[var(--rm-ink)] border-[var(--rm-border)]'
                     }`}
                   >
-                    {HOTEL_EXPENSE_CATEGORY_LABELS[cat]}
+                    {t(`hotelEnums.expenseCategory.${cat}`, { defaultValue: HOTEL_EXPENSE_CATEGORY_LABELS[cat] })}
                   </button>
                 ),
               )}
@@ -875,14 +878,14 @@ export function HotelFinancePage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                     <tr>
-                      <th className="px-4 py-3 font-bold">Date</th>
-                      <th className="px-4 py-3 font-bold">Catégorie</th>
-                      <th className="px-4 py-3 font-bold">Description</th>
-                      <th className="px-4 py-3 font-bold">Fournisseur</th>
-                      <th className="px-4 py-3 font-bold">Paiement</th>
-                      <th className="px-4 py-3 font-bold text-right">Montant</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelFinance.colDate')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelFinance.colCategory')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelFinance.colDescription')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelFinance.colSupplier')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelFinance.colPayment')}</th>
+                      <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colAmount')}</th>
                       {canWrite && (
-                        <th className="px-4 py-3 font-bold text-right">Actions</th>
+                        <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colActions')}</th>
                       )}
                     </tr>
                   </thead>
@@ -894,7 +897,7 @@ export function HotelFinancePage() {
                             {formatShortDateFr(exp.expenseDate)}
                           </td>
                           <td className="px-4 py-3 font-semibold text-[var(--rm-ink-muted)]">
-                            {HOTEL_EXPENSE_CATEGORY_LABELS[exp.category]}
+                            {t(`hotelEnums.expenseCategory.${exp.category}`, { defaultValue: HOTEL_EXPENSE_CATEGORY_LABELS[exp.category] })}
                           </td>
                           <td className="px-4 py-3">
                             <p className="font-bold text-[var(--rm-ink)]">
@@ -902,7 +905,7 @@ export function HotelFinancePage() {
                             </p>
                             {exp.reference && (
                               <p className="font-mono text-[10px] text-[var(--rm-ink-muted)]">
-                                Réf. {exp.reference}
+                                {t('hotelFinance.refPrefix', { ref: exp.reference })}
                               </p>
                             )}
                           </td>
@@ -910,7 +913,7 @@ export function HotelFinancePage() {
                             {exp.supplier || '—'}
                           </td>
                           <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            {HOTEL_PAYMENT_METHOD_LABELS[exp.paymentMethod]}
+                            {t(`hotelEnums.paymentMethod.${exp.paymentMethod}`, { defaultValue: HOTEL_PAYMENT_METHOD_LABELS[exp.paymentMethod] })}
                           </td>
                           <td className="px-4 py-3 text-right font-extrabold text-rose-600 dark:text-rose-400">
                             {formatFcfa(exp.amountXof)}
@@ -922,7 +925,7 @@ export function HotelFinancePage() {
                                   type="button"
                                   onClick={() => openEditExpense(exp)}
                                   className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer"
-                                  aria-label="Modifier la dépense"
+                                  aria-label={t('hotelFinance.editExpenseAria')}
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
@@ -930,7 +933,7 @@ export function HotelFinancePage() {
                                   type="button"
                                   onClick={() => setConfirmDelete(exp)}
                                   className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                  aria-label="Supprimer la dépense"
+                                  aria-label={t('hotelFinance.deleteExpenseAria')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -945,7 +948,7 @@ export function HotelFinancePage() {
                           colSpan={canWrite ? 7 : 6}
                           className="px-4 py-10 text-center text-[var(--rm-ink-muted)]"
                         >
-                          Aucune dépense hôtelière enregistrée sur cette période.
+                          {t('hotelFinance.expensesEmpty')}
                         </td>
                       </tr>
                     )}
@@ -963,13 +966,13 @@ export function HotelFinancePage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                   <tr>
-                    <th className="px-4 py-3 font-bold">Date</th>
-                    <th className="px-4 py-3 font-bold">Séjour</th>
-                    <th className="px-4 py-3 font-bold">Client</th>
-                    <th className="px-4 py-3 font-bold">Chambre</th>
-                    <th className="px-4 py-3 font-bold">Mode</th>
-                    <th className="px-4 py-3 font-bold">Référence</th>
-                    <th className="px-4 py-3 font-bold text-right">Montant</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colDate')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colStay')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colGuest')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colRoom')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colMethod')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colReference')}</th>
+                    <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colAmount')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--rm-border)]">
@@ -991,10 +994,10 @@ export function HotelFinancePage() {
                           {p.guestName}
                         </td>
                         <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                          {p.roomNumber ? `Ch. ${p.roomNumber}` : '—'}
+                          {p.roomNumber ? t('hotelFinance.roomShort', { number: p.roomNumber }) : '—'}
                         </td>
                         <td className="px-4 py-3 text-[var(--rm-ink)]">
-                          {HOTEL_PAYMENT_METHOD_LABELS[p.method]}
+                          {t(`hotelEnums.paymentMethod.${p.method}`, { defaultValue: HOTEL_PAYMENT_METHOD_LABELS[p.method] })}
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] text-[var(--rm-ink-muted)]">
                           {p.reference || '—'}
@@ -1010,7 +1013,7 @@ export function HotelFinancePage() {
                         colSpan={7}
                         className="px-4 py-10 text-center text-[var(--rm-ink-muted)]"
                       >
-                        Aucun encaissement hôtelier sur cette période.
+                        {t('hotelFinance.paymentsEmpty')}
                       </td>
                     </tr>
                   )}
@@ -1027,15 +1030,15 @@ export function HotelFinancePage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                   <tr>
-                    <th className="px-4 py-3 font-bold">Référence</th>
-                    <th className="px-4 py-3 font-bold">Client</th>
-                    <th className="px-4 py-3 font-bold">Chambre</th>
-                    <th className="px-4 py-3 font-bold">Départ</th>
-                    <th className="px-4 py-3 font-bold">Statut</th>
-                    <th className="px-4 py-3 font-bold text-right">Facturé</th>
-                    <th className="px-4 py-3 font-bold text-right">Payé</th>
-                    <th className="px-4 py-3 font-bold text-right">Reste dû</th>
-                    <th className="px-4 py-3 font-bold text-right">Action</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colReference')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colGuest')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colRoom')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colCheckOut')}</th>
+                    <th className="px-4 py-3 font-bold">{t('hotelFinance.colStatus')}</th>
+                    <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colBilled')}</th>
+                    <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colPaid')}</th>
+                    <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colBalanceDue')}</th>
+                    <th className="px-4 py-3 font-bold text-right">{t('hotelFinance.colAction')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--rm-border)]">
@@ -1049,7 +1052,7 @@ export function HotelFinancePage() {
                           {s.guestName}
                         </td>
                         <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                          Ch. {s.roomNumber}
+                          {t('hotelFinance.roomShort', { number: s.roomNumber })}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {formatShortDateFr(s.checkOutDate)}
@@ -1058,7 +1061,7 @@ export function HotelFinancePage() {
                           <span
                             className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${STAY_STATUS_BADGE[s.status]}`}
                           >
-                            {HOTEL_STAY_STATUS_LABELS[s.status]}
+                            {t(`hotelEnums.stayStatus.${s.status}`, { defaultValue: HOTEL_STAY_STATUS_LABELS[s.status] })}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -1076,7 +1079,7 @@ export function HotelFinancePage() {
                             className="inline-flex items-center gap-1 rounded-lg bg-[#2E8A73] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#23725E]"
                           >
                             <Receipt className="w-3 h-3" />
-                            <span>Encaisser</span>
+                            <span>{t('hotelFinance.collectBtn')}</span>
                           </Link>
                         </td>
                       </tr>
@@ -1089,7 +1092,7 @@ export function HotelFinancePage() {
                       >
                         <div className="inline-flex items-center gap-2">
                           <AlertCircle className="w-4 h-4 text-emerald-500" />
-                          <span>Aucune créance en attente : tous les folios sont soldés.</span>
+                          <span>{t('hotelFinance.receivablesEmpty')}</span>
                         </div>
                       </td>
                     </tr>
@@ -1110,8 +1113,8 @@ export function HotelFinancePage() {
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
                 {editingExpense
-                  ? 'Modifier la dépense hôtelière'
-                  : 'Nouvelle dépense hôtelière'}
+                  ? t('hotelFinance.editExpenseTitle')
+                  : t('hotelFinance.newExpenseTitle')}
               </h3>
               <button
                 type="button"
@@ -1125,7 +1128,7 @@ export function HotelFinancePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Catégorie
+                    {t('hotelFinance.fieldCategory')}
                   </label>
                   <select
                     value={expenseForm.category}
@@ -1141,14 +1144,14 @@ export function HotelFinancePage() {
                       Object.keys(HOTEL_EXPENSE_CATEGORY_LABELS) as HotelExpenseCategory[]
                     ).map((cat) => (
                       <option key={cat} value={cat}>
-                        {HOTEL_EXPENSE_CATEGORY_LABELS[cat]}
+                        {t(`hotelEnums.expenseCategory.${cat}`, { defaultValue: HOTEL_EXPENSE_CATEGORY_LABELS[cat] })}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Date
+                    {t('hotelFinance.fieldDate')}
                   </label>
                   <input
                     required
@@ -1163,7 +1166,7 @@ export function HotelFinancePage() {
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Description / Libellé
+                  {t('hotelFinance.fieldDescription')}
                 </label>
                 <input
                   required
@@ -1172,14 +1175,14 @@ export function HotelFinancePage() {
                   onChange={(e) =>
                     setExpenseForm({ ...expenseForm, description: e.target.value })
                   }
-                  placeholder="Ex. Blanchisserie draps et serviettes"
+                  placeholder={t('hotelFinance.descriptionPlaceholder')}
                   className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Montant (FCFA)
+                    {t('hotelFinance.fieldAmount')}
                   </label>
                   <input
                     required
@@ -1197,7 +1200,7 @@ export function HotelFinancePage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Mode de paiement
+                    {t('hotelFinance.fieldPaymentMethod')}
                   </label>
                   <select
                     value={expenseForm.paymentMethod}
@@ -1212,7 +1215,7 @@ export function HotelFinancePage() {
                     {(Object.keys(HOTEL_PAYMENT_METHOD_LABELS) as HotelPaymentMethod[]).map(
                       (m) => (
                         <option key={m} value={m}>
-                          {HOTEL_PAYMENT_METHOD_LABELS[m]}
+                          {t(`hotelEnums.paymentMethod.${m}`, { defaultValue: HOTEL_PAYMENT_METHOD_LABELS[m] })}
                         </option>
                       ),
                     )}
@@ -1222,7 +1225,7 @@ export function HotelFinancePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Fournisseur
+                    {t('hotelFinance.fieldSupplier')}
                   </label>
                   <input
                     type="text"
@@ -1235,7 +1238,7 @@ export function HotelFinancePage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Référence facture / reçu
+                    {t('hotelFinance.fieldReference')}
                   </label>
                   <input
                     type="text"
@@ -1249,7 +1252,7 @@ export function HotelFinancePage() {
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Notes
+                  {t('hotelFinance.fieldNotes')}
                 </label>
                 <textarea
                   rows={2}
@@ -1266,14 +1269,14 @@ export function HotelFinancePage() {
                   onClick={() => setExpenseModalOpen(false)}
                   className="rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
                 >
-                  Annuler
+                  {t('hotelFinance.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="rounded-xl bg-[#1F6F5C] px-4 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? 'Enregistrement…' : 'Enregistrer'}
+                  {saving ? t('hotelFinance.saving') : t('hotelFinance.save')}
                 </button>
               </div>
             </form>
@@ -1286,11 +1289,13 @@ export function HotelFinancePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4 shadow-2xl">
             <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-              Supprimer cette dépense ?
+              {t('hotelFinance.deleteConfirmTitle')}
             </h3>
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              « {confirmDelete.description} » ({formatFcfa(confirmDelete.amountXof)}) sera
-              définitivement retirée des charges de l’hôtel.
+              {t('hotelFinance.deleteConfirmDesc', {
+                desc: confirmDelete.description,
+                amount: formatFcfa(confirmDelete.amountXof),
+              })}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -1298,7 +1303,7 @@ export function HotelFinancePage() {
                 onClick={() => setConfirmDelete(null)}
                 className="rounded-xl border border-[var(--rm-border)] px-4 py-2 text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelFinance.cancel')}
               </button>
               <button
                 type="button"
@@ -1306,7 +1311,7 @@ export function HotelFinancePage() {
                 onClick={() => void handleDeleteExpense()}
                 className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
               >
-                Supprimer
+                {t('hotelFinance.deleteBtn')}
               </button>
             </div>
           </div>

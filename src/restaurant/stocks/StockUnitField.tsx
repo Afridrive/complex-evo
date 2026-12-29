@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ALL_PRESET_UNITS, STOCK_UNIT_GROUPS } from './stockTypes';
 
 export function StockUnitField({
@@ -10,6 +11,7 @@ export function StockUnitField({
   onChange: (next: string) => void;
   testId?: string;
 }) {
+  const { t } = useTranslation();
   const isPreset = ALL_PRESET_UNITS.has(value);
   const [customMode, setCustomMode] = useState(!isPreset && value.length > 0);
 
@@ -18,9 +20,9 @@ export function StockUnitField({
   }, [value]);
 
   const activeCategoryLabel = customMode
-    ? 'Personnalisée'
+    ? t('uiMenus.stockUnitField.customCategory')
     : STOCK_UNIT_GROUPS.find((g) => g.options.some((o) => o.value === value))
-        ?.label || 'Unité';
+        ?.label || t('uiMenus.stockUnitField.defaultCategory');
 
   return (
     <div className="space-y-1.5">
@@ -48,26 +50,26 @@ export function StockUnitField({
             ))}
           </optgroup>
         ))}
-        <option value="__CUSTOM__">Autre unité personnalisée…</option>
+        <option value="__CUSTOM__">{t('uiMenus.stockUnitField.customOption')}</option>
       </select>
       {customMode && (
         <input
           required
           type="text"
           maxLength={24}
-          placeholder="Ex: bidon, pot, douzaine..."
+          placeholder={t('uiMenus.stockUnitField.customPlaceholder')}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="w-full px-3 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
         />
       )}
       <p className="text-[11px] text-[var(--rm-ink-muted)]">
-        Type :{' '}
+        {t('uiMenus.stockUnitField.typeLabel')}{' '}
         <span className="font-semibold text-[var(--rm-ink)]">
           {activeCategoryLabel}
         </span>
         {' · '}
-        <span>Poulets (unité, demi-poulet, kg) · Poissons (unité, kg) · Viandes (kg) · Boissons (bouteille, canette, L)</span>
+        <span>{t('uiMenus.stockUnitField.hint')}</span>
       </p>
     </div>
   );

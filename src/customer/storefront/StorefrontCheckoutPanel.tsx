@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CreditCard,
   Gift,
@@ -117,6 +118,8 @@ export function StorefrontCheckoutPanel({
   onClose,
   onSubmit,
 }: StorefrontCheckoutPanelProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       className="fixed inset-0 z-50 bg-[#0F1413]/70 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -129,7 +132,12 @@ export function StorefrontCheckoutPanel({
       >
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-[var(--rm-ink)]">
-            Finaliser ma commande ({orderType === 'DELIVERY' ? 'Livraison' : 'Click & Collect'})
+            {t('storefrontCheckout.title', {
+              mode:
+                orderType === 'DELIVERY'
+                  ? t('storefrontCheckout.modeDelivery')
+                  : t('storefrontCheckout.modePickup'),
+            })}
           </h3>
           <button
             type="button"
@@ -149,7 +157,7 @@ export function StorefrontCheckoutPanel({
               <div className="min-w-0">
                 <p className="font-bold text-[var(--rm-ink)]">
                   {c.kind === 'COMBO'
-                    ? `Formule · ${c.combo?.name}`
+                    ? t('storefrontCheckout.comboPrefix', { name: c.combo?.name || '' })
                     : c.portionLabel
                       ? `${c.item?.name} · ${c.portionLabel}`
                       : c.item?.name}
@@ -193,14 +201,14 @@ export function StorefrontCheckoutPanel({
 
         <div className="space-y-2.5">
           <p className="text-xs font-bold text-[var(--rm-ink)]">
-            Vos coordonnées de contact
+            {t('storefrontCheckout.contactTitle')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input
               type="text"
               required
               data-testid="customer-name-input"
-              placeholder="Nom complet *"
+              placeholder={t('storefrontCheckout.namePlaceholder')}
               value={customerName}
               onChange={(e) => onChangeCustomerName(e.target.value)}
               className="px-3 py-2.5 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -209,7 +217,7 @@ export function StorefrontCheckoutPanel({
               type="tel"
               required
               data-testid="customer-phone-input"
-              placeholder="Téléphone * (ex. 0700000000)"
+              placeholder={t('storefrontCheckout.phonePlaceholder')}
               value={customerPhone}
               onChange={(e) => onChangeCustomerPhone(e.target.value)}
               className="px-3 py-2.5 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -218,7 +226,7 @@ export function StorefrontCheckoutPanel({
           <input
             type="email"
             data-testid="customer-email-input"
-            placeholder="Adresse e-mail (confirmation & reçu de commande)"
+            placeholder={t('storefrontCheckout.emailPlaceholder')}
             value={customerEmail}
             onChange={(e) => onChangeCustomerEmail(e.target.value)}
             className="w-full px-3 py-2.5 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -228,7 +236,7 @@ export function StorefrontCheckoutPanel({
         {orderType === 'CLICK_COLLECT' ? (
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[var(--rm-ink)]">
-              Créneau de retrait
+              {t('storefrontCheckout.pickupSlotLabel')}
             </label>
             <select
               value={scheduledSlot}
@@ -247,7 +255,7 @@ export function StorefrontCheckoutPanel({
             {restaurant.deliveryZones.length > 0 && (
               <div className="space-y-1">
                 <label className="text-xs font-bold text-[var(--rm-ink)]">
-                  Tarification / Zone de livraison
+                  {t('storefrontCheckout.deliveryZoneLabel')}
                 </label>
                 <select
                   value={selectedZoneId}
@@ -256,12 +264,18 @@ export function StorefrontCheckoutPanel({
                   className="w-full px-3 py-2.5 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
                 >
                   <option value="">
-                    Calcul automatique selon distance Google Maps (Base{' '}
-                    {formatFcfa(baseDeliveryFee)} + {formatFcfa(perKmDeliveryFee)}/km)
+                    {t('storefrontCheckout.autoDistanceOption', {
+                      base: formatFcfa(baseDeliveryFee),
+                      perKm: formatFcfa(perKmDeliveryFee),
+                    })}
                   </option>
                   {restaurant.deliveryZones.map((z) => (
                     <option key={z.id} value={z.id}>
-                      {z.name} (repli {formatFcfa(z.feeXof)} · min {formatFcfa(z.minOrderXof)})
+                      {t('storefrontCheckout.zoneFallbackOption', {
+                        name: z.name,
+                        fee: formatFcfa(z.feeXof),
+                        min: formatFcfa(z.minOrderXof),
+                      })}
                     </option>
                   ))}
                 </select>
@@ -289,7 +303,7 @@ export function StorefrontCheckoutPanel({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[var(--rm-ink)] flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-[#23725E] dark:text-[#56C0A6]" />
-                  <span>Calcul dynamique des frais de livraison</span>
+                  <span>{t('storefrontCheckout.dynamicFeeTitle')}</span>
                 </span>
                 <button
                   type="button"
@@ -303,14 +317,13 @@ export function StorefrontCheckoutPanel({
                   ) : (
                     <RefreshCw className="w-3 h-3" />
                   )}
-                  <span>Calculer</span>
+                  <span>{t('storefrontCheckout.calculateBtn')}</span>
                 </button>
               </div>
 
               {deliveryQuote.loading ? (
                 <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                  Calcul de la distance Google Maps entre {restaurant.name} et
-                  votre adresse…
+                  {t('storefrontCheckout.calculatingMsg', { name: restaurant.name })}
                 </p>
               ) : deliveryQuote.error ? (
                 <p className="text-[11px] text-[#D97706]">
@@ -321,9 +334,13 @@ export function StorefrontCheckoutPanel({
                   {deliveryQuote.data.distanceKm !== null ? (
                     <div className="flex items-center justify-between gap-2 font-semibold text-[var(--rm-ink)] tabular-nums">
                       <span>
-                        Distance : {deliveryQuote.data.distanceKm.toFixed(1)} km
+                        {t('storefrontCheckout.distanceLine', {
+                          km: deliveryQuote.data.distanceKm.toFixed(1),
+                        })}
                         {deliveryQuote.data.durationMinutes
-                          ? ` · ~${deliveryQuote.data.durationMinutes} min`
+                          ? t('storefrontCheckout.durationSuffix', {
+                              min: deliveryQuote.data.durationMinutes,
+                            })
                           : ''}
                       </span>
                       <span className="text-[#23725E] dark:text-[#56C0A6] font-extrabold">
@@ -332,35 +349,39 @@ export function StorefrontCheckoutPanel({
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2 font-semibold text-[var(--rm-ink)] tabular-nums">
-                      <span>Tarif estimé (précisez sur la carte pour la distance)</span>
+                      <span>{t('storefrontCheckout.estimatedRateLabel')}</span>
                       <span className="text-[#23725E] dark:text-[#56C0A6] font-extrabold">
                         {formatFcfa(deliveryQuote.data.deliveryFeeXof)}
                       </span>
                     </div>
                   )}
                   <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                    Base {formatFcfa(deliveryQuote.data.baseFeeXof)} +{' '}
-                    {formatFcfa(deliveryQuote.data.perKmFeeXof)}/km ·{' '}
-                    {deliveryQuote.data.provider === 'GOOGLE_ROUTES'
-                      ? 'Itinéraire Google Maps Routes'
-                      : deliveryQuote.data.provider === 'HAVERSINE_FALLBACK'
-                        ? 'Distance routière estimée via coordonnées GPS'
-                        : 'Tarif de repli'}
+                    {t('storefrontCheckout.basePlusPerKm', {
+                      base: formatFcfa(deliveryQuote.data.baseFeeXof),
+                      perKm: formatFcfa(deliveryQuote.data.perKmFeeXof),
+                      provider:
+                        deliveryQuote.data.provider === 'GOOGLE_ROUTES'
+                          ? t('storefrontCheckout.providerGoogle')
+                          : deliveryQuote.data.provider === 'HAVERSINE_FALLBACK'
+                            ? t('storefrontCheckout.providerHaversine')
+                            : t('storefrontCheckout.providerFallback'),
+                    })}
                   </p>
                   {deliveryQuote.data.outOfRange && (
                     <p
                       data-testid="delivery-out-of-range-error"
                       className="text-[11px] font-bold text-[#C24B4B]"
                     >
-                      Votre adresse dépasse le rayon maximal de livraison (
-                      {deliveryQuote.data.maxKm} km).
+                      {t('storefrontCheckout.outOfRange', { maxKm: deliveryQuote.data.maxKm })}
                     </p>
                   )}
                 </div>
               ) : (
                 <p className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-                  Base {formatFcfa(baseDeliveryFee)} + {formatFcfa(perKmDeliveryFee)}
-                  /km · Saisissez votre adresse ou cliquez sur « Ma position GPS ».
+                  {t('storefrontCheckout.defaultFeeHint', {
+                    base: formatFcfa(baseDeliveryFee),
+                    perKm: formatFcfa(perKmDeliveryFee),
+                  })}
                 </p>
               )}
             </div>
@@ -373,7 +394,7 @@ export function StorefrontCheckoutPanel({
             <Tag className="w-3.5 h-3.5 text-[var(--rm-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Code promo"
+              placeholder={t('storefrontCheckout.promoPlaceholder')}
               value={promoCode}
               onChange={(e) => onChangePromoCode(e.target.value.toUpperCase())}
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs font-mono"
@@ -388,7 +409,9 @@ export function StorefrontCheckoutPanel({
             >
               <Gift className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
               <span>
-                {checkingLoyalty ? 'Vérification…' : 'Vérifier mes points'}
+                {checkingLoyalty
+                  ? t('storefrontCheckout.checkingLoyalty')
+                  : t('storefrontCheckout.checkLoyalty')}
               </span>
             </button>
           )}
@@ -397,8 +420,10 @@ export function StorefrontCheckoutPanel({
         {loyaltyBalance && loyaltyBalance.points > 0 && (
           <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#2E8A73]/10 border border-[#2E8A73]/30 text-xs cursor-pointer">
             <span className="font-semibold text-[var(--rm-ink)]">
-              Utiliser {loyaltyBalance.points} pts (-
-              {formatFcfa(loyaltyBalance.points * loyaltyBalance.xofPerPoint)})
+              {t('storefrontCheckout.usePointsLabel', {
+                points: loyaltyBalance.points,
+                amount: formatFcfa(loyaltyBalance.points * loyaltyBalance.xofPerPoint),
+              })}
             </span>
             <input
               type="checkbox"
@@ -410,7 +435,7 @@ export function StorefrontCheckoutPanel({
 
         <textarea
           rows={2}
-          placeholder="Instructions (interphone, allergies, couverts…)"
+          placeholder={t('storefrontCheckout.notesPlaceholder')}
           value={orderNotes}
           onChange={(e) => onChangeOrderNotes(e.target.value)}
           className="w-full px-3 py-2 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -419,7 +444,7 @@ export function StorefrontCheckoutPanel({
         {/* Pre-Payment Before Preparation */}
         <div className="rounded-xl border border-[var(--rm-border)] p-3.5 space-y-3 bg-[var(--rm-surface-muted)]">
           <label className="flex items-center justify-between text-xs font-bold cursor-pointer">
-            <span>Régler en ligne avant préparation</span>
+            <span>{t('storefrontCheckout.payNowLabel')}</span>
             <input
               type="checkbox"
               checked={payNow}
@@ -430,10 +455,10 @@ export function StorefrontCheckoutPanel({
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: 'WAVE', label: 'Wave' },
-                  { id: 'ORANGE_MONEY', label: 'Orange Money' },
-                  { id: 'MTN_MOMO', label: 'MTN MoMo' },
-                  { id: 'CARD', label: 'Carte bancaire' },
+                  { id: 'WAVE', label: t('storefrontCheckout.methodWave') },
+                  { id: 'ORANGE_MONEY', label: t('storefrontCheckout.methodOrange') },
+                  { id: 'MTN_MOMO', label: t('storefrontCheckout.methodMtn') },
+                  { id: 'CARD', label: t('storefrontCheckout.methodCard') },
                 ] as const
               ).map((m) => (
                 <button
@@ -462,12 +487,13 @@ export function StorefrontCheckoutPanel({
           {deliveryFeeXof > 0 && (
             <div className="flex justify-between text-[var(--rm-ink-muted)]">
               <span>
-                Frais de livraison (
-                {deliveryQuote.data?.distanceKm !== null &&
-                deliveryQuote.data?.distanceKm !== undefined
-                  ? `${deliveryQuote.data.distanceKm.toFixed(1)} km`
-                  : selectedZone?.name || 'Google Maps'}
-                )
+                {t('storefrontCheckout.deliveryFeeLabel', {
+                  detail:
+                    deliveryQuote.data?.distanceKm !== null &&
+                    deliveryQuote.data?.distanceKm !== undefined
+                      ? `${deliveryQuote.data.distanceKm.toFixed(1)} km`
+                      : selectedZone?.name || 'Google Maps',
+                })}
               </span>
               <span
                 data-testid="checkout-delivery-fee"
@@ -479,14 +505,14 @@ export function StorefrontCheckoutPanel({
           )}
           {loyaltyDiscountPreview > 0 && (
             <div className="flex justify-between text-[#2E8A73] dark:text-[#56C0A6] font-semibold">
-              <span>Remise fidélité</span>
+              <span>{t('storefrontCheckout.loyaltyDiscount')}</span>
               <span className="tabular-nums">
                 -{formatFcfa(loyaltyDiscountPreview)}
               </span>
             </div>
           )}
           <div className="flex justify-between text-base font-extrabold text-[var(--rm-ink)] pt-1">
-            <span>Total à régler</span>
+            <span>{t('storefrontCheckout.totalToPay')}</span>
             <span className="tabular-nums">{formatFcfa(estimatedTotalXof)}</span>
           </div>
         </div>
@@ -501,10 +527,10 @@ export function StorefrontCheckoutPanel({
           className="w-full h-12 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
         >
           {submitting
-            ? 'Validation en cours…'
+            ? t('storefrontCheckout.submitting')
             : payNow
-              ? `Payer et commander (${formatFcfa(estimatedTotalXof)})`
-              : `Confirmer la commande (${formatFcfa(estimatedTotalXof)})`}
+              ? t('storefrontCheckout.payAndOrder', { amount: formatFcfa(estimatedTotalXof) })
+              : t('storefrontCheckout.confirmOrder', { amount: formatFcfa(estimatedTotalXof) })}
         </button>
       </form>
     </div>

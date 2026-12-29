@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Trash2, Truck } from 'lucide-react';
 import { formatDateFr, formatFcfa, parseDecimalInput, parseIntInput, preventDecimalKeyDown } from '../../utils/format';
 import type { PurchaseOrder, StockItem, StockSection } from '../../types';
@@ -47,6 +48,7 @@ export function StockPurchasesSection({
   onCreatePo,
   onPoStatus,
 }: StockPurchasesSectionProps) {
+  const { t } = useTranslation();
   const stockSectionById = new Map<string, StockSection>(
     stocks.map((s) => [s.id, (s.stockSection || 'KITCHEN') as StockSection]),
   );
@@ -71,9 +73,9 @@ export function StockPurchasesSection({
         <div className="inline-flex flex-wrap p-1 rounded-xl bg-[var(--rm-surface)] border border-[var(--rm-border)] gap-1">
           {(
             [
-              { id: 'ALL', label: `Tous (${purchaseOrders.length})` },
-              { id: 'KITCHEN', label: 'Cuisine' },
-              { id: 'BEVERAGE', label: 'Boissons & Bar' },
+              { id: 'ALL', label: t('stockPurchases.allCount', { count: purchaseOrders.length }) },
+              { id: 'KITCHEN', label: t('stockPurchases.kitchen') },
+              { id: 'BEVERAGE', label: t('stockPurchases.beverage') },
             ] as const
           ).map((f) => (
             <button
@@ -91,7 +93,7 @@ export function StockPurchasesSection({
           ))}
         </div>
         <span className="text-xs text-[var(--rm-ink-muted)]">
-          Filtrer les achats et articles par section Cuisine / Boissons
+          {t('stockPurchases.filterHint')}
         </span>
       </div>
 
@@ -102,28 +104,28 @@ export function StockPurchasesSection({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[var(--rm-ink)]">
-              Créer un bon de commande fournisseur
+              {t('stockPurchases.createTitle')}
             </h2>
             <span className="text-[11px] text-[var(--rm-ink-muted)]">
-              Section affichée :{' '}
+              {t('stockPurchases.displayedSection')}{' '}
               <strong className="text-[var(--rm-ink)]">
                 {poSectionFilter === 'BEVERAGE'
-                  ? 'Boissons & Bar'
+                  ? t('stockPurchases.beverage')
                   : poSectionFilter === 'KITCHEN'
-                    ? 'Cuisine'
-                    : 'Toutes sections'}
+                    ? t('stockPurchases.kitchen')
+                    : t('stockPurchases.allSections')}
               </strong>
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                Fournisseur *
+                {t('stockPurchases.supplierRequired')}
               </label>
               <input
                 required
                 type="text"
-                placeholder="Ex: Marché Port-Bouët"
+                placeholder={t('stockPurchases.supplierPlaceholder')}
                 value={poForm.supplierName}
                 onChange={(e) =>
                   setPoForm({ ...poForm, supplierName: e.target.value })
@@ -133,7 +135,7 @@ export function StockPurchasesSection({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                Date prévue
+                {t('stockPurchases.expectedDate')}
               </label>
               <input
                 type="date"
@@ -146,11 +148,11 @@ export function StockPurchasesSection({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                Notes
+                {t('stockPurchases.notes')}
               </label>
               <input
                 type="text"
-                placeholder="Livraison matin..."
+                placeholder={t('stockPurchases.notesPlaceholder')}
                 value={poForm.notes}
                 onChange={(e) =>
                   setPoForm({ ...poForm, notes: e.target.value })
@@ -163,7 +165,7 @@ export function StockPurchasesSection({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[var(--rm-ink)]">
-                Lignes d’approvisionnement
+                {t('stockPurchases.supplyLines')}
               </span>
               <button
                 type="button"
@@ -183,7 +185,7 @@ export function StockPurchasesSection({
                 }}
                 className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer"
               >
-                + Ajouter une ligne
+                {t('stockPurchases.addLine')}
               </button>
             </div>
             {poLines.map((line, idx) => {
@@ -217,7 +219,7 @@ export function StockPurchasesSection({
                   >
                     {optionsList.map((s) => (
                       <option key={s.id} value={s.id}>
-                        [{s.stockSection === 'BEVERAGE' ? 'Boissons' : 'Cuisine'}] {s.name} ({s.unit})
+                        [{s.stockSection === 'BEVERAGE' ? t('stockPurchases.beverageShort') : t('stockPurchases.kitchen')}] {s.name} ({s.unit})
                       </option>
                     ))}
                   </select>
@@ -237,7 +239,7 @@ export function StockPurchasesSection({
                           ),
                         )
                       }
-                      placeholder="Qté"
+                      placeholder={t('stockPurchases.qtyPlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs tabular-nums"
                     />
                     <span className="px-2 py-1.5 rounded-md bg-[var(--rm-surface-muted)] border border-[var(--rm-border)] text-[11px] font-mono text-[var(--rm-ink-muted)] shrink-0">
@@ -263,7 +265,7 @@ export function StockPurchasesSection({
                         ),
                       )
                     }
-                    placeholder="Coût unitaire"
+                    placeholder={t('stockPurchases.unitCostPlaceholder')}
                     className="sm:col-span-3 px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs tabular-nums"
                   />
                   <button
@@ -272,7 +274,7 @@ export function StockPurchasesSection({
                       setPoLines((prev) => prev.filter((_, i) => i !== idx))
                     }
                     className="sm:col-span-1 p-2 text-[#C24B4B] cursor-pointer"
-                    aria-label="Retirer ligne"
+                    aria-label={t('stockPurchases.removeLineAria')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -290,14 +292,14 @@ export function StockPurchasesSection({
                   setPoForm({ ...poForm, markOrdered: e.target.checked })
                 }
               />
-              <span>Envoyer directement (statut Commandé)</span>
+              <span>{t('stockPurchases.sendDirectly')}</span>
             </label>
             <button
               type="submit"
               disabled={savingPo}
               className="px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
-              {savingPo ? 'Enregistrement...' : 'Enregistrer le bon'}
+              {savingPo ? t('stockPurchases.saving') : t('stockPurchases.savePo')}
             </button>
           </div>
         </form>
@@ -306,7 +308,7 @@ export function StockPurchasesSection({
       <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] overflow-hidden">
         {filteredPurchaseOrders.length === 0 ? (
           <p className="p-8 text-center text-xs text-[var(--rm-ink-muted)]">
-            Aucun bon de commande fournisseur enregistré pour cette sélection.
+            {t('stockPurchases.empty')}
           </p>
         ) : (
           <div className="divide-y divide-[var(--rm-border-subtle)]">
@@ -346,12 +348,12 @@ export function StockPurchasesSection({
                         }`}
                       />
                       {po.status === 'RECEIVED'
-                        ? 'Réceptionné'
+                        ? t('stockPurchases.statusReceived')
                         : po.status === 'ORDERED'
-                          ? 'Commandé'
+                          ? t('stockPurchases.statusOrdered')
                           : po.status === 'CANCELLED'
-                            ? 'Annulé'
-                            : 'Brouillon'}
+                            ? t('stockPurchases.statusCancelled')
+                            : t('stockPurchases.statusDraft')}
                     </span>
                   </div>
                   <p className="text-xs text-[var(--rm-ink-muted)]">
@@ -360,8 +362,8 @@ export function StockPurchasesSection({
                       .join(' · ')}
                   </p>
                   <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                    Créé le {formatDateFr(po.createdAt)}
-                    {po.expectedDate ? ` · Prévu le ${formatDateFr(po.expectedDate)}` : ''}
+                    {t('stockPurchases.createdOn', { date: formatDateFr(po.createdAt) })}
+                    {po.expectedDate ? ` · ${t('stockPurchases.expectedOn', { date: formatDateFr(po.expectedDate) })}` : ''}
                     {po.notes ? ` · ${po.notes}` : ''}
                   </p>
                 </div>
@@ -381,7 +383,7 @@ export function StockPurchasesSection({
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
                           >
                             <Truck className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                            <span>Commander</span>
+                            <span>{t('stockPurchases.orderAction')}</span>
                           </button>
                         )}
                         <button
@@ -391,14 +393,14 @@ export function StockPurchasesSection({
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Réceptionner (+ Stock)</span>
+                          <span>{t('stockPurchases.receiveAction')}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => void onPoStatus(po.id, 'CANCELLED')}
                           className="px-2.5 py-1.5 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[#C24B4B] cursor-pointer"
                         >
-                          Annuler
+                          {t('stockPurchases.cancelAction')}
                         </button>
                       </>
                     )}

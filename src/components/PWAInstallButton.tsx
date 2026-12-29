@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({
   compact = false,
 }) => {
+  const { t } = useTranslation();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -22,7 +24,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span className={compact ? 'hidden sm:inline' : ''}>
-          Installer l’app POS
+          {t('uiMenus.pwaInstall.installPos')}
         </span>
       </button>
     );
@@ -38,7 +40,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({
           className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Smartphone className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
-          <span className="hidden sm:inline">Installer iOS</span>
+          <span className="hidden sm:inline">{t('uiMenus.pwaInstall.installIos')}</span>
         </button>
 
         {showIOSGuide && (
@@ -46,7 +48,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({
             <div className="w-full max-w-sm rounded-xl bg-[var(--rm-surface)] border border-[var(--rm-border)] p-5 shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                  Installer Resto’MAX sur iPhone / iPad
+                  {t('uiMenus.pwaInstall.iosTitle')}
                 </h3>
                 <button
                   type="button"
@@ -58,11 +60,18 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({
               </div>
               <ol className="text-sm text-[var(--rm-ink-muted)] space-y-2 list-decimal pl-4">
                 <li>
-                  Touchez le bouton <strong className="text-[var(--rm-ink)]">Partager</strong> dans la barre Safari.
+                  {t('uiMenus.pwaInstall.iosStep1Prefix')}
+                  <strong className="text-[var(--rm-ink)]">
+                    {t('uiMenus.pwaInstall.iosStep1Highlight')}
+                  </strong>
+                  {t('uiMenus.pwaInstall.iosStep1Suffix')}
                 </li>
                 <li>
-                  Faites défiler et sélectionnez{' '}
-                  <strong className="text-[var(--rm-ink)]">Sur l’écran d’accueil</strong>.
+                  {t('uiMenus.pwaInstall.iosStep2Prefix')}
+                  <strong className="text-[var(--rm-ink)]">
+                    {t('uiMenus.pwaInstall.iosStep2Highlight')}
+                  </strong>
+                  {t('uiMenus.pwaInstall.iosStep2Suffix')}
                 </li>
               </ol>
               <button
@@ -70,7 +79,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({
                 onClick={() => setShowIOSGuide(false)}
                 className="w-full py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
               >
-                Compris
+                {t('uiMenus.pwaInstall.gotIt')}
               </button>
             </div>
           </div>

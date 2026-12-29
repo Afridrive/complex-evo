@@ -1,5 +1,6 @@
 import React from 'react';
 import { Minus, Plus, Search, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { formatFcfa } from '../../utils/format';
 import type { MobileCartLine } from './waiterTypes';
 import type {
@@ -68,6 +69,8 @@ export function WaiterOrderTab({
   submittingOrder,
   onSubmitOrder,
 }: WaiterOrderTabProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <section data-testid="waiter-tab-order" className="space-y-3">
@@ -82,7 +85,7 @@ export function WaiterOrderTab({
                   : 'bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]'
               }`}
             >
-              Sur place (Table)
+              {t('waiterOrderTab.dineIn')}
             </button>
             <button
               type="button"
@@ -96,7 +99,7 @@ export function WaiterOrderTab({
                   : 'bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]'
               }`}
             >
-              À emporter
+              {t('waiterOrderTab.takeaway')}
             </button>
           </div>
 
@@ -108,11 +111,14 @@ export function WaiterOrderTab({
                 data-testid="mobile-order-table-select"
                 className="min-h-[44px] px-3 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface-muted)] text-xs font-semibold text-[var(--rm-ink)]"
               >
-                <option value="">Choisir une table…</option>
-                {tables.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label} ({t.zone} ·{' '}
-                    {t.status === 'OCCUPIED' ? 'Occupée' : 'Libre'})
+                <option value="">{t('waiterOrderTab.selectTablePlaceholder')}</option>
+                {tables.map((tbl) => (
+                  <option key={tbl.id} value={tbl.id}>
+                    {tbl.label} ({tbl.zone} ·{' '}
+                    {tbl.status === 'OCCUPIED'
+                      ? t('waiterOrderTab.tableOccupied')
+                      : t('waiterOrderTab.tableFree')}
+                    )
                   </option>
                 ))}
               </select>
@@ -121,7 +127,7 @@ export function WaiterOrderTab({
               type="text"
               value={customerName}
               onChange={(e) => onChangeCustomerName(e.target.value)}
-              placeholder="Nom client (optionnel)"
+              placeholder={t('waiterOrderTab.customerNamePlaceholder')}
               className="min-h-[44px] px-3 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface-muted)] text-xs text-[var(--rm-ink)] placeholder:text-[var(--rm-ink-muted)]"
             />
           </div>
@@ -134,7 +140,7 @@ export function WaiterOrderTab({
               type="text"
               value={menuSearch}
               onChange={(e) => onChangeMenuSearch(e.target.value)}
-              placeholder="Rechercher un plat, boisson, formule…"
+              placeholder={t('waiterOrderTab.searchPlaceholder')}
               className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)] placeholder:text-[var(--rm-ink-muted)]"
             />
           </div>
@@ -149,7 +155,7 @@ export function WaiterOrderTab({
                   : 'bg-[var(--rm-surface)] text-[var(--rm-ink-muted)] border-[var(--rm-border)]'
               }`}
             >
-              Tout
+              {t('waiterOrderTab.allCategories')}
             </button>
             {combos.length > 0 && (
               <button
@@ -161,7 +167,7 @@ export function WaiterOrderTab({
                     : 'bg-[var(--rm-surface)] text-[var(--rm-ink-muted)] border-[var(--rm-border)]'
                 }`}
               >
-                Formules ({combos.length})
+                {t('waiterOrderTab.combosChip', { count: combos.length })}
               </button>
             )}
             {categories.map((cat) => (
@@ -184,7 +190,7 @@ export function WaiterOrderTab({
         {filteredCombos.length > 0 && (
           <div className="space-y-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--rm-ink-muted)]">
-              Formules & Menus
+              {t('waiterOrderTab.combosTitle')}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {filteredCombos.map((combo) => {
@@ -261,12 +267,12 @@ export function WaiterOrderTab({
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold truncate">{item.name}</p>
                     <p className="text-[11px] text-[var(--rm-ink-muted)] truncate">
-                      {item.categoryName || 'Carte'}
+                      {item.categoryName || t('waiterOrderTab.defaultCategory')}
                       {activePortions.length > 0
                         ? ` · ${activePortions.map((p) => p.label).join(' / ')}`
                         : (item.optionGroups?.length || 0) > 0 ||
                             (item.options?.length || 0) > 0
-                          ? ' · Options disponibles'
+                          ? ` · ${t('waiterOrderTab.optionsAvailable')}`
                           : ''}
                     </p>
                   </div>
@@ -305,8 +311,10 @@ export function WaiterOrderTab({
                 <span className="inline-flex items-center gap-2 text-xs font-extrabold tabular-nums">
                   <ShoppingBag className="w-4 h-4" />
                   <span>
-                    Voir ticket ({cartCount} article
-                    {cartCount > 1 ? 's' : ''})
+                    {t('waiterOrderTab.viewTicket', {
+                      count: cartCount,
+                      plural: cartCount > 1 ? 's' : '',
+                    })}
                   </span>
                 </span>
                 <span className="text-sm font-extrabold tabular-nums">
@@ -331,11 +339,13 @@ export function WaiterOrderTab({
               <div>
                 <div className="w-10 h-1.5 bg-[var(--rm-border)] rounded-full mx-auto mb-2 sm:hidden" />
                 <h2 className="text-base font-extrabold">
-                  Ticket en cours ·{' '}
-                  {orderType === 'DINE_IN'
-                    ? tables.find((t) => t.id === selectedTableId)?.label ||
-                      'Table non choisie'
-                    : 'À emporter'}
+                  {t('waiterOrderTab.currentTicketTitle', {
+                    target:
+                      orderType === 'DINE_IN'
+                        ? tables.find((tbl) => tbl.id === selectedTableId)?.label ||
+                          t('waiterOrderTab.tableNotSelected')
+                        : t('waiterOrderTab.takeaway'),
+                  })}
                 </h2>
               </div>
               <button
@@ -364,7 +374,7 @@ export function WaiterOrderTab({
                     )}
                     {line.notes && (
                       <p className="text-[11px] text-[#D97706] dark:text-[#FBBF24]">
-                        Note : {line.notes}
+                        {t('waiterOrderTab.notePrefix', { note: line.notes })}
                       </p>
                     )}
                     <p className="text-xs font-extrabold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums mt-0.5">
@@ -417,7 +427,7 @@ export function WaiterOrderTab({
                           prev.filter((c) => c.key !== line.key),
                         )
                       }
-                      aria-label="Retirer"
+                      aria-label={t('waiterOrderTab.removeAria')}
                       className="min-w-[44px] min-h-[44px] rounded-xl text-[#C24B4B] flex items-center justify-center cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -430,14 +440,14 @@ export function WaiterOrderTab({
                 type="text"
                 value={orderNotes}
                 onChange={(e) => onChangeOrderNotes(e.target.value)}
-                placeholder="Note globale cuisine / allergies…"
+                placeholder={t('waiterOrderTab.orderNotesPlaceholder')}
                 className="w-full min-h-[44px] px-3.5 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs text-[var(--rm-ink)]"
               />
             </div>
 
             <div className="p-4 border-t border-[var(--rm-border)] bg-[var(--rm-surface)] space-y-2.5">
               <div className="flex items-center justify-between text-sm font-extrabold tabular-nums">
-                <span>Total ticket</span>
+                <span>{t('waiterOrderTab.ticketTotal')}</span>
                 <span className="text-lg text-[#1F6F5C] dark:text-[#56C0A6]">
                   {formatFcfa(cartTotalXof)}
                 </span>
@@ -450,7 +460,9 @@ export function WaiterOrderTab({
                   onClick={() => onSubmitOrder(false)}
                   className="min-h-[48px] rounded-xl bg-[#1D2623] dark:bg-[#27332F] text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
                 >
-                  {submittingOrder ? 'Envoi…' : 'Envoyer en cuisine'}
+                  {submittingOrder
+                    ? t('waiterOrderTab.sending')
+                    : t('waiterOrderTab.sendToKitchen')}
                 </button>
                 <button
                   type="button"
@@ -458,7 +470,7 @@ export function WaiterOrderTab({
                   onClick={() => onSubmitOrder(true)}
                   className="min-h-[48px] rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
                 >
-                  Envoyer & Encaisser
+                  {t('waiterOrderTab.sendAndPay')}
                 </button>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Briefcase,
@@ -58,6 +59,7 @@ export function HousekeepingProPanel({
   refreshTick,
   onChanged,
 }: HousekeepingProPanelProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [subView, setSubView] = useState<SubView>('planning');
   const [dateFilter, setDateFilter] = useState(todayIsoDate());
@@ -98,7 +100,7 @@ export function HousekeepingProPanel({
     category: 'OTHER' as HotelLostItemCategory,
     itemName: '',
     description: '',
-    storageLocation: 'Réception — Consigne',
+    storageLocation: t('housekeepingPro.defaultStorage'),
     guestName: '',
   });
 
@@ -129,9 +131,9 @@ export function HousekeepingProPanel({
       setLogs(logsRes.logs || []);
       setLostItems(lostRes.items || []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur chargement housekeeping.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.loadError'), 'error');
     }
-  }, [agentOnly, dateFilter, notify, statusFilter]);
+  }, [agentOnly, dateFilter, notify, statusFilter, t]);
 
   useEffect(() => {
     void loadData();
@@ -158,13 +160,13 @@ export function HousekeepingProPanel({
           notes: taskForm.notes,
         }),
       });
-      notify('Tâche ajoutée au planning ménage.', 'success');
+      notify(t('housekeepingPro.taskCreated'), 'success');
       setShowCreate(false);
       setTaskForm((p) => ({ ...p, notes: '', assignedEmployeeId: '' }));
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Impossible de créer la tâche.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.taskCreateError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -177,11 +179,19 @@ export function HousekeepingProPanel({
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      notify(`Ch. ${task.roomNumber} → ${HOTEL_HK_TASK_STATUS_LABELS[status]}`, 'success');
+      notify(
+        t('housekeepingPro.statusChanged', {
+          room: task.roomNumber,
+          status: t(`hotelEnums.hkTaskStatus.${status}`, {
+            defaultValue: HOTEL_HK_TASK_STATUS_LABELS[status],
+          }),
+        }),
+        'success',
+      );
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Changement de statut impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.statusChangeError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -213,15 +223,15 @@ export function HousekeepingProPanel({
       });
       notify(
         passed
-          ? `Ch. ${inspectTarget.roomNumber} validée et disponible.`
-          : `Ch. ${inspectTarget.roomNumber} renvoyée en reprise ménage.`,
+          ? t('housekeepingPro.inspectedPassed', { room: inspectTarget.roomNumber })
+          : t('housekeepingPro.inspectedFailed', { room: inspectTarget.roomNumber }),
         passed ? 'success' : 'info',
       );
       setInspectTarget(null);
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Contrôle qualité impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.inspectError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -242,13 +252,13 @@ export function HousekeepingProPanel({
           blockRoom: anomalyBlockRoom,
         }),
       });
-      notify('Anomalie signalée à l’équipe.', 'success');
+      notify(t('housekeepingPro.anomalyReported'), 'success');
       setAnomalyTarget(null);
       setAnomalyNotes('');
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur signalement anomalie.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.anomalyError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -269,19 +279,19 @@ export function HousekeepingProPanel({
           guestName: lostForm.guestName,
         }),
       });
-      notify('Objet oublié enregistré et réception notifiée.', 'success');
+      notify(t('housekeepingPro.lostCreated'), 'success');
       setLostForm({
         roomId: '',
         category: 'OTHER',
         itemName: '',
         description: '',
-        storageLocation: 'Réception — Consigne',
+        storageLocation: t('housekeepingPro.defaultStorage'),
         guestName: '',
       });
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur enregistrement objet.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.lostCreateError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -294,11 +304,18 @@ export function HousekeepingProPanel({
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      notify(`Objet marqué : ${HOTEL_LOST_STATUS_LABELS[status]}.`, 'success');
+      notify(
+        t('housekeepingPro.lostUpdated', {
+          status: t(`hotelEnums.lostStatus.${status}`, {
+            defaultValue: HOTEL_LOST_STATUS_LABELS[status],
+          }),
+        }),
+        'success',
+      );
       await loadData();
       onChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Action impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('housekeepingPro.actionError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -312,9 +329,11 @@ export function HousekeepingProPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 rounded-xl bg-[var(--rm-surface-muted)] p-1">
           {([
-            { id: 'planning', label: `Planning (${tasks.length})` },
-            ...(!agentOnly ? [{ id: 'history', label: `Historique (${logs.length})` }] : []),
-            { id: 'lost', label: `Objets oubliés (${openLostCount})` },
+            { id: 'planning', label: t('housekeepingPro.tabPlanning', { count: tasks.length }) },
+            ...(!agentOnly
+              ? [{ id: 'history', label: t('housekeepingPro.tabHistory', { count: logs.length }) }]
+              : []),
+            { id: 'lost', label: t('housekeepingPro.tabLost', { count: openLostCount }) },
           ] as Array<{ id: SubView; label: string }>).map((item) => (
             <button
               key={item.id}
@@ -338,7 +357,7 @@ export function HousekeepingProPanel({
             className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#1D2623] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 dark:bg-[#2E8A73] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Planifier une chambre</span>
+            <span>{t('housekeepingPro.scheduleRoom')}</span>
           </button>
         )}
       </div>
@@ -351,7 +370,7 @@ export function HousekeepingProPanel({
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
-              Nouvelle tâche de nettoyage
+              {t('housekeepingPro.newTaskTitle')}
             </h3>
             <button
               type="button"
@@ -363,7 +382,9 @@ export function HousekeepingProPanel({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
             <label className="space-y-1">
-              <span className="font-medium text-[var(--rm-ink-muted)]">Chambre</span>
+              <span className="font-medium text-[var(--rm-ink-muted)]">
+                {t('housekeepingPro.roomLabel')}
+              </span>
               <select
                 required
                 value={taskForm.roomId}
@@ -372,13 +393,15 @@ export function HousekeepingProPanel({
               >
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Ch. {r.number} ({r.floor})
+                    {t('housekeepingPro.roomFloorOption', { number: r.number, floor: r.floor })}
                   </option>
                 ))}
               </select>
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-[var(--rm-ink-muted)]">Date</span>
+              <span className="font-medium text-[var(--rm-ink-muted)]">
+                {t('housekeepingPro.dateLabel')}
+              </span>
               <input
                 type="date"
                 required
@@ -388,7 +411,9 @@ export function HousekeepingProPanel({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-[var(--rm-ink-muted)]">Type</span>
+              <span className="font-medium text-[var(--rm-ink-muted)]">
+                {t('housekeepingPro.typeLabel')}
+              </span>
               <select
                 value={taskForm.taskType}
                 onChange={(e) =>
@@ -398,13 +423,15 @@ export function HousekeepingProPanel({
               >
                 {Object.entries(HOTEL_HK_TASK_TYPE_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v}
+                    {t(`hotelEnums.hkTaskType.${k}`, { defaultValue: v })}
                   </option>
                 ))}
               </select>
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-[var(--rm-ink-muted)]">Priorité</span>
+              <span className="font-medium text-[var(--rm-ink-muted)]">
+                {t('housekeepingPro.priorityLabel')}
+              </span>
               <select
                 value={taskForm.priority}
                 onChange={(e) =>
@@ -414,13 +441,15 @@ export function HousekeepingProPanel({
               >
                 {Object.entries(HOTEL_HK_PRIORITY_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v}
+                    {t(`hotelEnums.hkPriority.${k}`, { defaultValue: v })}
                   </option>
                 ))}
               </select>
             </label>
             <label className="space-y-1">
-              <span className="font-medium text-[var(--rm-ink-muted)]">Agent affecté</span>
+              <span className="font-medium text-[var(--rm-ink-muted)]">
+                {t('housekeepingPro.assignedAgent')}
+              </span>
               <select
                 value={taskForm.assignedEmployeeId}
                 onChange={(e) =>
@@ -428,7 +457,7 @@ export function HousekeepingProPanel({
                 }
                 className="w-full min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
               >
-                <option value="">Non assigné</option>
+                <option value="">{t('housekeepingPro.unassigned')}</option>
                 {housekeepingStaff.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.fullName} — {s.jobTitle}
@@ -440,7 +469,7 @@ export function HousekeepingProPanel({
           <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
-              placeholder="Consignes particulières (ex. lit bébé, arrivée VIP 14h…)"
+              placeholder={t('housekeepingPro.taskNotesPlaceholder')}
               value={taskForm.notes}
               onChange={(e) => setTaskForm((p) => ({ ...p, notes: e.target.value }))}
               className="flex-1 min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-xs text-[var(--rm-ink)]"
@@ -451,14 +480,14 @@ export function HousekeepingProPanel({
                 onClick={() => setShowCreate(false)}
                 className="min-h-[42px] px-4 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
               >
-                Annuler
+                {t('housekeepingPro.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={busyId === 'create'}
                 className="min-h-[42px] rounded-xl bg-[#2E8A73] px-5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
-                Affecter au planning
+                {t('housekeepingPro.assignBtn')}
               </button>
             </div>
           </div>
@@ -477,11 +506,11 @@ export function HousekeepingProPanel({
             />
             <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--rm-surface-muted)] p-1">
               {([
-                { value: 'ALL', label: 'Tous' },
-                { value: 'DIRTY', label: 'À nettoyer' },
-                { value: 'CLEANING', label: 'En cours' },
-                { value: 'INSPECTION', label: 'Contrôle' },
-                { value: 'AVAILABLE', label: 'Validées' },
+                { value: 'ALL', label: t('housekeepingPro.filterAll') },
+                { value: 'DIRTY', label: t('housekeepingPro.filterDirty') },
+                { value: 'CLEANING', label: t('housekeepingPro.filterCleaning') },
+                { value: 'INSPECTION', label: t('housekeepingPro.filterInspection') },
+                { value: 'AVAILABLE', label: t('housekeepingPro.filterAvailable') },
               ] as Array<{ value: 'ALL' | HotelHousekeepingTaskStatus; label: string }>).map((f) => (
                 <button
                   key={f.value}
@@ -502,8 +531,8 @@ export function HousekeepingProPanel({
           {tasks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-10 text-center text-sm text-[var(--rm-ink-muted)]">
               {agentOnly
-                ? 'Aucune chambre assignée pour cette date.'
-                : 'Aucune tâche planifiée pour cette date.'}
+                ? t('housekeepingPro.emptyAgent')
+                : t('housekeepingPro.emptyPlanning')}
             </div>
           ) : (
             <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] divide-y divide-[var(--rm-border)]">
@@ -518,7 +547,7 @@ export function HousekeepingProPanel({
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="text-base font-semibold text-[var(--rm-ink)] tabular-nums">
-                          Chambre {task.roomNumber || '—'}
+                          {t('housekeepingPro.roomTitle', { number: task.roomNumber || '—' })}
                         </span>
                         <span
                           className={`text-xs font-semibold ${
@@ -529,17 +558,25 @@ export function HousekeepingProPanel({
                                 : 'text-[var(--rm-ink-muted)]'
                           }`}
                         >
-                          {HOTEL_HK_PRIORITY_LABELS[task.priority]}
+                          {t(`hotelEnums.hkPriority.${task.priority}`, {
+                            defaultValue: HOTEL_HK_PRIORITY_LABELS[task.priority],
+                          })}
                         </span>
                         <span className="text-xs text-[var(--rm-ink-muted)]">·</span>
                         <span className="text-xs font-medium text-[var(--rm-ink)]">
-                          {HOTEL_HK_TASK_STATUS_LABELS[task.status]}
+                          {t(`hotelEnums.hkTaskStatus.${task.status}`, {
+                            defaultValue: HOTEL_HK_TASK_STATUS_LABELS[task.status],
+                          })}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--rm-ink-muted)]">
-                        <span>{HOTEL_HK_TASK_TYPE_LABELS[task.taskType]}</span>
+                        <span>
+                          {t(`hotelEnums.hkTaskType.${task.taskType}`, {
+                            defaultValue: HOTEL_HK_TASK_TYPE_LABELS[task.taskType],
+                          })}
+                        </span>
                         <span aria-hidden="true">·</span>
-                        <span>{task.assignedName || 'Non assignée'}</span>
+                        <span>{task.assignedName || t('housekeepingPro.unassignedFem')}</span>
                         {task.roomFloor && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -549,14 +586,16 @@ export function HousekeepingProPanel({
                         {task.durationMinutes !== null && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">{task.durationMinutes} min</span>
+                            <span className="tabular-nums">
+                              {t('housekeepingPro.durationMin', { count: task.durationMinutes })}
+                            </span>
                           </>
                         )}
                         {task.qualityScore !== null && (
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="tabular-nums">
-                              Qualité {task.qualityScore}/100
+                              {t('housekeepingPro.qualityScore', { score: task.qualityScore })}
                             </span>
                           </>
                         )}
@@ -564,7 +603,7 @@ export function HousekeepingProPanel({
                       {(task.notes || task.anomalyNotes || task.inspectionNotes) && (
                         <p className="text-xs text-[var(--rm-ink-muted)] pt-0.5 leading-relaxed">
                           {task.anomalyReported && task.anomalyNotes
-                            ? `Anomalie : ${task.anomalyNotes}`
+                            ? t('housekeepingPro.anomalyPrefix', { note: task.anomalyNotes })
                             : task.inspectionNotes || task.notes}
                         </p>
                       )}
@@ -580,7 +619,7 @@ export function HousekeepingProPanel({
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 cursor-pointer"
                           >
                             <Play className="h-3.5 w-3.5" />
-                            <span>Démarrer</span>
+                            <span>{t('housekeepingPro.startBtn')}</span>
                           </button>
                         )}
                         {(task.status === 'DIRTY' || task.status === 'CLEANING') && (
@@ -591,7 +630,7 @@ export function HousekeepingProPanel({
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50 cursor-pointer"
                           >
                             <ClipboardCheck className="h-3.5 w-3.5" />
-                            <span>À contrôler</span>
+                            <span>{t('housekeepingPro.toInspectBtn')}</span>
                           </button>
                         )}
                         {canInspect && task.status === 'INSPECTION' && (
@@ -602,7 +641,7 @@ export function HousekeepingProPanel({
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>Contrôle qualité</span>
+                            <span>{t('housekeepingPro.qualityBtn')}</span>
                           </button>
                         )}
                         {task.status !== 'AVAILABLE' && (
@@ -616,7 +655,7 @@ export function HousekeepingProPanel({
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] disabled:opacity-50 cursor-pointer"
                           >
                             <AlertTriangle className="h-3.5 w-3.5" />
-                            <span>Anomalie</span>
+                            <span>{t('housekeepingPro.anomalyBtn')}</span>
                           </button>
                         )}
                         {canInspect && task.status === 'AVAILABLE' && (
@@ -627,7 +666,7 @@ export function HousekeepingProPanel({
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[var(--rm-border)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
-                            <span>Reprise</span>
+                            <span>{t('housekeepingPro.reworkBtn')}</span>
                           </button>
                         )}
                       </div>
@@ -646,13 +685,13 @@ export function HousekeepingProPanel({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--rm-border)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-3 font-medium">Heure</th>
-                <th className="px-4 py-3 font-medium">Chambre</th>
-                <th className="px-4 py-3 font-medium">Action</th>
-                <th className="px-4 py-3 font-medium">Transition</th>
-                <th className="px-4 py-3 font-medium text-right">Durée</th>
-                <th className="px-4 py-3 font-medium">Par</th>
-                <th className="px-4 py-3 font-medium">Note</th>
+                <th className="px-4 py-3 font-medium">{t('housekeepingPro.colTime')}</th>
+                <th className="px-4 py-3 font-medium">{t('housekeepingPro.colRoom')}</th>
+                <th className="px-4 py-3 font-medium">{t('housekeepingPro.colAction')}</th>
+                <th className="px-4 py-3 font-medium">{t('housekeepingPro.colTransition')}</th>
+                <th className="px-4 py-3 font-medium text-right">{t('housekeepingPro.colDuration')}</th>
+                <th className="px-4 py-3 font-medium">{t('housekeepingPro.colBy')}</th>
+                <th className="px-4 py-3 font-medium">{t('housekeepingPro.colNote')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border)]">
@@ -660,7 +699,7 @@ export function HousekeepingProPanel({
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-[var(--rm-ink-muted)]">
                     <History className="mx-auto mb-2 h-5 w-5 opacity-40" />
-                    Aucun historique enregistré.
+                    {t('housekeepingPro.emptyHistory')}
                   </td>
                 </tr>
               ) : (
@@ -677,7 +716,9 @@ export function HousekeepingProPanel({
                       {l.fromStatus && l.toStatus ? `${l.fromStatus} → ${l.toStatus}` : l.toStatus || '—'}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-[var(--rm-ink)]">
-                      {l.durationMinutes ? `${l.durationMinutes} min` : '—'}
+                      {l.durationMinutes
+                        ? t('housekeepingPro.durationMin', { count: l.durationMinutes })
+                        : '—'}
                     </td>
                     <td className="px-4 py-3 text-[var(--rm-ink-muted)]">{l.actorName || l.actorRole}</td>
                     <td className="px-4 py-3 text-[var(--rm-ink-muted)] max-w-xs truncate">
@@ -704,10 +745,10 @@ export function HousekeepingProPanel({
                 onChange={(e) => setLostForm((p) => ({ ...p, roomId: e.target.value }))}
                 className="min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
               >
-                <option value="">Zone commune</option>
+                <option value="">{t('housekeepingPro.commonArea')}</option>
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Ch. {r.number}
+                    {t('housekeepingPro.roomShort', { number: r.number })}
                   </option>
                 ))}
               </select>
@@ -720,19 +761,19 @@ export function HousekeepingProPanel({
               >
                 {Object.entries(HOTEL_LOST_CATEGORY_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v}
+                    {t(`hotelEnums.lostCategory.${k}`, { defaultValue: v })}
                   </option>
                 ))}
               </select>
               <input
                 required
-                placeholder="Objet (ex. Chargeur USB-C)"
+                placeholder={t('housekeepingPro.lostItemPlaceholder')}
                 value={lostForm.itemName}
                 onChange={(e) => setLostForm((p) => ({ ...p, itemName: e.target.value }))}
                 className="lg:col-span-2 min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
               />
               <input
-                placeholder="Lieu consigne"
+                placeholder={t('housekeepingPro.storagePlaceholder')}
                 value={lostForm.storageLocation}
                 onChange={(e) => setLostForm((p) => ({ ...p, storageLocation: e.target.value }))}
                 className="min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
@@ -746,13 +787,13 @@ export function HousekeepingProPanel({
                       category: 'OTHER',
                       itemName: '',
                       description: '',
-                      storageLocation: 'Réception — Consigne',
+                      storageLocation: t('housekeepingPro.defaultStorage'),
                       guestName: '',
                     })
                   }
                   className="min-h-[42px] px-3 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  Annuler
+                  {t('housekeepingPro.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -760,7 +801,7 @@ export function HousekeepingProPanel({
                   className="flex-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 font-semibold text-white cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>Signaler</span>
+                  <span>{t('housekeepingPro.reportLostBtn')}</span>
                 </button>
               </div>
             </form>
@@ -770,7 +811,7 @@ export function HousekeepingProPanel({
             {lostItems.length === 0 ? (
               <div className="p-10 text-center text-xs text-[var(--rm-ink-muted)]">
                 <Briefcase className="mx-auto mb-2 h-5 w-5 opacity-40" />
-                Aucun objet oublié déclaré.
+                {t('housekeepingPro.emptyLost')}
               </div>
             ) : (
               lostItems.map((item) => (
@@ -781,9 +822,17 @@ export function HousekeepingProPanel({
                   <div className="space-y-0.5">
                     <p className="text-sm font-semibold text-[var(--rm-ink)]">{item.itemName}</p>
                     <p className="text-[var(--rm-ink-muted)]">
-                      {HOTEL_LOST_CATEGORY_LABELS[item.category]} ·{' '}
-                      {item.roomNumber ? `Ch. ${item.roomNumber}` : 'Zone commune'} ·{' '}
-                      {item.storageLocation} · {HOTEL_LOST_STATUS_LABELS[item.status]}
+                      {t(`hotelEnums.lostCategory.${item.category}`, {
+                        defaultValue: HOTEL_LOST_CATEGORY_LABELS[item.category],
+                      })}{' '}
+                      ·{' '}
+                      {item.roomNumber
+                        ? t('housekeepingPro.roomShort', { number: item.roomNumber })
+                        : t('housekeepingPro.commonArea')}{' '}
+                      · {item.storageLocation} ·{' '}
+                      {t(`hotelEnums.lostStatus.${item.status}`, {
+                        defaultValue: HOTEL_LOST_STATUS_LABELS[item.status],
+                      })}
                     </p>
                   </div>
                   {canWrite && !agentOnly && item.status === 'FOUND' && (
@@ -794,7 +843,7 @@ export function HousekeepingProPanel({
                         onClick={() => void updateLostStatus(item, 'CLAIMED')}
                         className="min-h-[38px] rounded-xl bg-emerald-700 px-3.5 py-1.5 font-semibold text-white cursor-pointer"
                       >
-                        Restitué au client
+                        {t('housekeepingPro.returnedBtn')}
                       </button>
                       <button
                         type="button"
@@ -802,7 +851,7 @@ export function HousekeepingProPanel({
                         onClick={() => void updateLostStatus(item, 'DISPOSED')}
                         className="min-h-[38px] rounded-xl border border-[var(--rm-border)] px-3 py-1.5 font-semibold text-[var(--rm-ink-muted)] cursor-pointer"
                       >
-                        Clôturer
+                        {t('housekeepingPro.closeBtn')}
                       </button>
                     </div>
                   )}
@@ -820,10 +869,10 @@ export function HousekeepingProPanel({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-base font-semibold text-[var(--rm-ink)]">
-                  Contrôle qualité — Chambre {inspectTarget.roomNumber}
+                  {t('housekeepingPro.inspectTitle', { room: inspectTarget.roomNumber })}
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
-                  Vérifiez chaque point avant de libérer la chambre pour la réception.
+                  {t('housekeepingPro.inspectSubtitle')}
                 </p>
               </div>
               <button
@@ -861,7 +910,9 @@ export function HousekeepingProPanel({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="font-medium text-[var(--rm-ink-muted)]">Score / 100</span>
+                <span className="font-medium text-[var(--rm-ink-muted)]">
+                  {t('housekeepingPro.scoreLabel')}
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -872,10 +923,12 @@ export function HousekeepingProPanel({
                 />
               </label>
               <label className="sm:col-span-2 space-y-1">
-                <span className="font-medium text-[var(--rm-ink-muted)]">Observations</span>
+                <span className="font-medium text-[var(--rm-ink-muted)]">
+                  {t('housekeepingPro.observationsLabel')}
+                </span>
                 <input
                   type="text"
-                  placeholder="RAS ou détail à reprendre…"
+                  placeholder={t('housekeepingPro.observationsPlaceholder')}
                   value={inspectNotes}
                   onChange={(e) => setInspectNotes(e.target.value)}
                   className="w-full min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
@@ -890,7 +943,7 @@ export function HousekeepingProPanel({
                 onClick={() => void submitInspection(false)}
                 className="min-h-[42px] rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 cursor-pointer"
               >
-                Refuser (reprise ménage)
+                {t('housekeepingPro.rejectBtn')}
               </button>
               <button
                 type="button"
@@ -898,7 +951,7 @@ export function HousekeepingProPanel({
                 onClick={() => void submitInspection(true)}
                 className="min-h-[42px] rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 cursor-pointer"
               >
-                Valider & libérer la chambre
+                {t('housekeepingPro.validateReleaseBtn')}
               </button>
             </div>
           </div>
@@ -914,7 +967,7 @@ export function HousekeepingProPanel({
           >
             <div className="flex items-start justify-between">
               <h3 className="text-base font-semibold text-[var(--rm-ink)]">
-                Signaler une anomalie — Ch. {anomalyTarget.roomNumber}
+                {t('housekeepingPro.anomalyModalTitle', { room: anomalyTarget.roomNumber })}
               </h3>
               <button
                 type="button"
@@ -927,7 +980,7 @@ export function HousekeepingProPanel({
             <textarea
               required
               rows={3}
-              placeholder="Décrivez précisément le problème constaté…"
+              placeholder={t('housekeepingPro.anomalyPlaceholder')}
               value={anomalyNotes}
               onChange={(e) => setAnomalyNotes(e.target.value)}
               className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] p-3 text-xs text-[var(--rm-ink)]"
@@ -939,7 +992,7 @@ export function HousekeepingProPanel({
                 onChange={(e) => setAnomalyCreateTicket(e.target.checked)}
                 className="h-4 w-4 accent-[#2E8A73]"
               />
-              Ouvrir automatiquement un ticket de maintenance
+              {t('housekeepingPro.autoMaintenanceTicket')}
             </label>
             {anomalyCreateTicket && (
               <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -950,7 +1003,7 @@ export function HousekeepingProPanel({
                 >
                   {Object.entries(HOTEL_MAINTENANCE_CATEGORY_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {t(`hotelEnums.maintenanceCategory.${k}`, { defaultValue: v })}
                     </option>
                   ))}
                 </select>
@@ -961,7 +1014,7 @@ export function HousekeepingProPanel({
                 >
                   {Object.entries(HOTEL_MAINTENANCE_PRIORITY_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {t(`hotelEnums.maintenancePriority.${k}`, { defaultValue: v })}
                     </option>
                   ))}
                 </select>
@@ -972,7 +1025,7 @@ export function HousekeepingProPanel({
                     onChange={(e) => setAnomalyBlockRoom(e.target.checked)}
                     className="h-4 w-4 accent-rose-600"
                   />
-                  Bloquer la chambre en Maintenance
+                  {t('housekeepingPro.blockRoomMaintenance')}
                 </label>
               </div>
             )}
@@ -982,14 +1035,14 @@ export function HousekeepingProPanel({
                 onClick={() => setAnomalyTarget(null)}
                 className="min-h-[40px] rounded-xl border border-[var(--rm-border)] px-4 py-2 text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('housekeepingPro.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={busyId === anomalyTarget.id}
                 className="min-h-[40px] rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
               >
-                Envoyer le signalement
+                {t('housekeepingPro.sendReportBtn')}
               </button>
             </div>
           </form>

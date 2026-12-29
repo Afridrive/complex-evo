@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { formatFcfa } from '../../utils/format';
 import type { MenuItem, MenuPortion } from '../../types';
@@ -17,6 +18,7 @@ export function PosOptionModal({
     portion: MenuPortion | null,
   ) => void;
 }) {
+  const { t } = useTranslation();
   const [selectedPortionId, setSelectedPortionId] = useState<string | null>(null);
   const [chosenIds, setChosenIds] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -112,10 +114,10 @@ export function PosOptionModal({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-[var(--rm-ink)]">
-                Portion / format
+                {t('uiMenus.posOptionModal.portionTitle')}
               </span>
               <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                Obligatoire
+                {t('uiMenus.posOptionModal.required')}
               </span>
             </div>
             {activePortions.map((por) => {
@@ -162,7 +164,9 @@ export function PosOptionModal({
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-[var(--rm-ink)]">{grp.name}</span>
               <span className="text-[11px] text-[var(--rm-ink-muted)]">
-                {grp.required ? 'Obligatoire' : 'Facultatif'}
+                {grp.required
+                  ? t('uiMenus.posOptionModal.required')
+                  : t('uiMenus.posOptionModal.optional')}
               </span>
             </div>
             {grp.choices.map((ch) => {
@@ -200,7 +204,7 @@ export function PosOptionModal({
                   <span className="tabular-nums text-[var(--rm-ink-muted)]">
                     {ch.priceDeltaXof > 0
                       ? `+${formatFcfa(ch.priceDeltaXof)}`
-                      : 'Inclus'}
+                      : t('uiMenus.posOptionModal.included')}
                   </span>
                 </label>
               );
@@ -210,7 +214,9 @@ export function PosOptionModal({
 
         {legacyOptions.length > 0 && (
           <div className="space-y-1.5">
-            <p className="text-xs font-bold text-[var(--rm-ink)]">Suppléments</p>
+            <p className="text-xs font-bold text-[var(--rm-ink)]">
+              {t('uiMenus.posOptionModal.extrasTitle')}
+            </p>
             {legacyOptions.map((opt) => (
               <label
                 key={opt.id}
@@ -233,7 +239,7 @@ export function PosOptionModal({
                 <span className="tabular-nums text-[var(--rm-ink-muted)]">
                   {opt.priceDeltaXof > 0
                     ? `+${formatFcfa(opt.priceDeltaXof)}`
-                    : 'Inclus'}
+                    : t('uiMenus.posOptionModal.included')}
                 </span>
               </label>
             ))}
@@ -242,7 +248,7 @@ export function PosOptionModal({
 
         <input
           type="text"
-          placeholder="Note cuisine / cuisson (optionnel)…"
+          placeholder={t('uiMenus.posOptionModal.notePlaceholder')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
@@ -255,7 +261,9 @@ export function PosOptionModal({
           onClick={() => onConfirm(item, chosenIds, note, selectedPortion)}
           className="w-full py-2.5 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold cursor-pointer disabled:opacity-50 tabular-nums"
         >
-          Ajouter au ticket ({formatFcfa(basePrice + delta)})
+          {t('uiMenus.posOptionModal.addToTicket', {
+            amount: formatFcfa(basePrice + delta),
+          })}
         </button>
       </div>
     </div>

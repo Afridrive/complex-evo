@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Clock, X } from 'lucide-react';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import type { HotelFolioItem, HotelStayHistoryEntry } from '../../../shared/hotel';
@@ -40,6 +41,8 @@ export function StayActionModals({
   onConfirmDeleteFolio,
   busy,
 }: StayActionModalsProps) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   return (
     <>
       {cancelModal && (
@@ -48,8 +51,8 @@ export function StayActionModals({
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
                 {cancelModal.action === 'cancel'
-                  ? 'Annuler la réservation'
-                  : 'Marquer en No-show'}{' '}
+                  ? t('hotelStayActionModals.cancelTitle')
+                  : t('hotelStayActionModals.noShowTitle')}{' '}
                 ({cancelModal.reference})
               </h3>
               <button
@@ -62,13 +65,13 @@ export function StayActionModals({
             </div>
             <div>
               <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                Motif (journalisé dans l’audit)
+                {t('hotelStayActionModals.reasonLabel')}
               </label>
               <textarea
                 rows={3}
                 value={cancelReason}
                 onChange={(e) => onCancelReasonChange(e.target.value)}
-                placeholder="Ex. Désistement client, report de vol..."
+                placeholder={t('hotelStayActionModals.reasonPlaceholder')}
                 className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
               />
             </div>
@@ -78,7 +81,7 @@ export function StayActionModals({
                 onClick={onCloseCancelModal}
                 className="rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Retour
+                {t('hotelStayActionModals.back')}
               </button>
               <button
                 type="button"
@@ -90,7 +93,7 @@ export function StayActionModals({
                     : 'bg-amber-600 hover:bg-amber-700'
                 }`}
               >
-                Confirmer
+                {t('hotelStayActionModals.confirm')}
               </button>
             </div>
           </div>
@@ -103,7 +106,7 @@ export function StayActionModals({
             <div className="flex items-center justify-between border-b border-[var(--rm-border)] pb-3">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)] flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#2E8A73]" />
-                <span>Historique — {historyModal.reference}</span>
+                <span>{t('hotelStayActionModals.historyTitle', { reference: historyModal.reference })}</span>
               </h3>
               <button
                 type="button"
@@ -116,7 +119,7 @@ export function StayActionModals({
             <div className="max-h-80 overflow-y-auto space-y-2">
               {historyModal.entries.length === 0 ? (
                 <p className="text-center text-[var(--rm-ink-muted)] py-6">
-                  Aucun événement d’audit enregistré pour ce séjour.
+                  {t('hotelStayActionModals.noEvents')}
                 </p>
               ) : (
                 historyModal.entries.map((entry) => (
@@ -128,7 +131,7 @@ export function StayActionModals({
                       <span className="font-bold text-[var(--rm-ink)]">{entry.action}</span>
                       <span className="text-[10px] text-[var(--rm-ink-muted)] tabular-nums">
                         {entry.createdAt
-                          ? new Date(entry.createdAt).toLocaleString('fr-FR')
+                          ? new Date(entry.createdAt).toLocaleString(locale)
                           : ''}
                       </span>
                     </div>
@@ -136,7 +139,10 @@ export function StayActionModals({
                       <p className="text-[11px] text-[var(--rm-ink-muted)]">{entry.details}</p>
                     )}
                     <p className="text-[10px] text-[var(--rm-ink-muted)]">
-                      Par : {entry.actorEmail || 'Système'} ({entry.actorRole || '—'})
+                      {t('hotelStayActionModals.byActor', {
+                        actor: entry.actorEmail || t('hotelStayActionModals.system'),
+                        role: entry.actorRole || '—',
+                      })}
                     </p>
                   </div>
                 ))
@@ -148,13 +154,13 @@ export function StayActionModals({
 
       <ConfirmDialog
         open={Boolean(confirmDeleteFolioItem)}
-        title="Retirer cette ligne du folio ?"
+        title={t('hotelStayActionModals.deleteFolioTitle')}
         description={
           confirmDeleteFolioItem
-            ? `La prestation « ${confirmDeleteFolioItem.description} » sera retirée du compte de séjour.`
+            ? t('hotelStayActionModals.deleteFolioDesc', { description: confirmDeleteFolioItem.description })
             : ''
         }
-        confirmLabel="Retirer"
+        confirmLabel={t('hotelStayActionModals.deleteFolioConfirm')}
         busy={busy}
         onCancel={onCloseDeleteFolio}
         onConfirm={onConfirmDeleteFolio}

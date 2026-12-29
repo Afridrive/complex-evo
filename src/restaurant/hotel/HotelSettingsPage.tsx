@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   BedDouble,
@@ -22,6 +23,8 @@ import {
 } from '../../shared/hotel';
 
 export function HotelSettingsPage() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   const { can } = useAuth();
   const { notify } = useToast();
   const canWrite = can('settings:write');
@@ -43,12 +46,12 @@ export function HotelSettingsPage() {
       setLoadError(
         err instanceof Error
           ? err.message
-          : 'Impossible de charger les paramètres de l’hôtel.',
+          : t('hotelSettings.loadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -58,7 +61,7 @@ export function HotelSettingsPage() {
     if (!settings || !canWrite) return;
     const exists = settings.acceptedPaymentMethods.includes(method);
     if (exists && settings.acceptedPaymentMethods.length === 1) {
-      notify('Au moins un moyen de paiement doit rester actif.', 'info');
+      notify(t('hotelSettings.minPaymentMethod'), 'info');
       return;
     }
     setSettings({
@@ -100,12 +103,12 @@ export function HotelSettingsPage() {
         },
       );
       setSettings(res.settings);
-      notify('Paramètres hôtel enregistrés.', 'success');
+      notify(t('hotelSettings.saved'), 'success');
     } catch (err) {
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible d’enregistrer les paramètres.',
+          : t('hotelSettings.saveError'),
         'error',
       );
     } finally {
@@ -115,7 +118,7 @@ export function HotelSettingsPage() {
 
   return (
     <RestaurantLayout
-      title="Paramètres Hôtel"
+      title={t('hotelSettings.title')}
       actions={
         <div className="flex items-center gap-2">
           <button
@@ -124,7 +127,7 @@ export function HotelSettingsPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-bold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Actualiser</span>
+            <span>{t('hotelSettings.refresh')}</span>
           </button>
           {canWrite && settings && (
             <button
@@ -134,7 +137,7 @@ export function HotelSettingsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] disabled:opacity-60"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Enregistrement...' : 'Enregistrer'}</span>
+              <span>{saving ? t('hotelSettings.saving') : t('hotelSettings.save')}</span>
             </button>
           )}
         </div>
@@ -145,13 +148,13 @@ export function HotelSettingsPage() {
 
         {!canWrite && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-800 dark:text-amber-200">
-            Mode lecture seule : vous n’avez pas le droit de modifier les paramètres hôtel.
+            {t('hotelSettings.readOnly')}
           </div>
         )}
 
         {loading || !settings ? (
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-10 text-center text-sm text-[var(--rm-ink-muted)]">
-            Chargement des paramètres hôtel...
+            {t('hotelSettings.loading')}
           </div>
         ) : (
           <form id="hotel-settings-form" onSubmit={handleSubmit} className="space-y-5">
@@ -163,10 +166,10 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                    Identité & coordonnées de l’hôtel
+                    {t('hotelSettings.identityTitle')}
                   </h2>
                   <p className="text-xs text-[var(--rm-ink-muted)]">
-                    Affichées sur les folios clients et documents de séjour.
+                    {t('hotelSettings.identitySubtitle')}
                   </p>
                 </div>
               </div>
@@ -174,7 +177,7 @@ export function HotelSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Nom commercial de l’hôtel
+                    {t('hotelSettings.hotelName')}
                   </label>
                   <input
                     type="text"
@@ -188,7 +191,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Catégorie (étoiles)
+                    {t('hotelSettings.starRating')}
                   </label>
                   <div className="flex items-center gap-1.5 py-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
@@ -211,7 +214,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Téléphone réception
+                    {t('hotelSettings.phone')}
                   </label>
                   <input
                     type="tel"
@@ -226,7 +229,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    E-mail réservations
+                    {t('hotelSettings.email')}
                   </label>
                   <input
                     type="email"
@@ -241,7 +244,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Adresse de l’établissement hôtelier
+                    {t('hotelSettings.address')}
                   </label>
                   <input
                     type="text"
@@ -251,7 +254,7 @@ export function HotelSettingsPage() {
                       setSettings({ ...settings, hotelAddress: e.target.value })
                     }
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-sm text-[var(--rm-ink)] disabled:opacity-70"
-                    placeholder="Boulevard Lagunaire, Abidjan"
+                    placeholder={t('hotelSettings.addressPlaceholder')}
                   />
                 </div>
               </div>
@@ -265,10 +268,10 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                    Horaires & règles d’exploitation
+                    {t('hotelSettings.scheduleTitle')}
                   </h2>
                   <p className="text-xs text-[var(--rm-ink-muted)]">
-                    Définissez les standards de check-in, check-out et ménage.
+                    {t('hotelSettings.scheduleSubtitle')}
                   </p>
                 </div>
               </div>
@@ -276,7 +279,7 @@ export function HotelSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Heure de check-in par défaut
+                    {t('hotelSettings.checkInTime')}
                   </label>
                   <input
                     type="time"
@@ -290,7 +293,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Heure de check-out par défaut
+                    {t('hotelSettings.checkOutTime')}
                   </label>
                   <input
                     type="time"
@@ -304,7 +307,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Pénalité départ tardif (%)
+                    {t('hotelSettings.lateCheckOutFee')}
                   </label>
                   <input
                     type="number"
@@ -339,10 +342,10 @@ export function HotelSettingsPage() {
                   />
                   <div>
                     <div className="text-xs font-bold text-[var(--rm-ink)]">
-                      Pièce d’identité au check-in
+                      {t('hotelSettings.requireIdTitle')}
                     </div>
                     <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                      Recommander la saisie CNI/passeport à l’arrivée.
+                      {t('hotelSettings.requireIdDesc')}
                     </div>
                   </div>
                 </label>
@@ -362,10 +365,10 @@ export function HotelSettingsPage() {
                   />
                   <div>
                     <div className="text-xs font-bold text-[var(--rm-ink)]">
-                      Marquer « À nettoyer » auto
+                      {t('hotelSettings.autoDirtyTitle')}
                     </div>
                     <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                      Passe la chambre en ménage à chaque check-out.
+                      {t('hotelSettings.autoDirtyDesc')}
                     </div>
                   </div>
                 </label>
@@ -385,10 +388,10 @@ export function HotelSettingsPage() {
                   />
                   <div>
                     <div className="text-xs font-bold text-[var(--rm-ink)]">
-                      Autoriser départ avec solde
+                      {t('hotelSettings.allowPendingTitle')}
                     </div>
                     <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                      Pour les comptes entreprises ou départs différés.
+                      {t('hotelSettings.allowPendingDesc')}
                     </div>
                   </div>
                 </label>
@@ -403,10 +406,10 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                    Fiscalité, folios & politique d’annulation
+                    {t('hotelSettings.taxTitle')}
                   </h2>
                   <p className="text-xs text-[var(--rm-ink-muted)]">
-                    Paramètres dédiés à la facturation hôtelière.
+                    {t('hotelSettings.taxSubtitle')}
                   </p>
                 </div>
               </div>
@@ -414,7 +417,7 @@ export function HotelSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Taxe de séjour / nuit (FCFA)
+                    {t('hotelSettings.cityTax')}
                   </label>
                   <input
                     type="number"
@@ -432,7 +435,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Taux de TVA hôtel (%)
+                    {t('hotelSettings.vatRate')}
                   </label>
                   <input
                     type="number"
@@ -452,7 +455,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Préfixe des références folio
+                    {t('hotelSettings.invoicePrefix')}
                   </label>
                   <input
                     type="text"
@@ -474,7 +477,7 @@ export function HotelSettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Conditions d’annulation
+                    {t('hotelSettings.cancellationPolicy')}
                   </label>
                   <textarea
                     rows={3}
@@ -488,7 +491,7 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[var(--rm-ink-muted)] mb-1">
-                    Pied de facture / mentions légales
+                    {t('hotelSettings.receiptFooter')}
                   </label>
                   <textarea
                     rows={3}
@@ -498,7 +501,7 @@ export function HotelSettingsPage() {
                       setSettings({ ...settings, receiptFooter: e.target.value })
                     }
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-sm text-[var(--rm-ink)] disabled:opacity-70"
-                    placeholder="Merci pour votre séjour. RCCM / CC..."
+                    placeholder={t('hotelSettings.receiptFooterPlaceholder')}
                   />
                 </div>
               </div>
@@ -512,10 +515,10 @@ export function HotelSettingsPage() {
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                    Moyens de paiement acceptés à la réception
+                    {t('hotelSettings.paymentsTitle')}
                   </h2>
                   <p className="text-xs text-[var(--rm-ink-muted)]">
-                    Sélectionnez les modes de règlement disponibles pour les séjours.
+                    {t('hotelSettings.paymentsSubtitle')}
                   </p>
                 </div>
               </div>
@@ -535,7 +538,7 @@ export function HotelSettingsPage() {
                           : 'border-[var(--rm-border)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
                       }`}
                     >
-                      {HOTEL_PAYMENT_METHOD_LABELS[method]}
+                      {t(`hotelEnums.paymentMethod.${method}`, { defaultValue: HOTEL_PAYMENT_METHOD_LABELS[method] })}
                     </button>
                   );
                 })}
@@ -545,15 +548,15 @@ export function HotelSettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-5 py-4">
               <div className="text-xs text-[var(--rm-ink-muted)]">
                 {settings.updatedAt
-                  ? `Dernière mise à jour : ${new Date(settings.updatedAt).toLocaleString('fr-FR')}`
-                  : 'Valeurs par défaut actives — enregistrez pour personnaliser.'}
+                  ? t('hotelSettings.lastUpdated', { date: new Date(settings.updatedAt).toLocaleString(locale) })
+                  : t('hotelSettings.defaultActive')}
               </div>
               <div className="flex items-center gap-2">
                 <Link
                   to="/app/settings"
                   className="rounded-xl border border-[var(--rm-border)] px-3 py-1.5 text-xs font-bold text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]"
                 >
-                  Paramètres généraux du complexe
+                  {t('hotelSettings.generalSettingsLink')}
                 </Link>
                 {canWrite && (
                   <button
@@ -562,7 +565,7 @@ export function HotelSettingsPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white hover:bg-[#23725E] disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{saving ? 'Enregistrement...' : 'Enregistrer les réglages'}</span>
+                    <span>{saving ? t('hotelSettings.saving') : t('hotelSettings.saveSettings')}</span>
                   </button>
                 )}
               </div>

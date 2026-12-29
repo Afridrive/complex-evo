@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -28,6 +29,7 @@ interface InviteValidationResult {
 }
 
 export function ActivateStaffPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -92,15 +94,15 @@ export function ActivateStaffPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hasMinLen) {
-      notify('Le mot de passe doit contenir au moins 8 caractères.', 'error');
+      notify(t('authActivation.staff.minLenErr'), 'error');
       return;
     }
     if (!passwordsMatch) {
-      notify('Les mots de passe ne correspondent pas.', 'error');
+      notify(t('authActivation.common.passwordMismatch'), 'error');
       return;
     }
     if (!pinValid) {
-      notify('Le code PIN POS doit contenir entre 4 et 6 chiffres.', 'error');
+      notify(t('authActivation.staff.pinErr'), 'error');
       return;
     }
 
@@ -112,11 +114,11 @@ export function ActivateStaffPage() {
         pin: pin.trim() || undefined,
       });
       setDone(true);
-      notify('Compte activé ! Bienvenue dans votre espace Resto’MAX.', 'success');
+      notify(t('authActivation.staff.successToast'), 'success');
       setTimeout(() => navigate('/app'), 1000);
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Lien d’invitation invalide ou expiré.',
+        err instanceof Error ? err.message : t('authActivation.staff.invalidFallback'),
         'error',
       );
     } finally {
@@ -137,7 +139,7 @@ export function ActivateStaffPage() {
             className="inline-flex items-center gap-2 text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Retour à la connexion</span>
+            <span>{t('authActivation.common.backToLogin')}</span>
           </Link>
         </div>
 
@@ -145,10 +147,10 @@ export function ActivateStaffPage() {
           <div>
             <BrandLogo theme="light" />
             <h1 className="mt-4 text-2xl font-extrabold text-[#1D2623]">
-              Activation de votre compte
+              {t('authActivation.staff.title')}
             </h1>
             <p className="mt-1 text-sm text-[#5B6662]">
-              Définissez votre mot de passe personnel pour accéder à votre espace de service.
+              {t('authActivation.staff.subtitle')}
             </p>
           </div>
 
@@ -156,13 +158,13 @@ export function ActivateStaffPage() {
             <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
               <div>
-                <p className="font-bold">Compte activé avec succès !</p>
-                <p>Ouverture de votre session en cours...</p>
+                <p className="font-bold">{t('authActivation.staff.doneTitle')}</p>
+                <p>{t('authActivation.staff.doneDesc')}</p>
               </div>
             </div>
           ) : inviteCheck.checking ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#5B6662]">
-              Vérification de votre lien d’invitation sécurisé...
+              {t('authActivation.staff.checking')}
             </div>
           ) : invalidReason ? (
             <div className="space-y-4">
@@ -171,13 +173,13 @@ export function ActivateStaffPage() {
                 <div className="space-y-1">
                   <p className="font-bold">
                     {invalidReason === 'EXPIRED'
-                      ? 'Cette invitation a expiré.'
+                      ? t('authActivation.staff.expiredTitle')
                       : invalidReason === 'USED'
-                        ? 'Ce lien d’activation a déjà été utilisé.'
-                        : 'Lien d’invitation invalide.'}
+                        ? t('authActivation.staff.usedTitle')
+                        : t('authActivation.staff.invalidTitle')}
                   </p>
                   <p className="text-rose-700">
-                    Demandez à votre manager ou au propriétaire de renvoyer une nouvelle invitation depuis l’onglet Équipe.
+                    {t('authActivation.staff.invalidHint')}
                   </p>
                 </div>
               </div>
@@ -185,7 +187,7 @@ export function ActivateStaffPage() {
                 to="/connexion"
                 className="block w-full text-center py-2.5 rounded-lg bg-[#1D2623] hover:bg-[#27332F] text-white text-xs font-bold"
               >
-                Aller à la page de connexion
+                {t('authActivation.common.goToLogin')}
               </Link>
             </div>
           ) : (
@@ -200,12 +202,15 @@ export function ActivateStaffPage() {
                     </span>
                   </div>
                   <p className="text-emerald-800">
-                    Établissement : <strong>{inviteCheck.data.restaurantName}</strong>
+                    {t('authActivation.staff.venuePrefix')}{' '}
+                    <strong>{inviteCheck.data.restaurantName}</strong>
                   </p>
                   {remainingHours && (
                     <p className="text-[11px] text-emerald-700 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 shrink-0" />
-                      <span>Invitation à usage unique · Valable encore {remainingHours} h</span>
+                      <span>
+                        {t('authActivation.staff.singleUseHours', { hours: remainingHours })}
+                      </span>
                     </p>
                   )}
                 </div>
@@ -214,14 +219,14 @@ export function ActivateStaffPage() {
               {!initialToken && (
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Code d’invitation
+                    {t('authActivation.staff.codeLabel')}
                   </label>
                   <input
                     required
                     type="text"
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
-                    placeholder="Collez le jeton d’activation reçu"
+                    placeholder={t('authActivation.staff.codePlaceholder')}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                 </div>
@@ -229,7 +234,7 @@ export function ActivateStaffPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Mot de passe personnel
+                  {t('authActivation.staff.passwordLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -239,13 +244,13 @@ export function ActivateStaffPage() {
                     type={showPwd ? 'text' : 'password'}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 8 caractères"
+                    placeholder={t('authActivation.staff.passwordPlaceholder')}
                     className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
-                    aria-label="Afficher le mot de passe"
+                    aria-label={t('authActivation.common.showPassword')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -255,7 +260,7 @@ export function ActivateStaffPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Confirmer le mot de passe
+                  {t('authActivation.common.confirmLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -271,7 +276,7 @@ export function ActivateStaffPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPwd((v) => !v)}
-                    aria-label="Afficher la confirmation"
+                    aria-label={t('authActivation.common.showConfirm')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -281,7 +286,7 @@ export function ActivateStaffPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Code PIN rapide caisse / badgeuse (optionnel, 4 à 6 chiffres)
+                  {t('authActivation.staff.pinLabel')}
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -291,7 +296,7 @@ export function ActivateStaffPage() {
                     maxLength={6}
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/[^\d]/g, ''))}
-                    placeholder="Ex : 2468"
+                    placeholder={t('authActivation.staff.pinPlaceholder')}
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                 </div>
@@ -299,13 +304,13 @@ export function ActivateStaffPage() {
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
                 <p className={hasMinLen ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
-                  {hasMinLen ? '✓' : '•'} Au moins 8 caractères
+                  {hasMinLen ? '✓' : '•'} {t('authActivation.staff.ruleMinLen')}
                 </p>
                 <p className={hasLetterAndDigit ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
-                  {hasLetterAndDigit ? '✓' : '•'} Contient lettres et chiffres (recommandé)
+                  {hasLetterAndDigit ? '✓' : '•'} {t('authActivation.staff.ruleMix')}
                 </p>
                 <p className={passwordsMatch ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
-                  {passwordsMatch ? '✓' : '•'} Confirmation identique
+                  {passwordsMatch ? '✓' : '•'} {t('authActivation.common.confirmMatch')}
                 </p>
               </div>
 
@@ -315,7 +320,9 @@ export function ActivateStaffPage() {
                 data-testid="activate-staff-submit-btn"
                 className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
-                {submitting ? 'Activation en cours...' : 'Activer mon compte et me connecter'}
+                {submitting
+                  ? t('authActivation.staff.submitting')
+                  : t('authActivation.staff.submitBtn')}
               </button>
             </form>
           )}

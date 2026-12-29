@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck,
   CheckCircle2,
@@ -89,6 +90,7 @@ export function PublicReservationModal({
   open,
   onClose,
 }: PublicReservationModalProps) {
+  const { t } = useTranslation();
   const [restaurants, setRestaurants] = useState<PublicReservationRestaurant[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState('');
@@ -132,7 +134,7 @@ export function PublicReservationModal({
         error?: string;
       };
       if (!res.ok) {
-        throw new Error(json.error || 'Impossible de charger les restaurants.');
+        throw new Error(json.error || t('publicReservation.loadError'));
       }
       const list = json.restaurants || [];
       setRestaurants(list);
@@ -143,12 +145,12 @@ export function PublicReservationModal({
       setListError(
         err instanceof Error
           ? err.message
-          : 'Erreur réseau lors du chargement des restaurants.',
+          : t('publicReservation.loadNetworkError'),
       );
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!open) return;
@@ -231,9 +233,7 @@ export function PublicReservationModal({
           restaurant?: ReservationReceipt['restaurant'];
         };
         if (!res.ok) {
-          throw new Error(
-            json.error || 'Paiement non confirmé par la passerelle.',
-          );
+          throw new Error(json.error || t('publicReservation.confirmError'));
         }
         if (json.completed && json.reservation && json.restaurant) {
           setReceipt({
@@ -243,8 +243,7 @@ export function PublicReservationModal({
           setPendingCheckout(null);
         } else if (!silent) {
           setSubmitError(
-            json.providerMessage ||
-              'Le paiement est encore en attente. Finalisez l’opération puis réessayez.',
+            json.providerMessage || t('publicReservation.paymentStillPending'),
           );
         }
       } catch (err) {
@@ -252,7 +251,7 @@ export function PublicReservationModal({
           setSubmitError(
             err instanceof Error
               ? err.message
-              : 'Impossible de vérifier le paiement en ligne.',
+              : t('publicReservation.verifyError'),
           );
         }
       } finally {
@@ -261,7 +260,7 @@ export function PublicReservationModal({
         }
       }
     },
-    [pendingCheckout],
+    [pendingCheckout, t],
   );
 
   useEffect(() => {
@@ -303,27 +302,25 @@ export function PublicReservationModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRestaurant) {
-      setSubmitError('Veuillez d’abord choisir un restaurant dans la liste.');
+      setSubmitError(t('publicReservation.errChooseRestaurant'));
       return;
     }
     setSubmitError('');
 
     if (customerName.trim().length < 2) {
-      setSubmitError('Veuillez saisir votre nom complet.');
+      setSubmitError(t('publicReservation.errName'));
       return;
     }
     if (customerPhone.replace(/[^\d]/g, '').length < 6) {
-      setSubmitError('Veuillez saisir un numéro de téléphone valide.');
+      setSubmitError(t('publicReservation.errPhone'));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
-      setSubmitError('Veuillez saisir une adresse e-mail valide.');
+      setSubmitError(t('publicReservation.errEmail'));
       return;
     }
     if (!acceptedConditions) {
-      setSubmitError(
-        'Veuillez accepter les conditions de réservation définies par ce restaurant.',
-      );
+      setSubmitError(t('publicReservation.errConditions'));
       return;
     }
     const effectivePayPhone = paymentPhone.trim() || customerPhone.trim();
@@ -333,9 +330,7 @@ export function PublicReservationModal({
       paymentMethod !== 'CARD' &&
       effectivePayPhone.replace(/[^\d]/g, '').length < 6
     ) {
-      setSubmitError(
-        'Veuillez saisir le numéro Mobile Money pour régler le montant de base requis.',
-      );
+      setSubmitError(t('publicReservation.errMobileMoneyPhone'));
       return;
     }
 
@@ -343,7 +338,7 @@ export function PublicReservationModal({
     try {
       const parsedDate = new Date(reservedAt);
       if (Number.isNaN(parsedDate.getTime())) {
-        throw new Error('Date et heure de réservation invalides.');
+        throw new Error(t('publicReservation.errDateTime'));
       }
 
       if (!requiresDeposit) {
@@ -367,9 +362,7 @@ export function PublicReservationModal({
           restaurant?: ReservationReceipt['restaurant'];
         };
         if (!res.ok || !json.reservation || !json.restaurant) {
-          throw new Error(
-            json.error || 'Impossible de finaliser la réservation.',
-          );
+          throw new Error(json.error || t('publicReservation.errFinalize'));
         }
         setReceipt({
           ...json.reservation,
@@ -407,9 +400,7 @@ export function PublicReservationModal({
       };
 
       if (!res.ok || !json.reservation || !json.restaurant) {
-        throw new Error(
-          json.error || 'Impossible d’initialiser le paiement de l’acompte.',
-        );
+        throw new Error(json.error || t('publicReservation.errInitDeposit'));
       }
 
       if (json.requiresPayment === false || json.reservation.depositStatus === 'PAID') {
@@ -421,7 +412,7 @@ export function PublicReservationModal({
       }
 
       if (!json.reservationToken) {
-        throw new Error('Jeton de session de paiement manquant.');
+        throw new Error(t('publicReservation.errMissingToken'));
       }
 
       setPendingCheckout({
@@ -440,7 +431,7 @@ export function PublicReservationModal({
       setSubmitError(
         err instanceof Error
           ? err.message
-          : 'Erreur lors de la validation de votre réservation.',
+          : t('publicReservation.errSubmitGeneric'),
       );
     } finally {
       setSubmitting(false);
@@ -474,10 +465,10 @@ export function PublicReservationModal({
                 id="public-reservation-title"
                 className="text-base sm:text-lg font-bold tracking-tight truncate"
               >
-                Réserver une table dans un établissement partenaire
+                {t('publicReservation.title')}
               </h2>
               <p className="text-xs text-slate-300 truncate">
-                Choisissez votre restaurant, remplissez vos coordonnées et réglez l’acompte requis pour confirmer.
+                {t('publicReservation.subtitle')}
               </p>
             </div>
           </div>
@@ -485,7 +476,7 @@ export function PublicReservationModal({
             type="button"
             onClick={handleResetAndClose}
             className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-            aria-label="Fermer la fenêtre de réservation"
+            aria-label={t('publicReservation.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -504,15 +495,15 @@ export function PublicReservationModal({
                 </div>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#2E8A73]">
-                    Réservation confirmée
+                    {t('publicReservation.confirmedBadge')}
                   </p>
                   <h3 className="text-xl font-extrabold text-[#1D2623] mt-0.5">
-                    Merci {receipt.customerName}, votre table est réservée !
+                    {t('publicReservation.confirmedHeading', { name: receipt.customerName })}
                   </h3>
                   <p className="text-xs text-[#5B6662] mt-1 font-mono">
-                    Référence : {receipt.id}
+                    {t('publicReservation.refLine', { id: receipt.id })}
                     {receipt.depositPaymentRef
-                      ? ` · Reçu : ${receipt.depositPaymentRef}`
+                      ? t('publicReservation.receiptSuffix', { ref: receipt.depositPaymentRef })
                       : ''}
                   </p>
                 </div>
@@ -521,7 +512,7 @@ export function PublicReservationModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F5F5F1] border border-slate-200 text-sm">
                 <div>
                   <p className="text-xs font-semibold text-[#5B6662]">
-                    Établissement
+                    {t('publicReservation.venueLabel')}
                   </p>
                   <p className="font-bold text-[#1D2623] mt-0.5">
                     {receipt.restaurant.name}
@@ -538,17 +529,24 @@ export function PublicReservationModal({
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-[#5B6662]">
-                    Détails de la venue
+                    {t('publicReservation.visitDetailsLabel')}
                   </p>
                   <p className="font-bold text-[#1D2623] mt-0.5 tabular-nums">
                     {formatDateTimeFr(receipt.reservedAt)}
                   </p>
                   <p className="text-xs text-[#1D2623] mt-0.5 tabular-nums">
-                    {receipt.partySize}{' '}
-                    {receipt.partySize > 1 ? 'personnes' : 'personne'}
+                    {t(
+                      receipt.partySize > 1
+                        ? 'publicReservation.personMany'
+                        : 'publicReservation.personOne',
+                      { count: receipt.partySize },
+                    )}
                   </p>
                   <p className="text-xs text-[#5B6662] mt-0.5">
-                    Contact : {receipt.customerPhone} · {receipt.customerEmail}
+                    {t('publicReservation.contactLine', {
+                      phone: receipt.customerPhone,
+                      email: receipt.customerEmail,
+                    })}
                   </p>
                 </div>
               </div>
@@ -556,18 +554,20 @@ export function PublicReservationModal({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-[#2E8A73]/30 bg-[#2E8A73]/5">
                 <div>
                   <p className="text-xs font-semibold text-[#1D2623]">
-                    Montant de base réglé
+                    {t('publicReservation.baseDepositPaid')}
                   </p>
                   <p className="text-xs text-[#5B6662]">
                     {receipt.depositPaidXof > 0
-                      ? `Validé par ${receipt.depositPaymentMethod} · Conditions acceptées`
-                      : 'Réservation confirmée sans acompte · Conditions acceptées'}
+                      ? t('publicReservation.paidByConditions', {
+                          method: receipt.depositPaymentMethod,
+                        })
+                      : t('publicReservation.noDepositConditions')}
                   </p>
                 </div>
                 <p className="text-lg font-extrabold text-[#2E8A73] tabular-nums">
                   {receipt.depositPaidXof > 0
                     ? formatFcfa(receipt.depositPaidXof)
-                    : 'Confirmée'}
+                    : t('publicReservation.confirmedWord')}
                 </p>
               </div>
 
@@ -577,14 +577,14 @@ export function PublicReservationModal({
                   onClick={handleStartNew}
                   className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#1D2623] text-xs font-semibold cursor-pointer"
                 >
-                  Nouvelle réservation
+                  {t('publicReservation.newReservation')}
                 </button>
                 <button
                   type="button"
                   onClick={handleResetAndClose}
                   className="px-5 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer"
                 >
-                  Fermer
+                  {t('publicReservation.close')}
                 </button>
               </div>
             </div>
@@ -599,39 +599,46 @@ export function PublicReservationModal({
                 </div>
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#1F6F5C]">
-                    Étape finale · Paiement en ligne sécurisé
+                    {t('publicReservation.finalStepBadge')}
                   </p>
                   <h3 className="text-lg font-extrabold text-[#1D2623] mt-0.5">
-                    Finalisez le règlement de votre acompte
+                    {t('publicReservation.finalStepHeading')}
                   </h3>
                   <p className="text-xs text-[#5B6662] mt-1">
-                    Votre table reste pré-enregistrée ({pendingCheckout.restaurantName}) en attente de confirmation serveur.
+                    {t('publicReservation.finalStepDesc', {
+                      name: pendingCheckout.restaurantName,
+                    })}
                   </p>
                 </div>
               </div>
 
               <div className="rounded-xl bg-[#F5F5F1] border border-slate-200 p-4 space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#5B6662]">Référence dossier</span>
+                  <span className="text-[#5B6662]">{t('publicReservation.caseRef')}</span>
                   <span className="font-mono font-bold text-[#1D2623]">
                     {pendingCheckout.reservationId}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#5B6662]">Client · Couverts</span>
+                  <span className="text-[#5B6662]">{t('publicReservation.customerCovers')}</span>
                   <span className="font-semibold text-[#1D2623] tabular-nums">
-                    {pendingCheckout.customerName} · {pendingCheckout.partySize} pers.
+                    {t('publicReservation.coversValue', {
+                      name: pendingCheckout.customerName,
+                      count: pendingCheckout.partySize,
+                    })}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#5B6662]">Date & heure</span>
+                  <span className="text-[#5B6662]">{t('publicReservation.dateTime')}</span>
                   <span className="font-semibold text-[#1D2623] tabular-nums">
                     {formatDateTimeFr(pendingCheckout.reservedAt)}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2 pt-2 border-t border-slate-200">
                   <span className="font-bold text-[#1D2623]">
-                    Acompte à régler ({pendingCheckout.paymentMethod})
+                    {t('publicReservation.depositToPay', {
+                      method: pendingCheckout.paymentMethod,
+                    })}
                   </span>
                   <span className="text-base font-extrabold text-[#1F6F5C] tabular-nums">
                     {formatFcfa(pendingCheckout.depositRequiredXof)}
@@ -642,24 +649,24 @@ export function PublicReservationModal({
               {(() => {
                 const safeCheckoutUrl = sanitizeExternalHref(pendingCheckout.checkoutUrl);
                 return safeCheckoutUrl ? (
-                <div className="space-y-3">
-                  <a
-                    href={safeCheckoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#1D2623] hover:bg-[#1f2e42] text-white text-xs sm:text-sm font-bold transition-colors"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>Ouvrir la page de paiement sécurisée</span>
-                  </a>
-                  <p className="text-[11px] text-[#5B6662] text-center">
-                    Une fois le paiement validé, cliquez ci-dessous ou patientez quelques secondes : la confirmation est automatique.
-                  </p>
-                </div>
+                  <div className="space-y-3">
+                    <a
+                      href={safeCheckoutUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#1D2623] hover:bg-[#1f2e42] text-white text-xs sm:text-sm font-bold transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>{t('publicReservation.openSecurePay')}</span>
+                    </a>
+                    <p className="text-[11px] text-[#5B6662] text-center">
+                      {t('publicReservation.autoConfirmHint')}
+                    </p>
+                  </div>
                 ) : (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
-                  Mode Sandbox actif : aucune passerelle externe configurée. Cliquez sur « Confirmer l’acompte (Sandbox) » pour valider le règlement de test côté serveur.
-                </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
+                    {t('publicReservation.sandboxNotice')}
+                  </div>
                 );
               })()}
 
@@ -681,7 +688,7 @@ export function PublicReservationModal({
                   }}
                   className="px-4 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-[#5B6662] hover:text-[#1D2623] cursor-pointer"
                 >
-                  Modifier ma demande
+                  {t('publicReservation.editRequest')}
                 </button>
                 <button
                   type="button"
@@ -695,10 +702,10 @@ export function PublicReservationModal({
                   />
                   <span>
                     {confirmingPayment
-                      ? 'Vérification serveur...'
+                      ? t('publicReservation.verifyingServer')
                       : pendingCheckout.simulated
-                        ? 'Confirmer l’acompte (Sandbox)'
-                        : 'Vérifier et confirmer le paiement'}
+                        ? t('publicReservation.confirmSandbox')
+                        : t('publicReservation.verifyAndConfirm')}
                   </span>
                 </button>
               </div>
@@ -711,11 +718,15 @@ export function PublicReservationModal({
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#1D2623] flex items-center gap-2">
                       <Store className="w-4 h-4 text-[#1F6F5C]" />
-                      <span>1. Choisissez votre restaurant</span>
+                      <span>{t('publicReservation.step1Title')}</span>
                     </h3>
                     <span className="text-xs text-[#5B6662] tabular-nums">
-                      {filteredRestaurants.length} disponible
-                      {filteredRestaurants.length > 1 ? 's' : ''}
+                      {t(
+                        filteredRestaurants.length > 1
+                          ? 'publicReservation.availMany'
+                          : 'publicReservation.availOne',
+                        { count: filteredRestaurants.length },
+                      )}
                     </span>
                   </div>
 
@@ -725,7 +736,7 @@ export function PublicReservationModal({
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Rechercher par nom, quartier ou ville..."
+                      placeholder={t('publicReservation.searchPlaceholder')}
                       className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-[#1D2623] placeholder:text-slate-400 focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
@@ -733,7 +744,7 @@ export function PublicReservationModal({
 
                 {loadingList ? (
                   <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-[#5B6662]">
-                    Chargement des restaurants...
+                    {t('publicReservation.loadingRestaurants')}
                   </div>
                 ) : listError ? (
                   <div className="bg-white rounded-xl border border-red-200 p-4 text-xs text-red-700 space-y-2">
@@ -743,12 +754,12 @@ export function PublicReservationModal({
                       onClick={() => void loadRestaurants()}
                       className="font-semibold underline cursor-pointer"
                     >
-                      Réessayer
+                      {t('publicReservation.retry')}
                     </button>
                   </div>
                 ) : filteredRestaurants.length === 0 ? (
                   <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-[#5B6662]">
-                    Aucun restaurant ne correspond à votre recherche.
+                    {t('publicReservation.noMatch')}
                   </div>
                 ) : (
                   <div className="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1">
@@ -781,12 +792,12 @@ export function PublicReservationModal({
                             </div>
                             <div className="text-right shrink-0">
                               <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#5B6662]">
-                                Montant requis
+                                {t('publicReservation.requiredAmountLabel')}
                               </span>
                               <span className="text-sm font-extrabold text-[#1D2623] tabular-nums">
                                 {r.reservationDepositXof > 0
                                   ? formatFcfa(r.reservationDepositXof)
-                                  : 'Gratuit'}
+                                  : t('publicReservation.free')}
                               </span>
                             </div>
                           </div>
@@ -800,7 +811,7 @@ export function PublicReservationModal({
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span className="tabular-nums">
-                                  {r.tablesCount} tables
+                                  {t('publicReservation.tablesCount', { count: r.tablesCount })}
                                 </span>
                               </>
                             )}
@@ -835,21 +846,24 @@ export function PublicReservationModal({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div>
                     <h3 className="text-sm font-bold text-[#1D2623]">
-                      2. Vos coordonnées & confirmation
+                      {t('publicReservation.step2Title')}
                     </h3>
                     <p className="text-xs text-[#5B6662] mt-0.5">
                       {selectedRestaurant
-                        ? `Pour : ${selectedRestaurant.name} (${selectedRestaurant.city})`
-                        : 'Sélectionnez un restaurant à gauche'}
+                        ? t('publicReservation.forRestaurant', {
+                            name: selectedRestaurant.name,
+                            city: selectedRestaurant.city,
+                          })
+                        : t('publicReservation.selectLeftPrompt')}
                     </p>
                   </div>
                   {selectedRestaurant && (
                     <div className="text-right">
                       <p className="text-[11px] text-[#5B6662]">
-                        Acompte de base requis
+                        {t('publicReservation.baseDepositRequired')}
                       </p>
                       <p className="text-base font-extrabold text-[#1F6F5C] tabular-nums">
-                        {depositXof > 0 ? formatFcfa(depositXof) : 'Aucun acompte'}
+                        {depositXof > 0 ? formatFcfa(depositXof) : t('publicReservation.noDeposit')}
                       </p>
                     </div>
                   )}
@@ -859,20 +873,20 @@ export function PublicReservationModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Nom complet *
+                      {t('publicReservation.fullNameLabel')}
                     </label>
                     <input
                       type="text"
                       required
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Ex: Kouadio Jean-Luc"
+                      placeholder={t('publicReservation.fullNamePlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Téléphone *
+                      {t('publicReservation.phoneLabel')}
                     </label>
                     <input
                       type="tel"
@@ -885,20 +899,20 @@ export function PublicReservationModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Adresse e-mail *
+                      {t('publicReservation.emailLabel')}
                     </label>
                     <input
                       type="email"
                       required
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder="vous@exemple.ci"
+                      placeholder={t('publicReservation.emailPlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Date & heure souhaitées *
+                      {t('publicReservation.dateTimeLabel')}
                     </label>
                     <input
                       type="datetime-local"
@@ -910,7 +924,7 @@ export function PublicReservationModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Nombre de personnes *
+                      {t('publicReservation.partySizeLabel')}
                     </label>
                     <div className="relative">
                       <Users className="w-4 h-4 text-[#5B6662] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -932,13 +946,13 @@ export function PublicReservationModal({
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Demandes particulières (optionnel)
+                      {t('publicReservation.notesLabel')}
                     </label>
                     <input
                       type="text"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Terrasse, anniversaire, chaise haute, allergies..."
+                      placeholder={t('publicReservation.notesPlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
@@ -951,11 +965,11 @@ export function PublicReservationModal({
                       <ShieldCheck className="w-4 h-4 text-[#2E8A73] shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-[#1D2623]">
-                          Conditions définies par {selectedRestaurant.name}
+                          {t('publicReservation.conditionsTitle', { name: selectedRestaurant.name })}
                         </p>
                         <p className="text-xs text-[#5B6662] leading-relaxed">
                           {selectedRestaurant.reservationConditions ||
-                            'Acompte déduit de votre addition finale. Merci de prévenir en cas d’empêchement.'}
+                            t('publicReservation.defaultConditions')}
                         </p>
                       </div>
                     </div>
@@ -968,10 +982,12 @@ export function PublicReservationModal({
                         className="mt-0.5"
                       />
                       <span>
-                        J’accepte les conditions de réservation de{' '}
+                        {t('publicReservation.acceptPrefix')}
                         <strong>{selectedRestaurant.name}</strong>
                         {depositXof > 0
-                          ? ` ainsi que le règlement du montant de base de ${formatFcfa(depositXof)}.`
+                          ? t('publicReservation.acceptDepositSuffix', {
+                              amount: formatFcfa(depositXof),
+                            })
                           : '.'}
                       </span>
                     </label>
@@ -983,30 +999,30 @@ export function PublicReservationModal({
                   <div className="space-y-3 pt-1">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-bold text-[#1D2623]">
-                        3. Règlement du montant de base ({formatFcfa(depositXof)})
+                        {t('publicReservation.step3Title', { amount: formatFcfa(depositXof) })}
                       </p>
                       <span className="text-[11px] text-[#5B6662]">
-                        Paiement requis pour valider
+                        {t('publicReservation.paymentRequiredBadge')}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {(
                         [
-                          { id: 'WAVE', label: 'Wave', icon: Smartphone },
+                          { id: 'WAVE', label: t('publicReservation.methodWave'), icon: Smartphone },
                           {
                             id: 'ORANGE_MONEY',
-                            label: 'Orange Money',
+                            label: t('publicReservation.methodOrange'),
                             icon: Smartphone,
                           },
                           {
                             id: 'MTN_MOMO',
-                            label: 'MTN MoMo',
+                            label: t('publicReservation.methodMtn'),
                             icon: Smartphone,
                           },
                           {
                             id: 'CARD',
-                            label: 'Carte',
+                            label: t('publicReservation.methodCard'),
                             icon: CreditCard,
                           },
                         ] as const
@@ -1034,7 +1050,7 @@ export function PublicReservationModal({
                     {paymentMethod !== 'CARD' && (
                       <div>
                         <label className="block text-[11px] font-semibold text-[#5B6662] mb-1">
-                          Numéro Mobile Money débité (laissez vide pour utiliser votre téléphone principal)
+                          {t('publicReservation.momoPhoneLabel')}
                         </label>
                         <div className="relative">
                           <Phone className="w-3.5 h-3.5 text-[#5B6662] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1068,7 +1084,7 @@ export function PublicReservationModal({
                     onClick={handleResetAndClose}
                     className="px-4 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-[#5B6662] hover:text-[#1D2623] cursor-pointer"
                   >
-                    Annuler
+                    {t('publicReservation.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -1077,10 +1093,10 @@ export function PublicReservationModal({
                     className="px-6 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap tabular-nums"
                   >
                     {submitting
-                      ? 'Validation en cours...'
+                      ? t('publicReservation.submitting')
                       : depositXof > 0
-                        ? `Valider et régler ${formatFcfa(depositXof)}`
-                        : 'Confirmer la réservation'}
+                        ? t('publicReservation.submitPay', { amount: formatFcfa(depositXof) })
+                        : t('publicReservation.submitFree')}
                   </button>
                 </div>
               </form>

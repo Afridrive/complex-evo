@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BedDouble,
   Edit3,
@@ -26,6 +27,7 @@ import { DynamicRatesPanel, IcalSyncPanel } from './HotelRatesIcalPanels';
 import { HotelRoomQrPanel } from './HotelRoomQrPanel';
 
 export function HotelRoomsPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
   const { notify } = useToast();
   const canManage = can('hotel:manage');
@@ -47,7 +49,7 @@ export function HotelRoomsPage() {
     baseRateXof: 35000,
     capacityAdults: 2,
     capacityChildren: 0,
-    amenitiesText: 'Wi-Fi, Climatisation, TV',
+    amenitiesText: t('hotelRooms.defaultAmenities'),
     active: true,
   });
 
@@ -56,7 +58,7 @@ export function HotelRoomsPage() {
   const [roomForm, setRoomForm] = useState({
     roomTypeId: '',
     number: '',
-    floor: '1er étage',
+    floor: t('hotelRooms.defaultFloor'),
     status: 'AVAILABLE' as HotelRoomStatus,
     housekeepingNote: '',
     active: true,
@@ -77,11 +79,11 @@ export function HotelRoomsPage() {
       setRoomTypes(typesRes.roomTypes);
       setRooms(roomsRes.rooms);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur de chargement.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRooms.loadError'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void loadAll();
@@ -104,7 +106,7 @@ export function HotelRoomsPage() {
       baseRateXof: 35000,
       capacityAdults: 2,
       capacityChildren: 0,
-      amenitiesText: 'Wi-Fi, Climatisation, TV',
+      amenitiesText: t('hotelRooms.defaultAmenities'),
       active: true,
     });
     setTypeModalOpen(true);
@@ -148,18 +150,18 @@ export function HotelRoomsPage() {
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        notify('Type de chambre mis à jour.', 'success');
+        notify(t('hotelRooms.typeUpdated'), 'success');
       } else {
         await apiFetch('/api/restaurant/hotel/room-types', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        notify('Type de chambre créé.', 'success');
+        notify(t('hotelRooms.typeCreated'), 'success');
       }
       setTypeModalOpen(false);
       await loadAll();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Enregistrement impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRooms.saveError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -167,7 +169,7 @@ export function HotelRoomsPage() {
 
   const openNewRoom = () => {
     if (roomTypes.length === 0) {
-      notify('Créez d’abord un type de chambre avant d’ajouter une chambre.', 'error');
+      notify(t('hotelRooms.createTypeFirst'), 'error');
       setTab('types');
       return;
     }
@@ -175,7 +177,7 @@ export function HotelRoomsPage() {
     setRoomForm({
       roomTypeId: roomTypes[0].id,
       number: '',
-      floor: '1er étage',
+      floor: t('hotelRooms.defaultFloor'),
       status: 'AVAILABLE',
       housekeepingNote: '',
       active: true,
@@ -205,18 +207,18 @@ export function HotelRoomsPage() {
           method: 'PATCH',
           body: JSON.stringify(roomForm),
         });
-        notify('Chambre mise à jour.', 'success');
+        notify(t('hotelRooms.roomUpdated'), 'success');
       } else {
         await apiFetch('/api/restaurant/hotel/rooms', {
           method: 'POST',
           body: JSON.stringify(roomForm),
         });
-        notify('Chambre ajoutée.', 'success');
+        notify(t('hotelRooms.roomCreated'), 'success');
       }
       setRoomModalOpen(false);
       await loadAll();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Enregistrement impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRooms.saveError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -231,11 +233,11 @@ export function HotelRoomsPage() {
           ? `/api/restaurant/hotel/rooms/${confirmDelete.id}`
           : `/api/restaurant/hotel/room-types/${confirmDelete.id}`;
       await apiFetch(endpoint, { method: 'DELETE' });
-      notify('Suppression effectuée.', 'success');
+      notify(t('hotelRooms.deleted'), 'success');
       setConfirmDelete(null);
       await loadAll();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRooms.deleteError'), 'error');
     } finally {
       setSaving(false);
     }
@@ -243,7 +245,7 @@ export function HotelRoomsPage() {
 
   return (
     <RestaurantLayout
-      title="Hôtel — Chambres & Types"
+      title={t('hotelRooms.pageTitle')}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -252,7 +254,7 @@ export function HotelRoomsPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Actualiser</span>
+            <span>{t('hotelRooms.refresh')}</span>
           </button>
           {canManage && tab === 'types' && (
             <button
@@ -261,7 +263,7 @@ export function HotelRoomsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#23725E] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouveau type</span>
+              <span>{t('hotelRooms.newType')}</span>
             </button>
           )}
           {canManage && tab === 'rooms' && (
@@ -271,7 +273,7 @@ export function HotelRoomsPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#185849] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouvelle chambre</span>
+              <span>{t('hotelRooms.newRoom')}</span>
             </button>
           )}
         </div>
@@ -290,7 +292,7 @@ export function HotelRoomsPage() {
             }`}
           >
             <BedDouble className="w-3.5 h-3.5" />
-            <span>Chambres ({rooms.length})</span>
+            <span>{t('hotelRooms.tabRooms', { count: rooms.length })}</span>
           </button>
           <button
             type="button"
@@ -302,7 +304,7 @@ export function HotelRoomsPage() {
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Types & tarifs ({roomTypes.length})</span>
+            <span>{t('hotelRooms.tabTypes', { count: roomTypes.length })}</span>
           </button>
           <button
             type="button"
@@ -313,7 +315,7 @@ export function HotelRoomsPage() {
                 : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
             }`}
           >
-            <span>Tarifs & Promos</span>
+            <span>{t('hotelRooms.tabRates')}</span>
           </button>
           <button
             type="button"
@@ -328,7 +330,7 @@ export function HotelRoomsPage() {
             }`}
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span>QR Codes</span>
+            <span>{t('hotelRooms.tabQr')}</span>
           </button>
           <button
             type="button"
@@ -339,7 +341,7 @@ export function HotelRoomsPage() {
                 : 'text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)]'
             }`}
           >
-            <span>iCal</span>
+            <span>{t('hotelRooms.tabIcal')}</span>
           </button>
         </div>
 
@@ -364,7 +366,11 @@ export function HotelRoomsPage() {
                         : 'bg-[var(--rm-surface)] text-[var(--rm-ink)] border-[var(--rm-border)] hover:bg-[var(--rm-surface-soft)]'
                     }`}
                   >
-                    {st === 'ALL' ? 'Toutes' : HOTEL_ROOM_STATUS_LABELS[st]}
+                    {st === 'ALL'
+                      ? t('hotelRooms.filterAll')
+                      : t(`hotelEnums.roomStatus.${st}`, {
+                          defaultValue: HOTEL_ROOM_STATUS_LABELS[st],
+                        })}
                   </button>
                 ),
               )}
@@ -375,13 +381,13 @@ export function HotelRoomsPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[var(--rm-surface-soft)] text-[var(--rm-ink-muted)] border-b border-[var(--rm-border)]">
                     <tr>
-                      <th className="px-4 py-3 font-bold">N°</th>
-                      <th className="px-4 py-3 font-bold">Étage</th>
-                      <th className="px-4 py-3 font-bold">Type</th>
-                      <th className="px-4 py-3 font-bold">Tarif / nuit</th>
-                      <th className="px-4 py-3 font-bold">Statut</th>
-                      <th className="px-4 py-3 font-bold">Client / Note</th>
-                      <th className="px-4 py-3 font-bold text-right">QR / Actions</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelRooms.colNumber')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelRooms.colFloor')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelRooms.colType')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelRooms.colRate')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelRooms.colStatus')}</th>
+                      <th className="px-4 py-3 font-bold">{t('hotelRooms.colGuestNote')}</th>
+                      <th className="px-4 py-3 font-bold text-right">{t('hotelRooms.colActions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--rm-border)]">
@@ -396,7 +402,7 @@ export function HotelRoomsPage() {
                             {room.roomTypeName}
                             {!room.active && (
                               <span className="ml-2 text-[10px] text-rose-500 font-bold">
-                                (Désactivée)
+                                {t('hotelRooms.disabledTag')}
                               </span>
                             )}
                           </td>
@@ -407,7 +413,9 @@ export function HotelRoomsPage() {
                             <span
                               className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${ROOM_STATUS_BADGE[room.status]}`}
                             >
-                              {HOTEL_ROOM_STATUS_LABELS[room.status]}
+                              {t(`hotelEnums.roomStatus.${room.status}`, {
+                                defaultValue: HOTEL_ROOM_STATUS_LABELS[room.status],
+                              })}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-[var(--rm-ink-muted)] max-w-xs truncate">
@@ -422,8 +430,8 @@ export function HotelRoomsPage() {
                                   setTab('qr');
                                 }}
                                 className="inline-flex items-center gap-1 rounded-lg border border-[#2E8A73]/40 bg-[#2E8A73]/10 px-2 py-1.5 text-[11px] font-bold text-[#1B5B4B] dark:text-[#5EEAD4] hover:bg-[#2E8A73]/20 cursor-pointer"
-                                title="Voir / imprimer le QR code Menu & Conciergerie"
-                                aria-label={`QR code chambre ${room.number}`}
+                                title={t('hotelRooms.qrTooltip')}
+                                aria-label={t('hotelRooms.qrAria', { number: room.number })}
                               >
                                 <QrCode className="w-3.5 h-3.5" />
                                 <span>QR</span>
@@ -434,7 +442,7 @@ export function HotelRoomsPage() {
                                     type="button"
                                     onClick={() => openEditRoom(room)}
                                     className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer"
-                                    aria-label="Modifier la chambre"
+                                    aria-label={t('hotelRooms.editRoomAria')}
                                   >
                                     <Edit3 className="w-3.5 h-3.5" />
                                   </button>
@@ -444,11 +452,13 @@ export function HotelRoomsPage() {
                                       setConfirmDelete({
                                         kind: 'room',
                                         id: room.id,
-                                        label: `la chambre ${room.number}`,
+                                        label: t('hotelRooms.deleteRoomLabel', {
+                                          number: room.number,
+                                        }),
                                       })
                                     }
                                     className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                    aria-label="Supprimer la chambre"
+                                    aria-label={t('hotelRooms.deleteRoomAria')}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -464,7 +474,7 @@ export function HotelRoomsPage() {
                           colSpan={7}
                           className="px-4 py-8 text-center text-[var(--rm-ink-muted)]"
                         >
-                          Aucune chambre enregistrée pour ce filtre.
+                          {t('hotelRooms.emptyRooms')}
                         </td>
                       </tr>
                     )}
@@ -494,7 +504,7 @@ export function HotelRoomsPage() {
                       <p className="mt-1 text-lg font-extrabold text-[#1F6F5C] dark:text-[#56C0A6]">
                         {formatFcfa(rt.baseRateXof)}{' '}
                         <span className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                          / nuit
+                          {t('hotelRooms.perNight')}
                         </span>
                       </p>
                     </div>
@@ -504,7 +514,7 @@ export function HotelRoomsPage() {
                           type="button"
                           onClick={() => openEditType(rt)}
                           className="rounded-lg border border-[var(--rm-border)] p-1.5 text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer"
-                          aria-label="Modifier le type"
+                          aria-label={t('hotelRooms.editTypeAria')}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -514,11 +524,11 @@ export function HotelRoomsPage() {
                             setConfirmDelete({
                               kind: 'type',
                               id: rt.id,
-                              label: `le type « ${rt.name} »`,
+                              label: t('hotelRooms.deleteTypeLabel', { name: rt.name }),
                             })
                           }
                           className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          aria-label="Supprimer le type"
+                          aria-label={t('hotelRooms.deleteTypeAria')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -535,13 +545,15 @@ export function HotelRoomsPage() {
                   <div className="flex items-center gap-4 text-xs text-[var(--rm-ink)]">
                     <span className="inline-flex items-center gap-1 font-semibold">
                       <Users className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-                      {rt.capacityAdults} ad.
-                      {rt.capacityChildren > 0 ? ` + ${rt.capacityChildren} enf.` : ''}
+                      {t('hotelRooms.adultsShort', { count: rt.capacityAdults })}
+                      {rt.capacityChildren > 0
+                        ? ` ${t('hotelRooms.childrenShort', { count: rt.capacityChildren })}`
+                        : ''}
                     </span>
                     <span className="inline-flex items-center gap-1 font-semibold">
                       <BedDouble className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                      {rt.roomsCount ?? 0} chambre{(rt.roomsCount ?? 0) > 1 ? 's' : ''} (
-                      {rt.availableRoomsCount ?? 0} libre{(rt.availableRoomsCount ?? 0) > 1 ? 's' : ''})
+                      {t('hotelRooms.roomCount', { count: rt.roomsCount ?? 0 })} (
+                      {t('hotelRooms.freeCount', { count: rt.availableRoomsCount ?? 0 })})
                     </span>
                   </div>
 
@@ -562,7 +574,7 @@ export function HotelRoomsPage() {
             ) : (
               <div className="md:col-span-2 xl:col-span-3 rounded-2xl border border-dashed border-[var(--rm-border)] bg-[var(--rm-surface)] p-10 text-center space-y-3">
                 <p className="text-sm font-bold text-[var(--rm-ink)]">
-                  Aucun type de chambre défini
+                  {t('hotelRooms.emptyTypes')}
                 </p>
                 {canManage && (
                   <button
@@ -571,7 +583,7 @@ export function HotelRoomsPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-4 py-2 text-xs font-bold text-white cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Créer un type de chambre</span>
+                    <span>{t('hotelRooms.createTypeBtn')}</span>
                   </button>
                 )}
               </div>
@@ -586,7 +598,7 @@ export function HotelRoomsPage() {
           <div className="w-full max-w-lg rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                {editingType ? 'Modifier le type de chambre' : 'Nouveau type de chambre'}
+                {editingType ? t('hotelRooms.editTypeTitle') : t('hotelRooms.newTypeTitle')}
               </h3>
               <button
                 type="button"
@@ -600,26 +612,26 @@ export function HotelRoomsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Nom de la catégorie
+                    {t('hotelRooms.categoryName')}
                   </label>
                   <input
                     required
                     type="text"
                     value={typeForm.name}
                     onChange={(e) => setTypeForm({ ...typeForm, name: e.target.value })}
-                    placeholder="Ex. Chambre Supérieure"
+                    placeholder={t('hotelRooms.categoryNamePlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Code court
+                    {t('hotelRooms.shortCode')}
                   </label>
                   <input
                     type="text"
                     value={typeForm.code}
                     onChange={(e) => setTypeForm({ ...typeForm, code: e.target.value })}
-                    placeholder="DLX"
+                    placeholder={t('hotelRooms.codePlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)] uppercase"
                   />
                 </div>
@@ -627,7 +639,7 @@ export function HotelRoomsPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Tarif / nuit (FCFA)
+                    {t('hotelRooms.ratePerNightLabel')}
                   </label>
                   <input
                     required
@@ -642,7 +654,7 @@ export function HotelRoomsPage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Adultes max
+                    {t('hotelRooms.maxAdults')}
                   </label>
                   <input
                     min={1}
@@ -657,7 +669,7 @@ export function HotelRoomsPage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Enfants max
+                    {t('hotelRooms.maxChildren')}
                   </label>
                   <input
                     min={0}
@@ -673,7 +685,7 @@ export function HotelRoomsPage() {
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Description
+                  {t('hotelRooms.description')}
                 </label>
                 <textarea
                   rows={2}
@@ -684,7 +696,7 @@ export function HotelRoomsPage() {
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Équipements (séparés par des virgules)
+                  {t('hotelRooms.amenitiesLabel')}
                 </label>
                 <input
                   type="text"
@@ -701,14 +713,14 @@ export function HotelRoomsPage() {
                   onClick={() => setTypeModalOpen(false)}
                   className="rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
                 >
-                  Annuler
+                  {t('hotelRooms.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="rounded-xl bg-[#2E8A73] px-4 py-2 font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? 'Enregistrement…' : 'Enregistrer'}
+                  {saving ? t('hotelRooms.saving') : t('hotelRooms.save')}
                 </button>
               </div>
             </form>
@@ -722,7 +734,7 @@ export function HotelRoomsPage() {
           <div className="w-full max-w-md rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                {editingRoom ? 'Modifier la chambre' : 'Nouvelle chambre'}
+                {editingRoom ? t('hotelRooms.editRoomTitle') : t('hotelRooms.newRoomTitle')}
               </h3>
               <button
                 type="button"
@@ -736,33 +748,33 @@ export function HotelRoomsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Numéro
+                    {t('hotelRooms.numberLabel')}
                   </label>
                   <input
                     required
                     type="text"
                     value={roomForm.number}
                     onChange={(e) => setRoomForm({ ...roomForm, number: e.target.value })}
-                    placeholder="Ex. 105"
+                    placeholder={t('hotelRooms.numberPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Étage
+                    {t('hotelRooms.floorLabel')}
                   </label>
                   <input
                     type="text"
                     value={roomForm.floor}
                     onChange={(e) => setRoomForm({ ...roomForm, floor: e.target.value })}
-                    placeholder="1er étage"
+                    placeholder={t('hotelRooms.floorPlaceholder')}
                     className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                   />
                 </div>
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Type de chambre
+                  {t('hotelRooms.roomTypeLabel')}
                 </label>
                 <select
                   required
@@ -772,14 +784,17 @@ export function HotelRoomsPage() {
                 >
                   {roomTypes.map((rt) => (
                     <option key={rt.id} value={rt.id}>
-                      {rt.name} — {formatFcfa(rt.baseRateXof)} / nuit
+                      {t('hotelRooms.roomTypeOption', {
+                        name: rt.name,
+                        rate: formatFcfa(rt.baseRateXof),
+                      })}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Statut initial
+                  {t('hotelRooms.initialStatusLabel')}
                 </label>
                 <select
                   value={roomForm.status}
@@ -793,14 +808,16 @@ export function HotelRoomsPage() {
                 >
                   {(['AVAILABLE', 'DIRTY', 'CLEANING', 'MAINTENANCE'] as const).map((st) => (
                     <option key={st} value={st}>
-                      {HOTEL_ROOM_STATUS_LABELS[st]}
+                      {t(`hotelEnums.roomStatus.${st}`, {
+                        defaultValue: HOTEL_ROOM_STATUS_LABELS[st],
+                      })}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Note interne
+                  {t('hotelRooms.internalNoteLabel')}
                 </label>
                 <input
                   type="text"
@@ -817,7 +834,7 @@ export function HotelRoomsPage() {
                   checked={roomForm.active}
                   onChange={(e) => setRoomForm({ ...roomForm, active: e.target.checked })}
                 />
-                <span>Chambre active et réservable</span>
+                <span>{t('hotelRooms.activeBookable')}</span>
               </label>
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -825,14 +842,14 @@ export function HotelRoomsPage() {
                   onClick={() => setRoomModalOpen(false)}
                   className="rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
                 >
-                  Annuler
+                  {t('hotelRooms.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="rounded-xl bg-[#1F6F5C] px-4 py-2 font-bold text-white hover:bg-[#185849] disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? 'Enregistrement…' : 'Enregistrer'}
+                  {saving ? t('hotelRooms.saving') : t('hotelRooms.save')}
                 </button>
               </div>
             </form>
@@ -845,10 +862,10 @@ export function HotelRoomsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4 shadow-2xl">
             <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-              Confirmer la suppression
+              {t('hotelRooms.confirmDeleteTitle')}
             </h3>
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              Voulez-vous vraiment supprimer {confirmDelete.label} ?
+              {t('hotelRooms.confirmDeleteBody', { label: confirmDelete.label })}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -856,7 +873,7 @@ export function HotelRoomsPage() {
                 onClick={() => setConfirmDelete(null)}
                 className="rounded-xl border border-[var(--rm-border)] px-4 py-2 text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('hotelRooms.cancel')}
               </button>
               <button
                 type="button"
@@ -864,7 +881,7 @@ export function HotelRoomsPage() {
                 onClick={() => void handleConfirmDelete()}
                 className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
               >
-                Supprimer
+                {t('hotelRooms.deleteBtn')}
               </button>
             </div>
           </div>

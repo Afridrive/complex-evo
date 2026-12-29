@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Star, X } from 'lucide-react';
 import { ServiceRatingForm, type ServiceRatingPayload } from '../ServiceRatingForm';
 import type {
@@ -35,6 +36,8 @@ export function StorefrontReviewsModal({
   onCloseServiceRating,
   onSubmitServiceRating,
 }: StorefrontReviewsModalProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       {showReviewsModal && (
@@ -50,13 +53,15 @@ export function StorefrontReviewsModal({
               <div>
                 <h3 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                   <Star className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] fill-[#1F6F5C]" />
-                  <span>Avis clients · {restaurantName}</span>
+                  <span>{t('storefrontReviews.title', { name: restaurantName })}</span>
                 </h3>
                 {ratingSummary && ratingSummary.total > 0 && (
                   <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5 tabular-nums">
-                    Global {ratingSummary.avgRating.toFixed(1)}/5 · Service{' '}
-                    {ratingSummary.avgServiceRating.toFixed(1)}/5 (
-                    {ratingSummary.total} avis)
+                    {t('storefrontReviews.summaryLine', {
+                      avg: ratingSummary.avgRating.toFixed(1),
+                      service: ratingSummary.avgServiceRating.toFixed(1),
+                      total: ratingSummary.total,
+                    })}
                   </p>
                 )}
               </div>
@@ -75,28 +80,28 @@ export function StorefrontReviewsModal({
                 onClick={onSwitchToRateService}
                 className="px-3.5 py-2 rounded-xl bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer"
               >
-                Noter le service
+                {t('storefrontReviews.rateService')}
               </button>
               <Link
                 to={`/avis/${encodeURIComponent(restaurantSlug)}`}
                 className="px-3.5 py-2 rounded-xl border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C]"
               >
-                Page d’avis complète
+                {t('storefrontReviews.fullReviewsPage')}
               </Link>
             </div>
 
             <div className="divide-y divide-[var(--rm-border-subtle)] border-t border-[var(--rm-border)]">
               {!recentReviews || recentReviews.length === 0 ? (
                 <p className="py-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                  Aucun avis publié pour le moment.
+                  {t('storefrontReviews.empty')}
                 </p>
               ) : (
                 recentReviews.map((rev) => (
                   <div key={rev.id} className="py-3.5 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[var(--rm-ink)]">
-                        {rev.customerName || 'Client'}
-                        {rev.waiterName ? ` · Serveur : ${rev.waiterName}` : ''}
+                        {rev.customerName || t('storefrontReviews.customerFallback')}
+                        {rev.waiterName ? t('storefrontReviews.waiterPrefix', { name: rev.waiterName }) : ''}
                       </span>
                       <span className="font-extrabold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
                         ★ {rev.rating}/5
@@ -109,7 +114,9 @@ export function StorefrontReviewsModal({
                     )}
                     {rev.reply && (
                       <p className="p-2 rounded-lg bg-[var(--rm-surface-muted)] text-[11px] text-[var(--rm-ink-muted)]">
-                        <strong className="text-[#2E8A73] dark:text-[#56C0A6]">Réponse : </strong>
+                        <strong className="text-[#2E8A73] dark:text-[#56C0A6]">
+                          {t('storefrontReviews.replyPrefix')}
+                        </strong>
                         {rev.reply}
                       </p>
                     )}
@@ -128,7 +135,7 @@ export function StorefrontReviewsModal({
               <div>
                 <h3 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                   <Star className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] fill-[#1F6F5C]" />
-                  <span>Noter notre service</span>
+                  <span>{t('storefrontReviews.rateModalTitle')}</span>
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
                   {restaurantName}
@@ -146,7 +153,7 @@ export function StorefrontReviewsModal({
               waiters={waiters}
               askCustomerName
               submitting={submittingRating}
-              submitLabel="Envoyer mon évaluation"
+              submitLabel={t('storefrontReviews.submitLabel')}
               testIdPrefix="storefront-service"
               onSubmit={onSubmitServiceRating}
             />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   BedDouble,
@@ -27,6 +28,7 @@ import {
 import { formatShortDateFr, ROOM_CARD_BORDER, ROOM_STATUS_BADGE } from './hotelUi';
 
 export function HotelOverviewPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -41,13 +43,13 @@ export function HotelOverviewPage() {
       setSummary(data);
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Impossible de charger le tableau de bord hôtel.',
+        err instanceof Error ? err.message : t('hotelOverview.loadError'),
         'error',
       );
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void loadDashboard();
@@ -68,10 +70,10 @@ export function HotelOverviewPage() {
       await apiFetch(`/api/restaurant/hotel/stays/${stayId}/check-in`, {
         method: 'POST',
       });
-      notify('Check-in effectué : chambre passée en occupée.', 'success');
+      notify(t('hotelOverview.checkInSuccess'), 'success');
       await loadDashboard();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur lors du check-in.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelOverview.checkInError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -79,7 +81,7 @@ export function HotelOverviewPage() {
 
   return (
     <RestaurantLayout
-      title="Hôtel — Vue d’ensemble"
+      title={t('hotelOverview.title')}
       onRealtimeEvent={handleRealtime}
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -89,14 +91,14 @@ export function HotelOverviewPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-3 py-2 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Actualiser</span>
+            <span>{t('hotelOverview.refresh')}</span>
           </button>
           <Link
             to="/app/hotel/cashier"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#23725E]"
           >
             <Receipt className="w-3.5 h-3.5" />
-            <span>Caisse hôtel</span>
+            <span>{t('hotelOverview.hotelCashier')}</span>
           </Link>
           {can('hotel:write') && (
             <Link
@@ -104,7 +106,7 @@ export function HotelOverviewPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#185849]"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouvelle réservation</span>
+              <span>{t('hotelOverview.newBooking')}</span>
             </Link>
           )}
         </div>
@@ -116,7 +118,7 @@ export function HotelOverviewPage() {
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                Taux d’occupation
+                {t('hotelOverview.occupancyRate')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-[#2E8A73] dark:text-[#56C0A6] flex items-center justify-center">
                 <BedDouble className="w-4 h-4" />
@@ -127,15 +129,15 @@ export function HotelOverviewPage() {
             </p>
             <p className="mt-1 text-xs text-[var(--rm-ink-muted)]">
               {summary
-                ? `${summary.occupiedRooms} occupée${summary.occupiedRooms > 1 ? 's' : ''} sur ${summary.totalRooms} chambre${summary.totalRooms > 1 ? 's' : ''}`
-                : 'Chargement…'}
+                ? t('hotelOverview.occupiedOfTotal', { occupied: summary.occupiedRooms, total: summary.totalRooms })
+                : t('hotelOverview.loading')}
             </p>
           </div>
 
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                Arrivées / Départs du jour
+                {t('hotelOverview.arrivalsDeparturesToday')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-[var(--rm-accent-soft)] text-[#1F6F5C] dark:text-[#56C0A6] flex items-center justify-center">
                 <CalendarCheck className="w-4 h-4" />
@@ -147,7 +149,7 @@ export function HotelOverviewPage() {
                   {summary?.arrivalsToday ?? '—'}
                 </span>
                 <span className="ml-1.5 text-xs font-semibold text-teal-600 dark:text-teal-400">
-                  arrivée{(summary?.arrivalsToday ?? 0) > 1 ? 's' : ''}
+                  {t('hotelOverview.arrivalWord')}
                 </span>
               </div>
               <span className="text-[var(--rm-border)]">/</span>
@@ -156,19 +158,19 @@ export function HotelOverviewPage() {
                   {summary?.departuresToday ?? '—'}
                 </span>
                 <span className="ml-1.5 text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6]">
-                  départ{(summary?.departuresToday ?? 0) > 1 ? 's' : ''}
+                  {t('hotelOverview.departureWord')}
                 </span>
               </div>
             </div>
             <p className="mt-1 text-xs text-[var(--rm-ink-muted)]">
-              {summary ? `${summary.reservedUpcomingCount} réservation(s) en attente` : ''}
+              {summary ? t('hotelOverview.pendingReservations', { count: summary.reservedUpcomingCount }) : ''}
             </p>
           </div>
 
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                État opérationnel chambres
+                {t('hotelOverview.roomsOperationalState')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center">
                 <KeyRound className="w-4 h-4" />
@@ -180,7 +182,7 @@ export function HotelOverviewPage() {
                   {summary?.availableRooms ?? 0}
                 </p>
                 <p className="text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">
-                  Libres
+                  {t('hotelOverview.free')}
                 </p>
               </div>
               <div className="rounded-xl bg-rose-50 dark:bg-rose-950/30 p-2 text-center">
@@ -188,7 +190,7 @@ export function HotelOverviewPage() {
                   {(summary?.dirtyRooms ?? 0) + (summary?.cleaningRooms ?? 0)}
                 </p>
                 <p className="text-[10px] font-semibold text-rose-700/80 dark:text-rose-300/80">
-                  Ménage
+                  {t('hotelOverview.cleaning')}
                 </p>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-800 p-2 text-center">
@@ -196,7 +198,7 @@ export function HotelOverviewPage() {
                   {summary?.maintenanceRooms ?? 0}
                 </p>
                 <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                  Hors serv.
+                  {t('hotelOverview.outOfService')}
                 </p>
               </div>
             </div>
@@ -205,7 +207,7 @@ export function HotelOverviewPage() {
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                Revenus & encaissements
+                {t('hotelOverview.revenuesCollections')}
               </p>
               <span className="w-9 h-9 rounded-xl bg-[var(--rm-accent-soft)] text-[var(--rm-accent)] flex items-center justify-center">
                 <Wallet className="w-4 h-4" />
@@ -217,9 +219,9 @@ export function HotelOverviewPage() {
                 : '—'}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--rm-ink-muted)]">
-              <span>Extras : {formatFcfa(summary?.extrasRevenueXof ?? 0)}</span>
+              <span>{t('hotelOverview.extras', { amount: formatFcfa(summary?.extrasRevenueXof ?? 0) })}</span>
               <span className="font-bold text-[#1F6F5C] dark:text-[#56C0A6]">
-                Reste dû : {formatFcfa(summary?.pendingBalanceXof ?? 0)}
+                {t('hotelOverview.balanceDue', { amount: formatFcfa(summary?.pendingBalanceXof ?? 0) })}
               </span>
             </div>
             {can('finance:read') && (
@@ -227,7 +229,7 @@ export function HotelOverviewPage() {
                 to="/app/hotel/finance"
                 className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#2E8A73] dark:text-[#56C0A6] hover:underline"
               >
-                <span>Ouvrir Finances Hôtel →</span>
+                <span>{t('hotelOverview.openFinance')}</span>
               </Link>
             )}
           </div>
@@ -240,14 +242,14 @@ export function HotelOverviewPage() {
               <div className="flex items-center gap-2">
                 <LogIn className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
                 <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                  Arrivées attendues ({summary?.todayArrivals.length ?? 0})
+                  {t('hotelOverview.expectedArrivals', { count: summary?.todayArrivals.length ?? 0 })}
                 </h2>
               </div>
               <Link
                 to="/app/hotel/stays?status=RESERVED"
                 className="text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6] hover:underline"
               >
-                Voir tout
+                {t('hotelOverview.viewAll')}
               </Link>
             </div>
             {summary && summary.todayArrivals.length > 0 ? (
@@ -262,7 +264,7 @@ export function HotelOverviewPage() {
                         {stay.guestName}
                       </p>
                       <p className="text-xs text-[var(--rm-ink-muted)]">
-                        Ch. {stay.roomNumber} · {stay.roomTypeName} · {formatShortDateFr(stay.checkInDate)} → {formatShortDateFr(stay.checkOutDate)}
+                        {t('hotelOverview.roomShort')} {stay.roomNumber} · {stay.roomTypeName} · {formatShortDateFr(stay.checkInDate)} → {formatShortDateFr(stay.checkOutDate)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -273,7 +275,7 @@ export function HotelOverviewPage() {
                           onClick={() => void handleQuickCheckIn(stay.id)}
                           className="rounded-lg bg-[#2E8A73] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#23725E] disabled:opacity-50 cursor-pointer"
                         >
-                          Check-in
+                          {t('hotelOverview.checkIn')}
                         </button>
                       )}
                       <button
@@ -281,7 +283,7 @@ export function HotelOverviewPage() {
                         onClick={() => navigate(`/app/hotel/stays?stayId=${stay.id}`)}
                         className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-muted)] cursor-pointer"
                       >
-                        Folio
+                        {t('hotelOverview.folio')}
                       </button>
                     </div>
                   </div>
@@ -289,7 +291,7 @@ export function HotelOverviewPage() {
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                Aucune arrivée prévue pour aujourd’hui.
+                {t('hotelOverview.noArrivals')}
               </div>
             )}
           </div>
@@ -299,14 +301,14 @@ export function HotelOverviewPage() {
               <div className="flex items-center gap-2">
                 <LogOut className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
                 <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                  Départs prévus ({summary?.todayDepartures.length ?? 0})
+                  {t('hotelOverview.expectedDepartures', { count: summary?.todayDepartures.length ?? 0 })}
                 </h2>
               </div>
               <Link
                 to="/app/hotel/stays?status=CHECKED_IN"
                 className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline"
               >
-                Séjours actifs
+                {t('hotelOverview.activeStays')}
               </Link>
             </div>
             {summary && summary.todayDepartures.length > 0 ? (
@@ -321,7 +323,7 @@ export function HotelOverviewPage() {
                         {stay.guestName}
                       </p>
                       <p className="text-xs text-[var(--rm-ink-muted)]">
-                        Ch. {stay.roomNumber} · Solde dû :{' '}
+                        {t('hotelOverview.roomShort')} {stay.roomNumber} · {t('hotelOverview.balanceDueLabel')}{' '}
                         <span className="font-bold text-[var(--rm-ink)]">
                           {formatFcfa(stay.balanceDueXof)}
                         </span>
@@ -332,14 +334,14 @@ export function HotelOverviewPage() {
                       onClick={() => navigate(`/app/hotel/cashier?stayId=${stay.id}`)}
                       className="rounded-lg bg-[#1F6F5C] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#185849] cursor-pointer"
                     >
-                      Encaisser & Check-out
+                      {t('hotelOverview.collectCheckout')}
                     </button>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-[var(--rm-border)] p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-                Aucun départ prévu aujourd’hui.
+                {t('hotelOverview.noDepartures')}
               </div>
             )}
           </div>
@@ -351,7 +353,7 @@ export function HotelOverviewPage() {
             <div className="flex items-center gap-2">
               <DoorOpen className="w-4 h-4 text-[var(--rm-ink)]" />
               <h2 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                État des chambres en direct
+                {t('hotelOverview.liveRoomsTitle')}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -360,14 +362,14 @@ export function HotelOverviewPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rm-border)] px-3 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)]"
               >
                 <Brush className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-                <span>Ménage</span>
+                <span>{t('hotelOverview.housekeeping')}</span>
               </Link>
               <Link
                 to="/app/hotel/rooms"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--rm-border)] px-3 py-1.5 text-xs font-semibold text-[var(--rm-ink)] hover:bg-[var(--rm-surface-soft)]"
               >
                 <Wrench className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                <span>Gérer les chambres</span>
+                <span>{t('hotelOverview.manageRooms')}</span>
               </Link>
             </div>
           </div>
@@ -406,13 +408,13 @@ export function HotelOverviewPage() {
                     <span
                       className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${ROOM_STATUS_BADGE[room.status]}`}
                     >
-                      {HOTEL_ROOM_STATUS_LABELS[room.status]}
+                      {t(`hotelEnums.roomStatus.${room.status}`, { defaultValue: HOTEL_ROOM_STATUS_LABELS[room.status] })}
                     </span>
                   </div>
                   <p className="mt-2 text-[11px] font-medium text-[var(--rm-ink)] truncate">
                     {room.currentGuestName
                       ? room.currentGuestName
-                      : room.housekeepingNote || formatFcfa(room.baseRateXof || 0) + ' / nuit'}
+                      : room.housekeepingNote || formatFcfa(room.baseRateXof || 0) + t('hotelOverview.perNight')}
                   </p>
                 </button>
               ))}
@@ -421,10 +423,10 @@ export function HotelOverviewPage() {
             <div className="rounded-xl border border-dashed border-[var(--rm-border)] p-10 text-center space-y-3">
               <BedDouble className="w-8 h-8 text-[var(--rm-ink-muted)] mx-auto" />
               <p className="text-sm font-bold text-[var(--rm-ink)]">
-                Aucune chambre configurée
+                {t('hotelOverview.noRoomsTitle')}
               </p>
               <p className="text-xs text-[var(--rm-ink-muted)] max-w-md mx-auto">
-                Créez d’abord vos catégories de chambres (Standard, Supérieure, Suite…) puis ajoutez vos numéros de chambres pour commencer les réservations.
+                {t('hotelOverview.noRoomsDesc')}
               </p>
               {can('hotel:manage') && (
                 <Link
@@ -432,7 +434,7 @@ export function HotelOverviewPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F6F5C] px-4 py-2 text-xs font-bold text-white hover:bg-[#185849]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Configurer les chambres</span>
+                  <span>{t('hotelOverview.configureRooms')}</span>
                 </Link>
               )}
             </div>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -63,6 +64,7 @@ export function ManagementDashboardSection({
   overview: ManagementOverview;
   onNavigate: (sec: ManagementSectionKey) => void;
 }) {
+  const { t } = useTranslation();
   const p = overview.profitability;
 
   return (
@@ -73,7 +75,7 @@ export function ManagementDashboardSection({
             <div className="flex items-center gap-2 text-xs font-bold text-[#D93F31]">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                {overview.anomalies.length} point(s) de vigilance détecté(s) sur la gestion
+                {t('mgmtDashboard.anomaliesTitle', { count: overview.anomalies.length })}
               </span>
             </div>
             <button
@@ -81,7 +83,7 @@ export function ManagementDashboardSection({
               onClick={() => onNavigate('controls')}
               className="text-xs font-semibold text-[#D93F31] hover:underline cursor-pointer"
             >
-              Ouvrir les contrôles →
+              {t('mgmtDashboard.openControls')}
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -117,13 +119,13 @@ export function ManagementDashboardSection({
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#1F6F5C] transition-colors cursor-pointer"
         >
           <p className="text-xs font-medium text-[var(--rm-ink-muted)]">
-            Chiffre d’affaires net
+            {t('mgmtDashboard.kpiNetSales')}
           </p>
           <p className="mt-1.5 text-2xl font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(p.netSalesXof)}
           </p>
           <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-            {p.ordersCount} commande(s) · Panier moy. {formatFcfa(p.avgTicketXof)}
+            {t('mgmtDashboard.kpiNetSalesSub', { count: p.ordersCount, avg: formatFcfa(p.avgTicketXof) })}
           </p>
         </button>
 
@@ -133,13 +135,13 @@ export function ManagementDashboardSection({
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#2E8A73] transition-colors cursor-pointer"
         >
           <p className="text-xs font-medium text-[var(--rm-ink-muted)]">
-            Trésorerie disponible
+            {t('mgmtDashboard.kpiTreasury')}
           </p>
           <p className="mt-1.5 text-2xl font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
             {formatFcfa(overview.treasuryTotalXof)}
           </p>
           <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-            {overview.treasuryAccounts.length} portefeuille(s) actif(s)
+            {t('mgmtDashboard.kpiTreasurySub', { count: overview.treasuryAccounts.length })}
           </p>
         </button>
 
@@ -149,7 +151,7 @@ export function ManagementDashboardSection({
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#1F6F5C] transition-colors cursor-pointer"
         >
           <p className="text-xs font-medium text-[var(--rm-ink-muted)]">
-            Résultat net d’exploitation
+            {t('mgmtDashboard.kpiProfit')}
           </p>
           <p
             className={`mt-1.5 text-2xl font-bold tabular-nums ${
@@ -159,7 +161,7 @@ export function ManagementDashboardSection({
             {formatFcfa(p.netOperatingProfitXof)}
           </p>
           <p className="mt-1 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
-            Marge nette {p.netMarginPercent}% · Prime Cost {p.primeCostPercent}%
+            {t('mgmtDashboard.kpiProfitSub', { margin: p.netMarginPercent, prime: p.primeCostPercent })}
           </p>
         </button>
 
@@ -169,7 +171,7 @@ export function ManagementDashboardSection({
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#1F6F5C] transition-colors cursor-pointer"
         >
           <p className="text-xs font-medium text-[var(--rm-ink-muted)]">
-            Valeur des stocks
+            {t('mgmtDashboard.kpiStockVal')}
           </p>
           <p className="mt-1.5 text-2xl font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(overview.stockValuationXof)}
@@ -179,7 +181,7 @@ export function ManagementDashboardSection({
               overview.lowStockCount > 0 ? 'text-[#C24B4B]' : 'text-[#2E8A73] dark:text-[#56C0A6]'
             }`}
           >
-            {overview.lowStockCount} alerte(s) seuil critique
+            {t('mgmtDashboard.kpiStockAlerts', { count: overview.lowStockCount })}
           </p>
         </button>
       </div>
@@ -191,7 +193,7 @@ export function ManagementDashboardSection({
           onClick={() => onNavigate('customers')}
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#1F6F5C] transition-colors cursor-pointer"
         >
-          <p className="text-xs text-[var(--rm-ink-muted)]">Créances clients & B2B</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtDashboard.balReceivables')}</p>
           <p className="mt-1 text-lg font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(overview.receivablesXof)}
           </p>
@@ -201,7 +203,7 @@ export function ManagementDashboardSection({
           onClick={() => onNavigate('suppliers')}
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#1F6F5C] transition-colors cursor-pointer"
         >
-          <p className="text-xs text-[var(--rm-ink-muted)]">Dettes fournisseurs & charges</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtDashboard.balPayables')}</p>
           <p className="mt-1 text-lg font-bold text-[#C24B4B] tabular-nums">
             {formatFcfa(overview.payablesXof)}
           </p>
@@ -211,7 +213,7 @@ export function ManagementDashboardSection({
           onClick={() => onNavigate('payroll')}
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#1F6F5C] transition-colors cursor-pointer"
         >
-          <p className="text-xs text-[var(--rm-ink-muted)]">Masse salariale en attente</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtDashboard.balPayroll')}</p>
           <p className="mt-1 text-lg font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(overview.payrollPendingXof)}
           </p>
@@ -221,9 +223,9 @@ export function ManagementDashboardSection({
           onClick={() => onNavigate('accounting')}
           className="text-left rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 hover:border-[#2E8A73] transition-colors cursor-pointer"
         >
-          <p className="text-xs text-[var(--rm-ink-muted)]">Écritures SYSCOHADA en file</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtDashboard.balAccountingQueue')}</p>
           <p className="mt-1 text-lg font-bold text-[var(--rm-ink)] tabular-nums">
-            {overview.unsyncedOperationsEstimate} opération(s)
+            {t('mgmtDashboard.operationsCount', { count: overview.unsyncedOperationsEstimate })}
           </p>
         </button>
       </div>
@@ -233,14 +235,14 @@ export function ManagementDashboardSection({
         <div className="lg:col-span-5 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-              Soldes par portefeuille
+              {t('mgmtDashboard.walletBalancesTitle')}
             </h3>
             <button
               type="button"
               onClick={() => onNavigate('treasury')}
               className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer"
             >
-              Gérer la trésorerie
+              {t('mgmtDashboard.manageTreasury')}
             </button>
           </div>
           <div className="space-y-2">
@@ -258,7 +260,7 @@ export function ManagementDashboardSection({
                         {acc.label}
                       </p>
                       <p className="text-[11px] font-mono text-[var(--rm-ink-muted)]">
-                        Compte {acc.syscohadaCode}
+                        {t('mgmtDashboard.accountPrefix', { code: acc.syscohadaCode })}
                       </p>
                     </div>
                   </div>
@@ -274,19 +276,19 @@ export function ManagementDashboardSection({
         <div className="lg:col-span-7 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-              Derniers flux financiers synchronisés
+              {t('mgmtDashboard.recentFlowsTitle')}
             </h3>
             <button
               type="button"
               onClick={() => onNavigate('treasury')}
               className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer"
             >
-              Journal complet
+              {t('mgmtDashboard.fullJournal')}
             </button>
           </div>
           {overview.recentMovements.length === 0 ? (
             <p className="text-xs text-[var(--rm-ink-muted)] py-6 text-center">
-              Aucun mouvement financier enregistré sur cette période.
+              {t('mgmtDashboard.noMovements')}
             </p>
           ) : (
             <div className="divide-y divide-[var(--rm-border-subtle)] text-xs">
@@ -347,6 +349,7 @@ export function ManagementTreasurySection({
   canWriteFinance: boolean;
   onReload: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const activeAccounts = useMemo(() => accounts.filter((a) => a.active), [accounts]);
   const [filterAccountId, setFilterAccountId] = useState('');
@@ -405,12 +408,12 @@ export function ManagementTreasurySection({
         method: 'POST',
         body: JSON.stringify(walletForm),
       });
-      notify('Compte de trésorerie créé.', 'success');
+      notify(t('mgmtTreasury.toastWalletCreated'), 'success');
       setShowNewWallet(false);
       setWalletForm({ label: '', accountType: 'BANK', syscohadaCode: '521', initialBalanceXof: 0 });
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création compte.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtTreasury.errWalletCreate'), 'error');
     }
   };
 
@@ -425,11 +428,11 @@ export function ManagementTreasurySection({
           active: editingWallet.isDefault ? true : walletEditForm.active,
         }),
       });
-      notify('Portefeuille mis à jour.', 'success');
+      notify(t('mgmtTreasury.toastWalletUpdated'), 'success');
       setEditingWallet(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur mise à jour portefeuille.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtTreasury.errWalletUpdate'), 'error');
     }
   };
 
@@ -440,11 +443,11 @@ export function ManagementTreasurySection({
         method: 'POST',
         body: JSON.stringify(transferForm),
       });
-      notify('Virement inter-comptes enregistré et comptabilisé.', 'success');
+      notify(t('mgmtTreasury.toastTransfer'), 'success');
       setShowTransfer(false);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur virement.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtTreasury.errTransfer'), 'error');
     }
   };
 
@@ -455,12 +458,12 @@ export function ManagementTreasurySection({
         method: 'POST',
         body: JSON.stringify(movementForm),
       });
-      notify('Mouvement de trésorerie enregistré.', 'success');
+      notify(t('mgmtTreasury.toastMovement'), 'success');
       setShowMovement(false);
       setMovementForm((f) => ({ ...f, label: '', reference: '' }));
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur mouvement.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtTreasury.errMovement'), 'error');
     }
   };
 
@@ -469,10 +472,10 @@ export function ManagementTreasurySection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[var(--rm-ink)]">
-            Trésorerie multi-comptes & flux en temps réel
+            {t('mgmtTreasury.title')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)]">
-            Synchronisée automatiquement avec le POS, les dépenses, les règlements fournisseurs, la paie et les ardoises clients.
+            {t('mgmtTreasury.subtitle')}
           </p>
         </div>
         {canWriteFinance && (
@@ -498,7 +501,7 @@ export function ManagementTreasurySection({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-              <span>Virement interne</span>
+              <span>{t('mgmtTreasury.internalTransfer')}</span>
             </button>
             <button
               type="button"
@@ -514,7 +517,7 @@ export function ManagementTreasurySection({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1D2623] dark:bg-[#27332F] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Entrée / Sortie manuelle</span>
+              <span>{t('mgmtTreasury.manualInOut')}</span>
             </button>
             <button
               type="button"
@@ -522,7 +525,7 @@ export function ManagementTreasurySection({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nouveau compte</span>
+              <span>{t('mgmtTreasury.newAccount')}</span>
             </button>
           </div>
         )}
@@ -561,7 +564,7 @@ export function ManagementTreasurySection({
                         setWalletEditForm({ label: acc.label, active: acc.active });
                       }}
                       className="p-1 rounded text-[var(--rm-ink-muted)] hover:text-[#1F6F5C] cursor-pointer"
-                      aria-label={`Modifier ${acc.label}`}
+                      aria-label={t('mgmtTreasury.editWalletAria', { label: acc.label })}
                     >
                       <Pencil className="w-3 h-3" />
                     </button>
@@ -579,7 +582,7 @@ export function ManagementTreasurySection({
                 </p>
                 <p className="mt-1 text-[11px] font-mono text-[var(--rm-ink-muted)]">
                   {acc.accountType} · SYSCOHADA {acc.syscohadaCode}
-                  {!acc.active ? ' · Archivé' : ''}
+                  {!acc.active ? t('mgmtTreasury.archivedSuffix') : ''}
                 </p>
               </button>
             </div>
@@ -593,7 +596,7 @@ export function ManagementTreasurySection({
           className="rounded-xl border border-[#1F6F5C]/50 bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
         >
           <label className="sm:col-span-2 text-xs font-semibold text-[var(--rm-ink)]">
-            Libellé du portefeuille
+            {t('mgmtTreasury.walletLabelField')}
             <input
               required
               minLength={2}
@@ -612,8 +615,8 @@ export function ManagementTreasurySection({
             />
             <span>
               {editingWallet.isDefault
-                ? 'Actif (portefeuille principal)'
-                : 'Portefeuille actif'}
+                ? t('mgmtTreasury.activeDefaultWallet')
+                : t('mgmtTreasury.activeWallet')}
             </span>
           </label>
           <div className="flex gap-2">
@@ -622,13 +625,13 @@ export function ManagementTreasurySection({
               onClick={() => setEditingWallet(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtTreasury.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
             >
-              Enregistrer
+              {t('mgmtTreasury.save')}
             </button>
           </div>
         </form>
@@ -637,19 +640,19 @@ export function ManagementTreasurySection({
       {/* Totals strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
         <div>
-          <p className="text-xs text-[var(--rm-ink-muted)]">Trésorerie consolidée</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtTreasury.totalConsolidated')}</p>
           <p className="text-lg font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(totalBalance)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[var(--rm-ink-muted)]">Encaissements (période / sélection)</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtTreasury.totalIn')}</p>
           <p className="text-lg font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
             +{formatFcfa(totalIn)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-[var(--rm-ink-muted)]">Décaissements (période / sélection)</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtTreasury.totalOut')}</p>
           <p className="text-lg font-bold text-[#C24B4B] tabular-nums">
             -{formatFcfa(totalOut)}
           </p>
@@ -662,34 +665,34 @@ export function ManagementTreasurySection({
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Libellé du compte
+            {t('mgmtTreasury.newWalletLabel')}
             <input
               required
               value={walletForm.label}
               onChange={(e) => setWalletForm({ ...walletForm, label: e.target.value })}
-              placeholder="Ex. Compte NSIA Banque"
+              placeholder={t('mgmtTreasury.newWalletPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Type
+            {t('mgmtTreasury.newWalletType')}
             <select
               value={walletForm.accountType}
               onChange={(e) => {
-                const t = e.target.value as TreasuryAccount['accountType'];
-                const code = t === 'CASH' ? '571' : t === 'SAFE' ? '5711' : t === 'MOBILE_MONEY' ? '531' : '521';
-                setWalletForm({ ...walletForm, accountType: t, syscohadaCode: code });
+                const accType = e.target.value as TreasuryAccount['accountType'];
+                const code = accType === 'CASH' ? '571' : accType === 'SAFE' ? '5711' : accType === 'MOBILE_MONEY' ? '531' : '521';
+                setWalletForm({ ...walletForm, accountType: accType, syscohadaCode: code });
               }}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="BANK">Banque (521)</option>
-              <option value="CASH">Caisse espèces (571)</option>
-              <option value="SAFE">Coffre (5711)</option>
-              <option value="MOBILE_MONEY">Mobile Money (531)</option>
+              <option value="BANK">{t('mgmtTreasury.typeBank')}</option>
+              <option value="CASH">{t('mgmtTreasury.typeCash')}</option>
+              <option value="SAFE">{t('mgmtTreasury.typeSafe')}</option>
+              <option value="MOBILE_MONEY">{t('mgmtTreasury.typeMomo')}</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Solde initial (FCFA)
+            {t('mgmtTreasury.initialBalance')}
             <input
               type="number"
               inputMode="numeric"
@@ -712,13 +715,13 @@ export function ManagementTreasurySection({
               onClick={() => setShowNewWallet(false)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtTreasury.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
-              Créer
+              {t('mgmtTreasury.create')}
             </button>
           </div>
         </form>
@@ -730,7 +733,7 @@ export function ManagementTreasurySection({
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Compte source
+            {t('mgmtTreasury.fromAccount')}
             <select
               required
               value={transferForm.fromAccountId}
@@ -745,7 +748,7 @@ export function ManagementTreasurySection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Compte destination
+            {t('mgmtTreasury.toAccount')}
             <select
               required
               value={transferForm.toAccountId}
@@ -760,7 +763,7 @@ export function ManagementTreasurySection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant (FCFA)
+            {t('mgmtTreasury.amountXof')}
             <input
               required
               type="number"
@@ -779,11 +782,11 @@ export function ManagementTreasurySection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Motif / Référence
+            {t('mgmtTreasury.transferReason')}
             <input
               value={transferForm.notes}
               onChange={(e) => setTransferForm({ ...transferForm, notes: e.target.value })}
-              placeholder="Remise en coffre ou banque"
+              placeholder={t('mgmtTreasury.transferPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
@@ -791,7 +794,7 @@ export function ManagementTreasurySection({
             type="submit"
             className="px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
           >
-            Valider le transfert
+            {t('mgmtTreasury.validateTransfer')}
           </button>
         </form>
       )}
@@ -802,7 +805,7 @@ export function ManagementTreasurySection({
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Portefeuille
+            {t('mgmtTreasury.walletField')}
             <select
               required
               value={movementForm.treasuryAccountId}
@@ -817,18 +820,18 @@ export function ManagementTreasurySection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Sens
+            {t('mgmtTreasury.directionField')}
             <select
               value={movementForm.direction}
               onChange={(e) => setMovementForm({ ...movementForm, direction: e.target.value as 'IN' | 'OUT' })}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="IN">Entrée (+)</option>
-              <option value="OUT">Sortie (-)</option>
+              <option value="IN">{t('mgmtTreasury.directionIn')}</option>
+              <option value="OUT">{t('mgmtTreasury.directionOut')}</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant (FCFA)
+            {t('mgmtTreasury.amountXof')}
             <input
               required
               type="number"
@@ -847,12 +850,12 @@ export function ManagementTreasurySection({
             />
           </label>
           <label className="sm:col-span-2 text-xs font-semibold text-[var(--rm-ink)]">
-            Libellé de l’opération
+            {t('mgmtTreasury.operationLabel')}
             <input
               required
               value={movementForm.label}
               onChange={(e) => setMovementForm({ ...movementForm, label: e.target.value })}
-              placeholder="Apport fond de caisse, retrait gérant..."
+              placeholder={t('mgmtTreasury.operationPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
@@ -860,7 +863,7 @@ export function ManagementTreasurySection({
             type="submit"
             className="px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
           >
-            Enregistrer
+            {t('mgmtTreasury.save')}
           </button>
         </form>
       )}
@@ -869,11 +872,13 @@ export function ManagementTreasurySection({
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[var(--rm-border)] flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-            Journal des mouvements ({filteredMovements.length}
-            {!filterAccountId && !filterDirection && pagination && pagination.totalCount > filteredMovements.length
-              ? ` / ${pagination.totalCount}`
-              : ''}
-            )
+            {t('mgmtTreasury.journalTitle', {
+              shown: filteredMovements.length,
+              total:
+                !filterAccountId && !filterDirection && pagination && pagination.totalCount > filteredMovements.length
+                  ? ` / ${pagination.totalCount}`
+                  : '',
+            })}
           </h3>
           <div className="flex flex-wrap gap-2 text-xs">
             <select
@@ -881,10 +886,10 @@ export function ManagementTreasurySection({
               onChange={(e) => setFilterAccountId(e.target.value)}
               className="px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)]"
             >
-              <option value="">Tous les portefeuilles</option>
+              <option value="">{t('mgmtTreasury.allWallets')}</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.label}{!a.active ? ' (Archivé)' : ''}
+                  {a.label}{!a.active ? t('mgmtTreasury.archivedTag') : ''}
                 </option>
               ))}
             </select>
@@ -893,9 +898,9 @@ export function ManagementTreasurySection({
               onChange={(e) => setFilterDirection(e.target.value as '' | 'IN' | 'OUT')}
               className="px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)]"
             >
-              <option value="">Entrées & sorties</option>
-              <option value="IN">Entrées uniquement</option>
-              <option value="OUT">Sorties uniquement</option>
+              <option value="">{t('mgmtTreasury.inAndOut')}</option>
+              <option value="IN">{t('mgmtTreasury.inOnly')}</option>
+              <option value="OUT">{t('mgmtTreasury.outOnly')}</option>
             </select>
           </div>
         </div>
@@ -903,18 +908,18 @@ export function ManagementTreasurySection({
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-2.5 font-semibold">Date</th>
-                <th className="px-4 py-2.5 font-semibold">Compte</th>
-                <th className="px-4 py-2.5 font-semibold">Source</th>
-                <th className="px-4 py-2.5 font-semibold">Libellé</th>
-                <th className="px-4 py-2.5 font-semibold text-right">Montant</th>
+                <th className="px-4 py-2.5 font-semibold">{t('mgmtTreasury.colDate')}</th>
+                <th className="px-4 py-2.5 font-semibold">{t('mgmtTreasury.colAccount')}</th>
+                <th className="px-4 py-2.5 font-semibold">{t('mgmtTreasury.colSource')}</th>
+                <th className="px-4 py-2.5 font-semibold">{t('mgmtTreasury.colLabel')}</th>
+                <th className="px-4 py-2.5 font-semibold text-right">{t('mgmtTreasury.colAmount')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
               {filteredMovements.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-[var(--rm-ink-muted)]">
-                    Aucun mouvement pour ces critères.
+                    {t('mgmtTreasury.noMovements')}
                   </td>
                 </tr>
               ) : (
@@ -953,8 +958,8 @@ export function ManagementTreasurySection({
               className="px-4 py-1.5 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] disabled:opacity-50 cursor-pointer"
             >
               {loadingMore
-                ? 'Chargement…'
-                : `Afficher plus (${Math.max(0, pagination.totalCount - movements.length)} restants)`}
+                ? t('mgmtTreasury.loadingMore')
+                : t('mgmtTreasury.loadMore', { remaining: Math.max(0, pagination.totalCount - movements.length) })}
             </button>
           </div>
         )}
@@ -976,6 +981,7 @@ export function ManagementExpensesSection({
   canWriteFinance: boolean;
   onReload: () => void;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const activeAccounts = useMemo(() => accounts.filter((a) => a.active), [accounts]);
   const activeSuppliers = useMemo(() => suppliers.filter((s) => s.active), [suppliers]);
@@ -1023,15 +1029,15 @@ export function ManagementExpensesSection({
       });
       notify(
         form.status === 'PAID'
-          ? 'Dépense enregistrée, débitée de la trésorerie et comptabilisée.'
-          : 'Charge à payer enregistrée en attente.',
+          ? t('mgmtExpenses.toastCreatedPaid')
+          : t('mgmtExpenses.toastCreatedPending'),
         'success',
       );
       setShowAdd(false);
       setForm((f) => ({ ...f, description: '', reference: '', notes: '' }));
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création dépense.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtExpenses.errCreate'), 'error');
     }
   };
 
@@ -1047,10 +1053,10 @@ export function ManagementExpensesSection({
           paymentMethod: ex.paymentMethod || inferPaymentMethodFromWallet(resolvedWallet),
         }),
       });
-      notify('Charge réglée et débitée de la trésorerie.', 'success');
+      notify(t('mgmtExpenses.toastPaid'), 'success');
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur règlement charge.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtExpenses.errPay'), 'error');
     }
   };
 
@@ -1077,22 +1083,22 @@ export function ManagementExpensesSection({
           notes: editing.notes || '',
         }),
       });
-      notify('Dépense mise à jour, trésorerie et comptabilité synchronisées.', 'success');
+      notify(t('mgmtExpenses.toastUpdated'), 'success');
       setEditing(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur modification.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtExpenses.errUpdate'), 'error');
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await apiFetch(`/api/restaurant/expenses/${id}`, { method: 'DELETE' });
-      notify('Dépense supprimée et contrepassée en trésorerie et comptabilité.', 'info');
+      notify(t('mgmtExpenses.toastDeleted'), 'info');
       setConfirmDeleteId(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur suppression.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtExpenses.errDelete'), 'error');
     }
   };
 
@@ -1105,10 +1111,10 @@ export function ManagementExpensesSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[var(--rm-ink)]">
-            Dépenses & charges d’exploitation
+            {t('mgmtExpenses.title')}
           </h2>
           <p className="text-xs text-[var(--rm-ink-muted)]">
-            Chaque dépense payée débite le portefeuille sélectionné et génère automatiquement son écriture comptable (classe 6).
+            {t('mgmtExpenses.subtitle')}
           </p>
         </div>
         {canWriteFinance && (
@@ -1131,26 +1137,26 @@ export function ManagementExpensesSection({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nouvelle dépense / charge</span>
+            <span>{t('mgmtExpenses.newExpense')}</span>
           </button>
         )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Charges fixes (loyer, abos…)</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtExpenses.kpiFixed')}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(fixedTotal)}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Charges variables</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtExpenses.kpiVariable')}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {formatFcfa(variableTotal)}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">À payer (en attente)</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtExpenses.kpiPending')}</p>
           <p className="mt-1 text-xl font-bold text-[#C24B4B] tabular-nums">
             {formatFcfa(pendingTotal)}
           </p>
@@ -1163,7 +1169,7 @@ export function ManagementExpensesSection({
           className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Catégorie
+            {t('mgmtExpenses.category')}
             <select
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -1177,28 +1183,28 @@ export function ManagementExpensesSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Nature de charge
+            {t('mgmtExpenses.chargeType')}
             <select
               value={form.chargeType}
               onChange={(e) => setForm({ ...form, chargeType: e.target.value as 'FIXED' | 'VARIABLE' })}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="VARIABLE">Charge variable</option>
-              <option value="FIXED">Charge fixe</option>
+              <option value="VARIABLE">{t('mgmtExpenses.chargeVariable')}</option>
+              <option value="FIXED">{t('mgmtExpenses.chargeFixed')}</option>
             </select>
           </label>
           <label className="sm:col-span-2 text-xs font-semibold text-[var(--rm-ink)]">
-            Libellé / Description
+            {t('mgmtExpenses.description')}
             <input
               required
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Facture CIE, Loyer salle, Gaz cuisine..."
+              placeholder={t('mgmtExpenses.descriptionPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant (FCFA)
+            {t('mgmtExpenses.amountXof')}
             <input
               required
               type="number"
@@ -1217,7 +1223,7 @@ export function ManagementExpensesSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Date
+            {t('mgmtExpenses.date')}
             <input
               required
               type="date"
@@ -1227,18 +1233,18 @@ export function ManagementExpensesSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Statut de règlement
+            {t('mgmtExpenses.settlementStatus')}
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value as 'PAID' | 'PENDING' })}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="PAID">Payée (débiter trésorerie)</option>
-              <option value="PENDING">À payer ultérieurement</option>
+              <option value="PAID">{t('mgmtExpenses.statusPaidLong')}</option>
+              <option value="PENDING">{t('mgmtExpenses.statusPendingLong')}</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Compte débité
+            {t('mgmtExpenses.debitAccount')}
             <select
               value={form.treasuryAccountId}
               disabled={form.status === 'PENDING'}
@@ -1261,7 +1267,7 @@ export function ManagementExpensesSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Mode de règlement
+            {t('mgmtExpenses.paymentMethod')}
             <select
               value={form.paymentMethod}
               disabled={form.status === 'PENDING'}
@@ -1276,13 +1282,13 @@ export function ManagementExpensesSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Fournisseur (optionnel)
+            {t('mgmtExpenses.supplierOptional')}
             <select
               value={form.supplierId}
               onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="">Aucun fournisseur lié</option>
+              <option value="">{t('mgmtExpenses.noSupplierLinked')}</option>
               {activeSuppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -1291,11 +1297,11 @@ export function ManagementExpensesSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Référence facture / reçu
+            {t('mgmtExpenses.invoiceRef')}
             <input
               value={form.reference}
               onChange={(e) => setForm({ ...form, reference: e.target.value })}
-              placeholder="N° pièce"
+              placeholder={t('mgmtExpenses.refPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
@@ -1305,13 +1311,13 @@ export function ManagementExpensesSection({
               onClick={() => setShowAdd(false)}
               className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtExpenses.cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
             >
-              Enregistrer la charge
+              {t('mgmtExpenses.saveCharge')}
             </button>
           </div>
         </form>
@@ -1323,7 +1329,7 @@ export function ManagementExpensesSection({
           className="rounded-xl border border-[#1F6F5C]/50 bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
         >
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Catégorie
+            {t('mgmtExpenses.category')}
             <select
               value={editing.category}
               onChange={(e) => setEditing({ ...editing, category: e.target.value })}
@@ -1337,7 +1343,7 @@ export function ManagementExpensesSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Nature de charge
+            {t('mgmtExpenses.chargeType')}
             <select
               value={editing.chargeType || 'VARIABLE'}
               onChange={(e) =>
@@ -1345,12 +1351,12 @@ export function ManagementExpensesSection({
               }
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="VARIABLE">Charge variable</option>
-              <option value="FIXED">Charge fixe</option>
+              <option value="VARIABLE">{t('mgmtExpenses.chargeVariable')}</option>
+              <option value="FIXED">{t('mgmtExpenses.chargeFixed')}</option>
             </select>
           </label>
           <label className="sm:col-span-2 text-xs font-semibold text-[var(--rm-ink)]">
-            Libellé
+            {t('mgmtExpenses.descriptionShort')}
             <input
               required
               value={editing.description}
@@ -1359,7 +1365,7 @@ export function ManagementExpensesSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant (FCFA)
+            {t('mgmtExpenses.amountXof')}
             <input
               required
               type="number"
@@ -1378,7 +1384,7 @@ export function ManagementExpensesSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Date
+            {t('mgmtExpenses.date')}
             <input
               required
               type="date"
@@ -1388,7 +1394,7 @@ export function ManagementExpensesSection({
             />
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Statut de règlement
+            {t('mgmtExpenses.settlementStatus')}
             <select
               value={editing.status || 'PAID'}
               onChange={(e) => {
@@ -1404,12 +1410,12 @@ export function ManagementExpensesSection({
               }}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="PAID">Payée</option>
-              <option value="PENDING">À payer ultérieurement</option>
+              <option value="PAID">{t('mgmtExpenses.statusPaidShort')}</option>
+              <option value="PENDING">{t('mgmtExpenses.statusPendingLong')}</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Compte débité
+            {t('mgmtExpenses.debitAccount')}
             <select
               value={editing.treasuryAccountId || ''}
               disabled={(editing.status || 'PAID') === 'PENDING'}
@@ -1424,16 +1430,16 @@ export function ManagementExpensesSection({
               }}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm disabled:opacity-50"
             >
-              <option value="">Portefeuille par défaut</option>
+              <option value="">{t('mgmtExpenses.defaultWallet')}</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.label}{!a.active ? ' (Archivé)' : ''}
+                  {a.label}{!a.active ? t('mgmtExpenses.archivedTag') : ''}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Mode de règlement
+            {t('mgmtExpenses.paymentMethod')}
             <select
               value={editing.paymentMethod || 'CASH'}
               disabled={(editing.status || 'PAID') === 'PENDING'}
@@ -1448,26 +1454,26 @@ export function ManagementExpensesSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Fournisseur lié
+            {t('mgmtExpenses.supplierLinked')}
             <select
               value={editing.supplierId || ''}
               onChange={(e) => setEditing({ ...editing, supplierId: e.target.value || null })}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="">Aucun fournisseur lié</option>
+              <option value="">{t('mgmtExpenses.noSupplierLinked')}</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}{!s.active ? ' (Archivé)' : ''}
+                  {s.name}{!s.active ? t('mgmtExpenses.archivedTag') : ''}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Référence / Notes
+            {t('mgmtExpenses.refNotes')}
             <input
               value={editing.reference || ''}
               onChange={(e) => setEditing({ ...editing, reference: e.target.value })}
-              placeholder="N° pièce"
+              placeholder={t('mgmtExpenses.refPlaceholder')}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             />
           </label>
@@ -1477,13 +1483,13 @@ export function ManagementExpensesSection({
               onClick={() => setEditing(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtExpenses.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
             >
-              Enregistrer
+              {t('mgmtExpenses.save')}
             </button>
           </div>
         </form>
@@ -1494,19 +1500,19 @@ export function ManagementExpensesSection({
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-3 font-semibold">Date</th>
-                <th className="px-4 py-3 font-semibold">Catégorie / Nature</th>
-                <th className="px-4 py-3 font-semibold">Libellé</th>
-                <th className="px-4 py-3 font-semibold">Règlement</th>
-                <th className="px-4 py-3 font-semibold text-right">Montant</th>
-                {canWriteFinance && <th className="px-4 py-3 font-semibold text-right">Actions</th>}
+                <th className="px-4 py-3 font-semibold">{t('mgmtExpenses.colDate')}</th>
+                <th className="px-4 py-3 font-semibold">{t('mgmtExpenses.colCategoryNature')}</th>
+                <th className="px-4 py-3 font-semibold">{t('mgmtExpenses.colLabel')}</th>
+                <th className="px-4 py-3 font-semibold">{t('mgmtExpenses.colSettlement')}</th>
+                <th className="px-4 py-3 font-semibold text-right">{t('mgmtExpenses.colAmount')}</th>
+                {canWriteFinance && <th className="px-4 py-3 font-semibold text-right">{t('mgmtExpenses.colActions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
               {visibleExpenses.length === 0 ? (
                 <tr>
                   <td colSpan={canWriteFinance ? 6 : 5} className="px-4 py-8 text-center text-[var(--rm-ink-muted)]">
-                    Aucune dépense directe enregistrée sur la période.
+                    {t('mgmtExpenses.empty')}
                   </td>
                 </tr>
               ) : (
@@ -1518,7 +1524,7 @@ export function ManagementExpensesSection({
                     <td className="px-4 py-3">
                       <span className="font-semibold text-[var(--rm-ink)]">{ex.category}</span>
                       <span className="block text-[11px] text-[var(--rm-ink-muted)]">
-                        {ex.chargeType === 'FIXED' ? 'Fixe' : 'Variable'}
+                        {ex.chargeType === 'FIXED' ? t('mgmtExpenses.fixedShort') : t('mgmtExpenses.variableShort')}
                         {ex.supplierName ? ` · ${ex.supplierName}` : ''}
                       </span>
                     </td>
@@ -1526,13 +1532,13 @@ export function ManagementExpensesSection({
                       {ex.description}
                       {ex.reference && (
                         <span className="block text-[11px] font-mono text-[var(--rm-ink-muted)]">
-                          Réf. {ex.reference}
+                          {t('mgmtExpenses.refPrefix', { ref: ex.reference })}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {ex.status === 'PENDING' ? (
-                        <span className="font-semibold text-[#B8862B]">À payer</span>
+                        <span className="font-semibold text-[#B8862B]">{t('mgmtExpenses.pendingShort')}</span>
                       ) : (
                         <span className="inline-flex items-center gap-1 font-semibold text-[#2E8A73] dark:text-[#56C0A6]">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -1555,7 +1561,7 @@ export function ManagementExpensesSection({
                             onClick={() => void handleMarkPaid(ex)}
                             className="px-2.5 py-1 rounded-md bg-[#2E8A73] text-white text-[11px] font-semibold cursor-pointer"
                           >
-                            Régler
+                            {t('mgmtExpenses.settleBtn')}
                           </button>
                         )}
                         <button
@@ -1570,7 +1576,7 @@ export function ManagementExpensesSection({
                             })
                           }
                           className="inline-flex items-center text-[var(--rm-ink-muted)] hover:text-[#1F6F5C] cursor-pointer"
-                          aria-label="Modifier"
+                          aria-label={t('mgmtExpenses.editAria')}
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -1581,14 +1587,14 @@ export function ManagementExpensesSection({
                               onClick={() => void handleDelete(ex.id)}
                               className="px-2 py-0.5 rounded bg-[#C24B4B] text-white text-[11px] font-semibold cursor-pointer"
                             >
-                              Confirmer
+                              {t('mgmtExpenses.confirmDelete')}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
                               className="px-2 py-0.5 rounded border border-[var(--rm-border)] text-[11px] cursor-pointer"
                             >
-                              Annuler
+                              {t('mgmtExpenses.cancel')}
                             </button>
                           </span>
                         ) : (
@@ -1596,7 +1602,7 @@ export function ManagementExpensesSection({
                             type="button"
                             onClick={() => setConfirmDeleteId(ex.id)}
                             className="inline-flex items-center text-[#C24B4B] hover:underline cursor-pointer"
-                            aria-label="Supprimer"
+                            aria-label={t('mgmtExpenses.deleteAria')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

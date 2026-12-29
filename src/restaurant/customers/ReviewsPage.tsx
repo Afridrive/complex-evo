@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Copy, ExternalLink, RefreshCw, Star, X } from 'lucide-react';
 import { RestaurantLayout } from '../RestaurantLayout';
@@ -10,6 +11,7 @@ import { ReviewsSection } from './ReviewsSection';
 import type { CustomerReview, ReviewSummary } from '../../types';
 
 export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
@@ -18,7 +20,9 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showKioskModal, setShowKioskModal] = useState(false);
-  const [kioskTableLabel, setKioskTableLabel] = useState('Borne accueil');
+  const [kioskTableLabel, setKioskTableLabel] = useState(() =>
+    t('uiMenus.reviewsPage.defaultKioskLabel'),
+  );
   const [submittingKiosk, setSubmittingKiosk] = useState(false);
 
   const load = useCallback(() => {
@@ -39,11 +43,11 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
         setLoadError(
           err instanceof Error
             ? err.message
-            : 'Erreur lors du chargement des avis clients.',
+            : t('uiMenus.reviewsPage.loadError'),
         );
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -58,9 +62,9 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
     if (!publicUrl) return;
     try {
       await navigator.clipboard.writeText(publicUrl);
-      notify('Lien public des avis copié dans le presse-papiers.', 'success');
+      notify(t('uiMenus.reviewsPage.copySuccess'), 'success');
     } catch {
-      notify('Impossible de copier automatiquement le lien.', 'error');
+      notify(t('uiMenus.reviewsPage.copyError'), 'error');
     }
   };
 
@@ -72,15 +76,16 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
         method: 'POST',
         body: JSON.stringify({
           ...payload,
-          tableLabel: kioskTableLabel.trim() || 'Borne sur place',
+          tableLabel:
+            kioskTableLabel.trim() || t('uiMenus.reviewsPage.defaultTableLabel'),
         }),
       });
       setShowKioskModal(false);
-      notify('Évaluation sur place enregistrée.', 'success');
+      notify(t('uiMenus.reviewsPage.kioskSaved'), 'success');
       load();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Erreur lors de l’enregistrement.',
+        err instanceof Error ? err.message : t('uiMenus.reviewsPage.saveError'),
         'error',
       );
     } finally {
@@ -98,7 +103,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer"
         >
           <Star className="w-3.5 h-3.5 fill-white" />
-          <span>Saisir un avis sur place</span>
+          <span>{t('uiMenus.reviewsPage.openKioskBtn')}</span>
         </button>
       )}
       <button
@@ -107,7 +112,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
       >
         <RefreshCw className="w-3.5 h-3.5" />
-        <span>Actualiser</span>
+        <span>{t('uiMenus.reviewsPage.refreshBtn')}</span>
       </button>
     </div>
   );
@@ -121,7 +126,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
       )}
       {loading ? (
         <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-8 text-center text-xs text-[var(--rm-ink-muted)]">
-          Chargement des évaluations…
+          {t('uiMenus.reviewsPage.loading')}
         </div>
       ) : (
         <div className="space-y-6">
@@ -130,7 +135,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
             <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <p className="text-xs font-bold text-[var(--rm-ink)]">
-                  Lien public & Borne de notation du service
+                  {t('uiMenus.reviewsPage.publicLinkTitle')}
                 </p>
                 <p className="text-xs text-[var(--rm-ink-muted)] truncate font-mono">
                   {publicUrl || `/avis/${restaurantSlug}`}
@@ -143,14 +148,14 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copier le lien</span>
+                  <span>{t('uiMenus.reviewsPage.copyLinkBtn')}</span>
                 </button>
                 <Link
                   to={`/avis/${encodeURIComponent(restaurantSlug)}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Ouvrir la page avis</span>
+                  <span>{t('uiMenus.reviewsPage.openPublicPageBtn')}</span>
                 </Link>
               </div>
             </div>
@@ -172,10 +177,10 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
               <div>
                 <h3 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                   <Star className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] fill-[#1F6F5C]" />
-                  <span>Mode borne · Notation sur place</span>
+                  <span>{t('uiMenus.reviewsPage.kioskModalTitle')}</span>
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
-                  Présentez cet écran au client pour recueillir son avis à chaud.
+                  {t('uiMenus.reviewsPage.kioskModalSubtitle')}
                 </p>
               </div>
               <button
@@ -188,7 +193,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                Table ou point de passage
+                {t('uiMenus.reviewsPage.kioskTableLabel')}
               </label>
               <input
                 type="text"
@@ -202,7 +207,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
               waiters={waiters}
               askCustomerName
               submitting={submittingKiosk}
-              submitLabel="Enregistrer l’avis client"
+              submitLabel={t('uiMenus.reviewsPage.kioskSubmitBtn')}
               testIdPrefix="kiosk-service"
               onSubmit={handleSubmitKioskRating}
             />
@@ -218,7 +223,7 @@ export function ReviewsPage({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <RestaurantLayout
-      title="Notation du service & Avis clients"
+      title={t('uiMenus.reviewsPage.title')}
       onRealtimeEvent={(eventType) => {
         if (eventType === 'review:created' || eventType === 'review:updated') {
           load();

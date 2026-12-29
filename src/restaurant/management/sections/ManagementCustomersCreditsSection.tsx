@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Clock,
@@ -76,6 +77,7 @@ export function ManagementCustomersCreditsSection({
   canWriteFinance: boolean;
   onReload: () => void;
 }) {
+  const { t, i18n } = useTranslation();
   const { notify } = useToast();
   const activeAccounts = useMemo(() => accounts.filter((a) => a.active), [accounts]);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerProfile | null>(null);
@@ -93,7 +95,7 @@ export function ManagementCustomersCreditsSection({
     e.preventDefault();
     if (!selectedCustomer) return;
     if (txForm.amountXof === 0) {
-      notify('Veuillez saisir un montant non nul.', 'error');
+      notify(t('mgmtCustomersCredits.errZeroAmount'), 'error');
       return;
     }
     try {
@@ -112,14 +114,14 @@ export function ManagementCustomersCreditsSection({
       );
       notify(
         txForm.txType === 'REPAYMENT'
-          ? 'Remboursement encaissé en trésorerie et crédit client apuré.'
-          : 'Mouvement d’ardoise client enregistré.',
+          ? t('mgmtCustomersCredits.toastRepayment')
+          : t('mgmtCustomersCredits.toastMovement'),
         'success',
       );
       setSelectedCustomer(null);
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur opération ardoise.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtCustomersCredits.errTx'), 'error');
     }
   };
 
@@ -131,7 +133,7 @@ export function ManagementCustomersCreditsSection({
         method: 'PATCH',
         body: JSON.stringify({ creditLimitXof: val }),
       });
-      notify(`Plafond mis à jour pour ${c.fullName}.`, 'success');
+      notify(t('mgmtCustomersCredits.toastLimitUpdated', { name: c.fullName }), 'success');
       setLimitEdits((p) => {
         const n = { ...p };
         delete n[c.id];
@@ -139,7 +141,7 @@ export function ManagementCustomersCreditsSection({
       });
       onReload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur mise à jour plafond.', 'error');
+      notify(err instanceof Error ? err.message : t('mgmtCustomersCredits.errLimit'), 'error');
     }
   };
 
@@ -147,30 +149,32 @@ export function ManagementCustomersCreditsSection({
     <div className="space-y-5" data-testid="mgmt-section-customers">
       <div>
         <h2 className="text-base font-bold text-[var(--rm-ink)]">
-          Clients, ardoises crédit & fidélité
+          {t('mgmtCustomersCredits.title')}
         </h2>
         <p className="text-xs text-[var(--rm-ink-muted)]">
-          Chaque remboursement d’ardoise client crédite automatiquement le compte de trésorerie choisi et solde le compte 411.
+          {t('mgmtCustomersCredits.subtitle')}
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Clients suivis</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtCustomersCredits.kpiCustomers')}</p>
           <p className="mt-1 text-xl font-bold text-[var(--rm-ink)] tabular-nums">
             {customers.length}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Encours total d’ardoises (411)</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtCustomersCredits.kpiReceivables')}</p>
           <p className="mt-1 text-xl font-bold text-[#C24B4B] tabular-nums">
             {formatFcfa(totalReceivablesXof)}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
-          <p className="text-xs text-[var(--rm-ink-muted)]">Points de fidélité cumulés</p>
+          <p className="text-xs text-[var(--rm-ink-muted)]">{t('mgmtCustomersCredits.kpiLoyalty')}</p>
           <p className="mt-1 text-xl font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
-            {customers.reduce((s, c) => s + Number(c.loyaltyPoints || 0), 0).toLocaleString('fr-FR')} pts
+            {t('mgmtCustomersCredits.ptsUnit', {
+              count: customers.reduce((s, c) => s + Number(c.loyaltyPoints || 0), 0).toLocaleString(i18n.language?.startsWith('en') ? 'en-US' : 'fr-FR'),
+            })}
           </p>
         </div>
       </div>
@@ -181,14 +185,14 @@ export function ManagementCustomersCreditsSection({
           className="rounded-xl border border-[#1F6F5C]/60 bg-[var(--rm-surface)] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
         >
           <div>
-            <p className="text-[11px] text-[var(--rm-ink-muted)]">Compte client</p>
+            <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('mgmtCustomersCredits.customerAccount')}</p>
             <p className="text-xs font-bold text-[var(--rm-ink)]">{selectedCustomer.fullName}</p>
             <p className="text-[11px] text-[#C24B4B] tabular-nums">
-              Solde actuel : {formatFcfa(selectedCustomer.creditBalanceXof || 0)}
+              {t('mgmtCustomersCredits.currentBalance', { amount: formatFcfa(selectedCustomer.creditBalanceXof || 0) })}
             </p>
           </div>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Opération
+            {t('mgmtCustomersCredits.operation')}
             <select
               value={txForm.txType}
               onChange={(e) => {
@@ -204,13 +208,13 @@ export function ManagementCustomersCreditsSection({
               }}
               className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
             >
-              <option value="REPAYMENT">Encaisser remboursement (+ trésorerie)</option>
-              <option value="CHARGE">Imputer nouvelle ardoise</option>
-              <option value="ADJUSTMENT">Ajustement manuel (+/-)</option>
+              <option value="REPAYMENT">{t('mgmtCustomersCredits.opRepayment')}</option>
+              <option value="CHARGE">{t('mgmtCustomersCredits.opCharge')}</option>
+              <option value="ADJUSTMENT">{t('mgmtCustomersCredits.opAdjustment')}</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Montant (FCFA)
+            {t('mgmtCustomersCredits.amountXof')}
             <input
               required
               type="number"
@@ -232,12 +236,12 @@ export function ManagementCustomersCreditsSection({
             />
             {txForm.txType === 'ADJUSTMENT' && (
               <span className="block mt-1 text-[10px] font-normal text-[var(--rm-ink-muted)]">
-                Positif = augmente la dette · Négatif = réduit la dette
+                {t('mgmtCustomersCredits.adjustmentHint')}
               </span>
             )}
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Portefeuille encaissement
+            {t('mgmtCustomersCredits.collectionWallet')}
             <select
               disabled={txForm.txType !== 'REPAYMENT'}
               value={txForm.treasuryAccountId}
@@ -260,7 +264,7 @@ export function ManagementCustomersCreditsSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Mode de règlement
+            {t('mgmtCustomersCredits.paymentMethod')}
             <select
               disabled={txForm.txType !== 'REPAYMENT'}
               value={txForm.paymentMethod}
@@ -275,7 +279,7 @@ export function ManagementCustomersCreditsSection({
             </select>
           </label>
           <label className="text-xs font-semibold text-[var(--rm-ink)]">
-            Motif / Réf.
+            {t('mgmtCustomersCredits.reasonRef')}
             <input
               value={txForm.notes}
               onChange={(e) => setTxForm({ ...txForm, notes: e.target.value })}
@@ -288,13 +292,13 @@ export function ManagementCustomersCreditsSection({
               onClick={() => setSelectedCustomer(null)}
               className="px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer"
             >
-              Annuler
+              {t('mgmtCustomersCredits.cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-lg bg-[#2E8A73] text-white text-xs font-semibold cursor-pointer"
             >
-              Valider
+              {t('mgmtCustomersCredits.validate')}
             </button>
           </div>
         </form>
@@ -305,19 +309,19 @@ export function ManagementCustomersCreditsSection({
           <table className="w-full text-left text-xs">
             <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
               <tr>
-                <th className="px-4 py-2.5">Client</th>
-                <th className="px-4 py-2.5 text-right">Dépenses totales</th>
-                <th className="px-4 py-2.5 text-right">Fidélité</th>
-                <th className="px-4 py-2.5 text-right">Plafond ardoise</th>
-                <th className="px-4 py-2.5 text-right">Solde dû</th>
-                {canWriteFinance && <th className="px-4 py-2.5 text-right">Actions</th>}
+                <th className="px-4 py-2.5">{t('mgmtCustomersCredits.colCustomer')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colTotalSpent')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colLoyalty')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colCreditLimit')}</th>
+                <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colBalanceDue')}</th>
+                {canWriteFinance && <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colActions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
               {customers.length === 0 ? (
                 <tr>
                   <td colSpan={canWriteFinance ? 6 : 5} className="px-4 py-6 text-center text-[var(--rm-ink-muted)]">
-                    Aucun client enregistré.
+                    {t('mgmtCustomersCredits.empty')}
                   </td>
                 </tr>
               ) : (
@@ -338,7 +342,7 @@ export function ManagementCustomersCreditsSection({
                       <td className="px-4 py-2.5 text-right font-semibold text-[#2E8A73] dark:text-[#56C0A6]">
                         <span className="inline-flex items-center gap-1">
                           <Coins className="w-3 h-3" />
-                          {c.loyaltyPoints} pts
+                          {t('mgmtCustomersCredits.ptsUnit', { count: c.loyaltyPoints })}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right">
@@ -365,7 +369,7 @@ export function ManagementCustomersCreditsSection({
                               onClick={() => void handleSaveLimit(c)}
                               className="px-2 py-1 rounded bg-[#1F6F5C] text-white text-[11px] font-semibold cursor-pointer"
                             >
-                              OK
+                              {t('mgmtCustomersCredits.ok')}
                             </button>
                           )}
                         </div>
@@ -396,7 +400,7 @@ export function ManagementCustomersCreditsSection({
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--rm-border)] text-[11px] font-semibold hover:border-[#1F6F5C] cursor-pointer"
                           >
                             <CreditCard className="w-3 h-3" />
-                            <span>{bal > 0 ? 'Encaisser / Ardoise' : 'Ouvrir ardoise'}</span>
+                            <span>{bal > 0 ? t('mgmtCustomersCredits.collectOrTab') : t('mgmtCustomersCredits.openTab')}</span>
                           </button>
                         </td>
                       )}
@@ -412,44 +416,44 @@ export function ManagementCustomersCreditsSection({
       {transactions.length > 0 && (
         <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
           <div className="px-5 py-3 border-b border-[var(--rm-border)] text-xs font-bold text-[var(--rm-ink)]">
-            Derniers mouvements d’ardoises ({transactions.length})
+            {t('mgmtCustomersCredits.recentMovementsTitle', { count: transactions.length })}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-2.5">Date</th>
-                  <th className="px-4 py-2.5">Client</th>
-                  <th className="px-4 py-2.5">Type</th>
-                  <th className="px-4 py-2.5 text-right">Montant</th>
-                  <th className="px-4 py-2.5 text-right">Solde après</th>
+                  <th className="px-4 py-2.5">{t('mgmtCustomersCredits.colDate')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtCustomersCredits.colCustomer')}</th>
+                  <th className="px-4 py-2.5">{t('mgmtCustomersCredits.colType')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colAmount')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('mgmtCustomersCredits.colBalanceAfter')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
-                {transactions.slice(0, 20).map((t) => (
-                  <tr key={t.id}>
-                    <td className="px-4 py-2.5 text-[var(--rm-ink-muted)]">{formatDateFr(t.createdAt)}</td>
-                    <td className="px-4 py-2.5 font-semibold text-[var(--rm-ink)]">{t.customerName || t.customerId}</td>
+                {transactions.slice(0, 20).map((tx) => (
+                  <tr key={tx.id}>
+                    <td className="px-4 py-2.5 text-[var(--rm-ink-muted)]">{formatDateFr(tx.createdAt)}</td>
+                    <td className="px-4 py-2.5 font-semibold text-[var(--rm-ink)]">{tx.customerName || tx.customerId}</td>
                     <td className="px-4 py-2.5">
-                      {t.txType === 'REPAYMENT'
-                        ? 'Remboursement'
-                        : t.txType === 'CHARGE'
-                        ? 'Imputation ardoise'
-                        : 'Ajustement'}
+                      {tx.txType === 'REPAYMENT'
+                        ? t('mgmtCustomersCredits.typeRepayment')
+                        : tx.txType === 'CHARGE'
+                        ? t('mgmtCustomersCredits.typeCharge')
+                        : t('mgmtCustomersCredits.typeAdjustment')}
                     </td>
                     <td
                       className={`px-4 py-2.5 text-right font-bold ${
-                        t.txType === 'REPAYMENT'
+                        tx.txType === 'REPAYMENT'
                           ? 'text-[#2E8A73] dark:text-[#56C0A6]'
-                          : t.txType === 'CHARGE'
+                          : tx.txType === 'CHARGE'
                           ? 'text-[#C24B4B]'
                           : 'text-[var(--rm-ink)]'
                       }`}
                     >
-                      {t.txType === 'REPAYMENT' ? '-' : t.txType === 'CHARGE' ? '+' : '±'}
-                      {formatFcfa(t.amountXof)}
+                      {tx.txType === 'REPAYMENT' ? '-' : tx.txType === 'CHARGE' ? '+' : '±'}
+                      {formatFcfa(tx.amountXof)}
                     </td>
-                    <td className="px-4 py-2.5 text-right">{formatFcfa(t.balanceAfterXof)}</td>
+                    <td className="px-4 py-2.5 text-right">{formatFcfa(tx.balanceAfterXof)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -460,4 +464,3 @@ export function ManagementCustomersCreditsSection({
     </div>
   );
 }
-

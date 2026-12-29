@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   MapPin,
@@ -53,23 +54,8 @@ interface PublicReviewsContextPayload {
   recentReviews: PublicReviewItem[];
 }
 
-function formatPublicChannel(channel?: string): string {
-  switch (channel) {
-    case 'QR_SERVICE':
-      return 'Notation en salle';
-    case 'STOREFRONT_SERVICE':
-      return 'Vitrine en ligne';
-    case 'STOREFRONT_ORDER':
-      return 'Commande en ligne';
-    case 'PUBLIC_LINK':
-      return 'Lien public / Borne';
-    case 'QR_ORDER':
-    default:
-      return 'Commande à table';
-  }
-}
-
 export function PublicReviewsPage() {
+  const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const { theme, toggleTheme } = useRestaurantTheme();
   const { notify } = useToast();
@@ -80,6 +66,22 @@ export function PublicReviewsPage() {
   const [tableLabel, setTableLabel] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedThanks, setSubmittedThanks] = useState(false);
+
+  const formatPublicChannel = (channel?: string): string => {
+    switch (channel) {
+      case 'QR_SERVICE':
+        return t('publicReviews.chQrService');
+      case 'STOREFRONT_SERVICE':
+        return t('publicReviews.chStorefrontService');
+      case 'STOREFRONT_ORDER':
+        return t('publicReviews.chStorefrontOrder');
+      case 'PUBLIC_LINK':
+        return t('publicReviews.chPublicLink');
+      case 'QR_ORDER':
+      default:
+        return t('publicReviews.chQrOrder');
+    }
+  };
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -95,11 +97,11 @@ export function PublicReviewsPage() {
         setError(
           err instanceof Error
             ? err.message
-            : 'Page d’avis restaurant introuvable.',
+            : t('publicReviews.notFound'),
         );
       })
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [slug, t]);
 
   useEffect(() => {
     load();
@@ -116,7 +118,7 @@ export function PublicReviewsPage() {
         method: 'POST',
         body: JSON.stringify({
           ...payload,
-          tableLabel: tableLabel.trim() || 'Salle / Lien public',
+          tableLabel: tableLabel.trim() || t('publicReviews.defaultTableLabel'),
         }),
       });
       setData((prev) =>
@@ -130,12 +132,12 @@ export function PublicReviewsPage() {
       );
       setSubmittedThanks(true);
       setTableLabel('');
-      notify('Merci ! Votre évaluation a bien été publiée.', 'success');
+      notify(t('publicReviews.submitSuccess'), 'success');
     } catch (err) {
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible d’enregistrer votre avis.',
+          : t('publicReviews.submitError'),
         'error',
       );
     } finally {
@@ -146,7 +148,7 @@ export function PublicReviewsPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--rm-canvas)] flex items-center justify-center p-6 text-sm text-[var(--rm-ink-muted)]">
-        Chargement des avis clients…
+        {t('publicReviews.loading')}
       </div>
     );
   }
@@ -157,14 +159,14 @@ export function PublicReviewsPage() {
         <div className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] max-w-md w-full p-7 text-center space-y-3">
           <UtensilsCrossed className="w-8 h-8 text-[#C24B4B] mx-auto" />
           <h1 className="text-lg font-bold text-[var(--rm-ink)]">
-            Page d’avis indisponible
+            {t('publicReviews.unavailableTitle')}
           </h1>
           <p className="text-sm text-[var(--rm-ink-muted)]">{error}</p>
           <Link
             to="/"
             className="inline-flex px-4 py-2 rounded-xl bg-[#1D2623] text-white text-xs font-semibold"
           >
-            Retour à l’accueil
+            {t('publicReviews.backHome')}
           </Link>
         </div>
       </div>
@@ -182,7 +184,7 @@ export function PublicReviewsPage() {
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-base font-extrabold truncate">
-              {data.restaurant.name} · Avis & Satisfaction
+              {data.restaurant.name}{t('publicReviews.headerSuffix')}
             </h1>
             <p className="text-xs text-slate-300 truncate flex items-center gap-1.5">
               <MapPin className="w-3 h-3 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
@@ -199,12 +201,12 @@ export function PublicReviewsPage() {
               to={`/c/${encodeURIComponent(data.restaurant.slug)}`}
               className="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white"
             >
-              Voir la carte
+              {t('publicReviews.viewMenu')}
             </Link>
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Basculer thème"
+              aria-label={t('publicReviews.toggleTheme')}
               className="p-2 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 cursor-pointer"
             >
               {theme === 'dark' ? (
@@ -223,14 +225,14 @@ export function PublicReviewsPage() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] p-5 flex flex-col justify-between">
             <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-              Note globale clients
+              {t('publicReviews.globalRating')}
             </p>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-[var(--rm-ink)] tabular-nums">
                 {rs.total > 0 ? rs.avgRating.toFixed(1) : '—'}
               </span>
               <span className="text-xs text-[var(--rm-ink-muted)]">
-                / 5 · {rs.total} avis
+                {t('publicReviews.outOfFiveCount', { count: rs.total })}
               </span>
             </div>
             <div className="mt-2 flex gap-1">
@@ -249,19 +251,19 @@ export function PublicReviewsPage() {
 
           <div className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] p-5 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--rm-ink-muted)]">Accueil & Service</span>
+              <span className="text-[var(--rm-ink-muted)]">{t('publicReviews.serviceLabel')}</span>
               <span className="font-extrabold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
                 {rs.total > 0 ? `${rs.avgServiceRating.toFixed(1)}/5` : '—'}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--rm-ink-muted)]">Plats & Boissons</span>
+              <span className="text-[var(--rm-ink-muted)]">{t('publicReviews.foodLabel')}</span>
               <span className="font-extrabold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
                 {rs.total > 0 ? `${rs.avgFoodRating.toFixed(1)}/5` : '—'}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[var(--rm-ink-muted)]">Rapidité</span>
+              <span className="text-[var(--rm-ink-muted)]">{t('publicReviews.speedLabel')}</span>
               <span className="font-extrabold text-[var(--rm-ink)] tabular-nums">
                 {rs.total > 0 ? `${rs.avgSpeedRating.toFixed(1)}/5` : '—'}
               </span>
@@ -298,10 +300,10 @@ export function PublicReviewsPage() {
             <div>
               <h2 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                 <Star className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6] fill-[#1F6F5C]" />
-                <span>Évaluer votre expérience</span>
+                <span>{t('publicReviews.rateTitle')}</span>
               </h2>
               <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                Notez l’accueil, la cuisine/bar, la rapidité et mentionnez votre serveur.
+                {t('publicReviews.rateDesc')}
               </p>
             </div>
 
@@ -310,14 +312,14 @@ export function PublicReviewsPage() {
                 <CheckCircle2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold text-[var(--rm-ink)]">
-                    Merci pour votre retour !
+                    {t('publicReviews.thanksTitle')}
                   </p>
                   <button
                     type="button"
                     onClick={() => setSubmittedThanks(false)}
                     className="text-[#2E8A73] dark:text-[#56C0A6] font-semibold hover:underline cursor-pointer"
                   >
-                    Déposer un autre avis
+                    {t('publicReviews.addAnother')}
                   </button>
                 </div>
               </div>
@@ -327,12 +329,12 @@ export function PublicReviewsPage() {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                    Table ou zone (optionnel)
+                    {t('publicReviews.tableLabel')}
                   </label>
                   <input
                     type="text"
                     maxLength={40}
-                    placeholder="Ex: Table 4, Terrasse, Bar…"
+                    placeholder={t('publicReviews.tablePlaceholder')}
                     value={tableLabel}
                     onChange={(e) => setTableLabel(e.target.value)}
                     data-testid="public-reviews-table-input"
@@ -343,7 +345,7 @@ export function PublicReviewsPage() {
                   waiters={data.waiters}
                   askCustomerName
                   submitting={submitting}
-                  submitLabel="Publier mon avis"
+                  submitLabel={t('publicReviews.submitLabel')}
                   testIdPrefix="public-service"
                   onSubmit={handleSubmit}
                 />
@@ -355,7 +357,7 @@ export function PublicReviewsPage() {
             <div className="px-5 py-4 border-b border-[var(--rm-border)] flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-                <span>Avis clients récents ({data.recentReviews.length})</span>
+                <span>{t('publicReviews.recentTitle', { count: data.recentReviews.length })}</span>
               </h2>
             </div>
 
@@ -363,7 +365,7 @@ export function PublicReviewsPage() {
               <div className="p-10 text-center space-y-2">
                 <MessageSquare className="w-6 h-6 text-[var(--rm-ink-muted)] mx-auto" />
                 <p className="text-xs text-[var(--rm-ink-muted)]">
-                  Aucun avis publié pour le moment. Soyez le premier à noter notre service !
+                  {t('publicReviews.empty')}
                 </p>
               </div>
             ) : (
@@ -385,12 +387,12 @@ export function PublicReviewsPage() {
                           ))}
                         </div>
                         <span className="text-xs font-bold text-[var(--rm-ink)]">
-                          {rev.customerName || 'Client'}
+                          {rev.customerName || t('publicReviews.customerFallback')}
                         </span>
                         <span className="text-[11px] text-[var(--rm-ink-muted)]">
                           {formatPublicChannel(rev.channel)}
                           {rev.tableLabel ? ` · ${rev.tableLabel}` : ''}
-                          {rev.waiterName ? ` · Serveur : ${rev.waiterName}` : ''}
+                          {rev.waiterName ? t('publicReviews.waiterPrefix', { name: rev.waiterName }) : ''}
                         </span>
                       </div>
                       <span className="text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
@@ -400,13 +402,16 @@ export function PublicReviewsPage() {
 
                     <div className="flex flex-wrap gap-4 text-[11px] text-[var(--rm-ink-muted)] tabular-nums">
                       <span>
-                        Service : <strong className="text-[var(--rm-ink)]">{rev.serviceRating}/5</strong>
+                        {t('publicReviews.serviceShort')}{' '}
+                        <strong className="text-[var(--rm-ink)]">{rev.serviceRating}/5</strong>
                       </span>
                       <span>
-                        Plats & Boissons : <strong className="text-[var(--rm-ink)]">{rev.foodRating}/5</strong>
+                        {t('publicReviews.foodShort')}{' '}
+                        <strong className="text-[var(--rm-ink)]">{rev.foodRating}/5</strong>
                       </span>
                       <span>
-                        Rapidité : <strong className="text-[var(--rm-ink)]">{rev.speedRating}/5</strong>
+                        {t('publicReviews.speedShort')}{' '}
+                        <strong className="text-[var(--rm-ink)]">{rev.speedRating}/5</strong>
                       </span>
                     </div>
 
@@ -419,7 +424,7 @@ export function PublicReviewsPage() {
                     {rev.reply && (
                       <div className="p-3 rounded-xl bg-[var(--rm-surface-muted)] border border-[var(--rm-border)] text-xs">
                         <span className="font-bold text-[#2E8A73] dark:text-[#56C0A6]">
-                          Réponse de {data.restaurant.name} :{' '}
+                          {t('publicReviews.replyFrom', { name: data.restaurant.name })}
                         </span>
                         <span className="text-[var(--rm-ink)]">{rev.reply}</span>
                       </div>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   History,
@@ -40,6 +41,8 @@ export function MaintenanceProPanel({
   refreshTick,
   onRoomsChanged,
 }: MaintenanceProPanelProps) {
+  const { t, i18n } = useTranslation();
+  const numLocale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   const { notify } = useToast();
   const [tickets, setTickets] = useState<HotelMaintenanceTicket[]>([]);
   const [showCreate, setShowCreate] = useState(false);
@@ -90,11 +93,11 @@ export function MaintenanceProPanel({
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible de charger les tickets de maintenance.',
+          : t('maintenancePro.loadError'),
         'error',
       );
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void load();
@@ -110,7 +113,7 @@ export function MaintenanceProPanel({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 1_200_000) {
-      notify('Image trop volumineuse (max 1,2 Mo).', 'error');
+      notify(t('maintenancePro.fileTooLarge'), 'error');
       return;
     }
     const reader = new FileReader();
@@ -146,7 +149,7 @@ export function MaintenanceProPanel({
           blockRoom: form.blockRoom,
         }),
       });
-      notify('Ticket de maintenance créé et équipe notifiée.', 'success');
+      notify(t('maintenancePro.created'), 'success');
       setShowCreate(false);
       setForm((p) => ({
         ...p,
@@ -162,7 +165,7 @@ export function MaintenanceProPanel({
       await load();
       onRoomsChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création ticket.', 'error');
+      notify(err instanceof Error ? err.message : t('maintenancePro.createError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -175,10 +178,10 @@ export function MaintenanceProPanel({
         method: 'PATCH',
         body: JSON.stringify({ status: 'IN_PROGRESS' }),
       });
-      notify(`Intervention démarrée — Ch. ${ticket.roomNumber}`, 'success');
+      notify(t('maintenancePro.started', { room: ticket.roomNumber }), 'success');
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Action impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('maintenancePro.actionError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -212,12 +215,12 @@ export function MaintenanceProPanel({
           resolutionNotes,
         }),
       });
-      notify('Intervention clôturée et remise en service validée.', 'success');
+      notify(t('maintenancePro.validated'), 'success');
       setValidateTarget(null);
       await load();
       onRoomsChanged();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Validation impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('maintenancePro.validateError'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -238,7 +241,7 @@ export function MaintenanceProPanel({
   };
 
   const visibleTickets = useMemo(
-    () => (statusFilter === 'ALL' ? tickets : tickets.filter((t) => t.status === statusFilter)),
+    () => (statusFilter === 'ALL' ? tickets : tickets.filter((tkt) => tkt.status === statusFilter)),
     [statusFilter, tickets],
   );
 
@@ -249,10 +252,10 @@ export function MaintenanceProPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[var(--rm-surface-muted)] p-1">
           {([
-            { id: 'ALL', label: `Tous (${tickets.length})` },
-            { id: 'OPEN', label: 'Ouverts' },
-            { id: 'IN_PROGRESS', label: 'En cours' },
-            { id: 'RESOLVED', label: 'Résolus' },
+            { id: 'ALL', label: t('maintenancePro.filterAll', { count: tickets.length }) },
+            { id: 'OPEN', label: t('maintenancePro.filterOpen') },
+            { id: 'IN_PROGRESS', label: t('maintenancePro.filterInProgress') },
+            { id: 'RESOLVED', label: t('maintenancePro.filterResolved') },
           ] as const).map((item) => (
             <button
               key={item.id}
@@ -276,7 +279,7 @@ export function MaintenanceProPanel({
             className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#1D2623] px-4 py-2 text-xs font-semibold text-white dark:bg-[#2E8A73] cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Nouveau ticket</span>
+            <span>{t('maintenancePro.newTicket')}</span>
           </button>
         )}
       </div>
@@ -287,7 +290,9 @@ export function MaintenanceProPanel({
           className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 sm:p-5 space-y-4 text-xs"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[var(--rm-ink)]">Signaler une panne</h3>
+            <h3 className="text-sm font-semibold text-[var(--rm-ink)]">
+              {t('maintenancePro.reportTitle')}
+            </h3>
             <button
               type="button"
               onClick={() => setShowCreate(false)}
@@ -306,13 +311,13 @@ export function MaintenanceProPanel({
             >
               {rooms.map((r) => (
                 <option key={r.id} value={r.id}>
-                  Ch. {r.number} ({r.floor})
+                  {t('maintenancePro.roomFloorOption', { number: r.number, floor: r.floor })}
                 </option>
               ))}
             </select>
             <input
               required
-              placeholder="Titre de la panne (ex. Fuite clim)"
+              placeholder={t('maintenancePro.titlePlaceholder')}
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
               className="lg:col-span-2 min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
@@ -324,7 +329,7 @@ export function MaintenanceProPanel({
             >
               {Object.entries(HOTEL_MAINTENANCE_CATEGORY_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v}
+                  {t(`hotelEnums.maintenanceCategory.${k}`, { defaultValue: v })}
                 </option>
               ))}
             </select>
@@ -335,7 +340,7 @@ export function MaintenanceProPanel({
             >
               {Object.entries(HOTEL_MAINTENANCE_PRIORITY_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
-                  {v}
+                  {t(`hotelEnums.maintenancePriority.${k}`, { defaultValue: v })}
                 </option>
               ))}
             </select>
@@ -344,7 +349,7 @@ export function MaintenanceProPanel({
               onChange={(e) => setForm((p) => ({ ...p, assignedEmployeeId: e.target.value }))}
               className="min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
             >
-              <option value="">Technicien non assigné</option>
+              <option value="">{t('maintenancePro.unassignedTech')}</option>
               {technicians.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.fullName} — {s.jobTitle}
@@ -355,13 +360,13 @@ export function MaintenanceProPanel({
               type="datetime-local"
               value={form.slaDueAt}
               onChange={(e) => setForm((p) => ({ ...p, slaDueAt: e.target.value }))}
-              title="Délai d’intervention cible (SLA)"
+              title={t('maintenancePro.slaTitle')}
               className="min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
             />
             <input
               type="number"
               min={0}
-              placeholder="Coût main-d’œuvre (XOF)"
+              placeholder={t('maintenancePro.laborPlaceholder')}
               value={form.laborCostXof || ''}
               onChange={(e) => setForm((p) => ({ ...p, laborCostXof: Number(e.target.value || 0) }))}
               className="min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 tabular-nums text-[var(--rm-ink)]"
@@ -370,7 +375,7 @@ export function MaintenanceProPanel({
 
           <textarea
             rows={2}
-            placeholder="Détails techniques, diagnostic initial…"
+            placeholder={t('maintenancePro.descriptionPlaceholder')}
             value={form.description}
             onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] p-3 text-[var(--rm-ink)]"
@@ -385,11 +390,11 @@ export function MaintenanceProPanel({
                   onChange={(e) => setForm((p) => ({ ...p, blockRoom: e.target.checked }))}
                   className="h-4 w-4 accent-rose-600"
                 />
-                Bloquer la chambre en Maintenance
+                {t('maintenancePro.blockRoom')}
               </label>
               <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--rm-accent)] cursor-pointer">
                 <Paperclip className="h-3.5 w-3.5" />
-                <span>Joindre photo ({formAttachments.length})</span>
+                <span>{t('maintenancePro.attachPhoto', { count: formAttachments.length })}</span>
                 <input type="file" accept="image/*" onChange={handleFileAttach} className="hidden" />
               </label>
             </div>
@@ -399,14 +404,14 @@ export function MaintenanceProPanel({
                 onClick={() => setShowCreate(false)}
                 className="min-h-[42px] px-4 py-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
               >
-                Annuler
+                {t('maintenancePro.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={busyId === 'create'}
                 className="min-h-[42px] rounded-xl bg-[#2E8A73] px-5 py-2 font-semibold text-white cursor-pointer whitespace-nowrap"
               >
-                Créer le ticket
+                {t('maintenancePro.createBtn')}
               </button>
             </div>
           </div>
@@ -417,101 +422,120 @@ export function MaintenanceProPanel({
         {visibleTickets.length === 0 ? (
           <div className="p-10 text-center text-xs text-[var(--rm-ink-muted)]">
             <Wrench className="mx-auto mb-2 h-5 w-5 opacity-40" />
-            Aucun ticket de maintenance.
+            {t('maintenancePro.empty')}
           </div>
         ) : (
-          visibleTickets.map((t) => {
-            const overdue = Boolean(t.status !== 'RESOLVED' && t.slaDueAt && t.slaDueAt < nowIso);
-            const totalCost = Math.round(Number(t.totalCostXof || 0));
+          visibleTickets.map((tkt) => {
+            const overdue = Boolean(tkt.status !== 'RESOLVED' && tkt.slaDueAt && tkt.slaDueAt < nowIso);
+            const totalCost = Math.round(Number(tkt.totalCostXof || 0));
             return (
               <div
-                key={t.id}
+                key={tkt.id}
                 className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-base font-semibold text-[var(--rm-ink)] tabular-nums">
-                      Ch. {t.roomNumber || '—'} — {t.title}
+                      {t('maintenancePro.roomTitleLine', {
+                        room: tkt.roomNumber || '—',
+                        title: tkt.title,
+                      })}
                     </span>
                     <span
                       className={`font-semibold ${
-                        t.priority === 'URGENT' || t.priority === 'HIGH'
+                        tkt.priority === 'URGENT' || tkt.priority === 'HIGH'
                           ? 'text-rose-700 dark:text-rose-300'
                           : 'text-[var(--rm-ink-muted)]'
                       }`}
                     >
-                      {HOTEL_MAINTENANCE_PRIORITY_LABELS[t.priority]}
+                      {t(`hotelEnums.maintenancePriority.${tkt.priority}`, {
+                        defaultValue: HOTEL_MAINTENANCE_PRIORITY_LABELS[tkt.priority],
+                      })}
                     </span>
                     {overdue && (
                       <span className="font-semibold text-rose-700 dark:text-rose-300">
-                        · SLA dépassé
+                        {t('maintenancePro.slaOverdue')}
                       </span>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[var(--rm-ink-muted)]">
-                    <span>{HOTEL_MAINTENANCE_CATEGORY_LABELS[t.category]}</span>
+                    <span>
+                      {t(`hotelEnums.maintenanceCategory.${tkt.category}`, {
+                        defaultValue: HOTEL_MAINTENANCE_CATEGORY_LABELS[tkt.category],
+                      })}
+                    </span>
                     <span aria-hidden="true">·</span>
-                    <span>{HOTEL_MAINTENANCE_STATUS_LABELS[t.status]}</span>
-                    {t.assignedTo && (
+                    <span>
+                      {t(`hotelEnums.maintenanceStatus.${tkt.status}`, {
+                        defaultValue: HOTEL_MAINTENANCE_STATUS_LABELS[tkt.status],
+                      })}
+                    </span>
+                    {tkt.assignedTo && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>Technicien : {t.assignedTo}</span>
+                        <span>{t('maintenancePro.technician', { name: tkt.assignedTo })}</span>
                       </>
                     )}
                     {totalCost > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums font-medium text-[var(--rm-ink)]">
-                          {totalCost.toLocaleString('fr-FR')} XOF
+                          {totalCost.toLocaleString(numLocale)} XOF
                         </span>
                       </>
                     )}
-                    {t.attachments && t.attachments.length > 0 && (
+                    {tkt.attachments && tkt.attachments.length > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>{t.attachments.length} pièce(s) jointe(s)</span>
+                        <span>
+                          {t('maintenancePro.attachmentsCount', {
+                            count: tkt.attachments.length,
+                          })}
+                        </span>
                       </>
                     )}
-                    {t.validatedByName && (
+                    {tkt.validatedByName && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span>Validé par {t.validatedByName}</span>
+                        <span>
+                          {t('maintenancePro.validatedBy', { name: tkt.validatedByName })}
+                        </span>
                       </>
                     )}
                   </div>
-                  {t.description && (
-                    <p className="text-[var(--rm-ink-muted)] leading-relaxed">{t.description}</p>
+                  {tkt.description && (
+                    <p className="text-[var(--rm-ink-muted)] leading-relaxed">{tkt.description}</p>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => void openRoomHistory(t.roomId)}
+                    onClick={() => void openRoomHistory(tkt.roomId)}
                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--rm-border)] px-3 py-1.5 font-semibold text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
                   >
                     <History className="h-3.5 w-3.5" />
-                    <span>Historique</span>
+                    <span>{t('maintenancePro.history')}</span>
                   </button>
-                  {canWrite && t.status === 'OPEN' && (
+                  {canWrite && tkt.status === 'OPEN' && (
                     <button
                       type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => void startTicket(t)}
+                      disabled={busyId === tkt.id}
+                      onClick={() => void startTicket(tkt)}
                       className="min-h-[40px] rounded-xl bg-amber-600 px-3.5 py-1.5 font-semibold text-white cursor-pointer"
                     >
-                      Prendre en charge
+                      {t('maintenancePro.startBtn')}
                     </button>
                   )}
-                  {canValidateReturn && t.status !== 'RESOLVED' && (
+                  {canValidateReturn && tkt.status !== 'RESOLVED' && (
                     <button
                       type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => openValidateModal(t)}
+                      disabled={busyId === tkt.id}
+                      onClick={() => openValidateModal(tkt)}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 font-semibold text-white cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Clôturer & valider</span>
+                      <span>{t('maintenancePro.closeValidateBtn')}</span>
                     </button>
                   )}
                 </div>
@@ -531,7 +555,7 @@ export function MaintenanceProPanel({
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-base font-semibold text-[var(--rm-ink)]">
-                  Remise en service — Ch. {validateTarget.roomNumber}
+                  {t('maintenancePro.returnTitle', { room: validateTarget.roomNumber })}
                 </h3>
                 <p className="text-[var(--rm-ink-muted)]">{validateTarget.title}</p>
               </div>
@@ -546,7 +570,9 @@ export function MaintenanceProPanel({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="font-medium text-[var(--rm-ink-muted)]">Coût main-d’œuvre (XOF)</span>
+                <span className="font-medium text-[var(--rm-ink-muted)]">
+                  {t('maintenancePro.laborLabel')}
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -556,7 +582,9 @@ export function MaintenanceProPanel({
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-medium text-[var(--rm-ink-muted)]">Statut de sortie chambre</span>
+                <span className="font-medium text-[var(--rm-ink-muted)]">
+                  {t('maintenancePro.releaseStatusLabel')}
+                </span>
                 <select
                   value={releaseStatus}
                   onChange={(e) =>
@@ -564,16 +592,18 @@ export function MaintenanceProPanel({
                   }
                   className="w-full min-h-[42px] rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2 text-[var(--rm-ink)]"
                 >
-                  <option value="DIRTY">À nettoyer (passage ménage)</option>
-                  <option value="INSPECTION">Contrôle qualité gouvernante</option>
-                  <option value="AVAILABLE">Libre & prête immédiatement</option>
+                  <option value="DIRTY">{t('maintenancePro.releaseDirty')}</option>
+                  <option value="INSPECTION">{t('maintenancePro.releaseInspection')}</option>
+                  <option value="AVAILABLE">{t('maintenancePro.releaseAvailable')}</option>
                 </select>
               </label>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-[var(--rm-ink-muted)]">Pièces utilisées</span>
+                <span className="font-medium text-[var(--rm-ink-muted)]">
+                  {t('maintenancePro.partsUsed')}
+                </span>
                 <button
                   type="button"
                   onClick={() =>
@@ -581,13 +611,13 @@ export function MaintenanceProPanel({
                   }
                   className="font-semibold text-[var(--rm-accent)] hover:underline cursor-pointer"
                 >
-                  + Ajouter une pièce
+                  {t('maintenancePro.addPart')}
                 </button>
               </div>
               {closeParts.map((part, idx) => (
                 <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                   <input
-                    placeholder="Désignation"
+                    placeholder={t('maintenancePro.partNamePlaceholder')}
                     value={part.name}
                     onChange={(e) =>
                       setCloseParts((p) =>
@@ -612,7 +642,7 @@ export function MaintenanceProPanel({
                   <input
                     type="number"
                     min={0}
-                    placeholder="PU XOF"
+                    placeholder={t('maintenancePro.partUnitCostPlaceholder')}
                     value={part.unitCostXof}
                     onChange={(e) =>
                       setCloseParts((p) =>
@@ -633,18 +663,18 @@ export function MaintenanceProPanel({
                 </div>
               ))}
               <p className="text-right font-semibold tabular-nums text-[var(--rm-ink)]">
-                Total intervention :{' '}
-                {(
-                  closeLaborCost +
-                  closeParts.reduce((s, p) => s + p.quantity * p.unitCostXof, 0)
-                ).toLocaleString('fr-FR')}{' '}
-                XOF
+                {t('maintenancePro.totalIntervention', {
+                  amount: (
+                    closeLaborCost +
+                    closeParts.reduce((s, p) => s + p.quantity * p.unitCostXof, 0)
+                  ).toLocaleString(numLocale),
+                })}
               </p>
             </div>
 
             <textarea
               rows={2}
-              placeholder="Compte-rendu de réparation…"
+              placeholder={t('maintenancePro.resolutionPlaceholder')}
               value={resolutionNotes}
               onChange={(e) => setResolutionNotes(e.target.value)}
               className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] p-3 text-[var(--rm-ink)]"
@@ -656,14 +686,14 @@ export function MaintenanceProPanel({
                 onClick={() => setValidateTarget(null)}
                 className="min-h-[42px] rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
               >
-                Annuler
+                {t('maintenancePro.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={busyId === validateTarget.id}
                 className="min-h-[42px] rounded-xl bg-emerald-700 px-4 py-2 font-semibold text-white cursor-pointer"
               >
-                Valider la remise en service
+                {t('maintenancePro.validateReturnBtn')}
               </button>
             </div>
           </form>
@@ -676,7 +706,7 @@ export function MaintenanceProPanel({
           <div className="w-full max-w-lg rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-[var(--rm-ink)]">
-                Historique maintenance — Chambre {historyRoom.number}
+                {t('maintenancePro.roomHistoryTitle', { room: historyRoom.number })}
               </h3>
               <button
                 type="button"
@@ -689,7 +719,7 @@ export function MaintenanceProPanel({
             <div className="max-h-80 overflow-y-auto divide-y divide-[var(--rm-border)] text-xs">
               {roomHistory.length === 0 ? (
                 <p className="py-8 text-center text-[var(--rm-ink-muted)]">
-                  Aucune intervention enregistrée sur cette chambre.
+                  {t('maintenancePro.roomHistoryEmpty')}
                 </p>
               ) : (
                 roomHistory.map((h) => (
@@ -701,9 +731,14 @@ export function MaintenanceProPanel({
                       </span>
                     </div>
                     <p className="text-[var(--rm-ink-muted)]">
-                      {HOTEL_MAINTENANCE_CATEGORY_LABELS[h.category]} ·{' '}
-                      {HOTEL_MAINTENANCE_STATUS_LABELS[h.status]} ·{' '}
-                      {Math.round(Number(h.totalCostXof || 0)).toLocaleString('fr-FR')} XOF
+                      {t(`hotelEnums.maintenanceCategory.${h.category}`, {
+                        defaultValue: HOTEL_MAINTENANCE_CATEGORY_LABELS[h.category],
+                      })}{' '}
+                      ·{' '}
+                      {t(`hotelEnums.maintenanceStatus.${h.status}`, {
+                        defaultValue: HOTEL_MAINTENANCE_STATUS_LABELS[h.status],
+                      })}{' '}
+                      · {Math.round(Number(h.totalCostXof || 0)).toLocaleString(numLocale)} XOF
                     </p>
                     {h.resolutionNotes && (
                       <p className="text-[var(--rm-ink)]">{h.resolutionNotes}</p>

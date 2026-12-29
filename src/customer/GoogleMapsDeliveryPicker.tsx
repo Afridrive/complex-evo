@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   APIProvider,
   AdvancedMarker,
@@ -16,7 +17,6 @@ import {
   MapPin,
   Search,
 } from 'lucide-react';
-import { apiFetch } from '../services/api';
 
 const DEFAULT_ABIDJAN_CENTER = { lat: 5.3484, lng: -4.0305 };
 
@@ -70,6 +70,7 @@ function MapsInteractiveSurface({
   onReverseGeocode: (lat: number, lng: number) => Promise<void>;
   restaurantCenter?: { lat: number; lng: number } | null;
 }) {
+  const { t, i18n } = useTranslation();
   const placesLib = useMapsLibrary('places');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -132,7 +133,7 @@ function MapsInteractiveSurface({
       input: debouncedQuery,
       sessionToken: sessionTokenRef.current,
       includedRegionCodes: ['ci'],
-      language: 'fr',
+      language: i18n.language === 'en' ? 'en' : 'fr',
       region: 'CI',
       locationBias: {
         center: activePosition,
@@ -163,13 +164,9 @@ function MapsInteractiveSurface({
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : String(err);
         if (isQuotaErrorText(msg)) {
-          emitGlobalQuotaEvent(
-            'Quota Google Places dépassé. Saisissez votre adresse manuellement ci-dessous.',
-          );
+          emitGlobalQuotaEvent(t('mapsPicker.quotaPlacesError'));
         }
-        setSearchError(
-          'Autocomplétion Google Maps momentanément indisponible. Vous pouvez cliquer sur la carte ou saisir l’adresse manuellement.',
-        );
+        setSearchError(t('mapsPicker.autocompleteUnavailable'));
         setSuggestions([]);
       })
       .finally(() => {
@@ -179,7 +176,7 @@ function MapsInteractiveSurface({
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, placesLib, activePosition.lat, activePosition.lng]);
+  }, [debouncedQuery, placesLib, activePosition.lat, activePosition.lng, i18n.language, t]);
 
   const handleSelectPrediction = async (item: PlacePredictionItem) => {
     setDropdownOpen(false);
@@ -215,9 +212,7 @@ function MapsInteractiveSurface({
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       if (isQuotaErrorText(msg)) {
-        emitGlobalQuotaEvent(
-          'Quota Google Places dépassé. Saisissez votre adresse manuellement ci-dessous.',
-        );
+        emitGlobalQuotaEvent(t('mapsPicker.quotaPlacesError'));
       }
       onChange({
         ...value,
@@ -264,7 +259,7 @@ function MapsInteractiveSurface({
             if (suggestions.length > 0) setDropdownOpen(true);
           }}
           data-testid="maps-search-input"
-          placeholder="Rechercher un quartier, une rue ou un lieu Google Maps…"
+          placeholder={t('mapsPicker.searchPlaceholder')}
           className="w-full pl-9 pr-9 py-2 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs text-[var(--rm-ink)]"
         />
         {searching && (
@@ -316,7 +311,7 @@ function MapsInteractiveSurface({
               position={activePosition}
               draggable
               onDragEnd={handleMarkerDragEnd}
-              title="Point de livraison"
+              title={t('mapsPicker.markerTitle')}
             >
               <Pin
                 background="#1F6F5C"
@@ -330,7 +325,7 @@ function MapsInteractiveSurface({
         {reverseGeocoding && (
           <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-[#1D2623]/90 text-white text-[11px] font-semibold flex items-center gap-1.5">
             <Loader2 className="w-3 h-3 animate-spin text-[#1F6F5C] dark:text-[#56C0A6]" />
-            <span>Localisation de l’adresse…</span>
+            <span>{t('mapsPicker.locatingAddress')}</span>
           </div>
         )}
       </div>
@@ -344,6 +339,7 @@ export function GoogleMapsDeliveryPicker({
   quotaExceededGlobal = false,
   restaurantCenter = null,
 }: GoogleMapsDeliveryPickerProps) {
+  const { t, i18n } = useTranslation();
   const apiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
   const [geolocating, setGeolocating] = useState(false);
   const [reverseGeocoding, setReverseGeocoding] = useState(false);
@@ -375,13 +371,15 @@ export function GoogleMapsDeliveryPicker({
           (payload?.error && isQuotaErrorText(payload.error))
         ) {
           emitGlobalQuotaEvent(
-            payload?.error ||
-              'Quota Google Maps dépassé. Coordonnées GPS conservées — complétez votre adresse manuellement.',
+            payload?.error || t('mapsPicker.quotaReverseError'),
           );
           onChange({
             address:
               value.address.trim() ||
-              `Position GPS (${roundedLat.toFixed(5)}, ${roundedLng.toFixed(5)})`,
+              t('mapsPicker.gpsFallback', {
+                lat: roundedLat.toFixed(5),
+                lng: roundedLng.toFixed(5),
+              }),
             lat: roundedLat,
             lng: roundedLng,
             placeId: '',
@@ -390,14 +388,17 @@ export function GoogleMapsDeliveryPicker({
         }
 
         if (!res.ok) {
-          throw new Error(payload?.error || 'Erreur de géolocalisation.');
+          throw new Error(payload?.error || t('mapsPicker.geoError'));
         }
 
         onChange({
           address:
             payload?.address?.trim() ||
             value.address.trim() ||
-            `Position GPS (${roundedLat.toFixed(5)}, ${roundedLng.toFixed(5)})`,
+            t('mapsPicker.gpsFallback', {
+              lat: roundedLat.toFixed(5),
+              lng: roundedLng.toFixed(5),
+            }),
           lat: roundedLat,
           lng: roundedLng,
           placeId: payload?.placeId || '',
@@ -406,7 +407,10 @@ export function GoogleMapsDeliveryPicker({
         onChange({
           address:
             value.address.trim() ||
-            `Position GPS (${roundedLat.toFixed(5)}, ${roundedLng.toFixed(5)})`,
+            t('mapsPicker.gpsFallback', {
+              lat: roundedLat.toFixed(5),
+              lng: roundedLng.toFixed(5),
+            }),
           lat: roundedLat,
           lng: roundedLng,
           placeId: '',
@@ -415,15 +419,13 @@ export function GoogleMapsDeliveryPicker({
         setReverseGeocoding(false);
       }
     },
-    [onChange, value.address],
+    [onChange, value.address, t],
   );
 
   const handleUseCurrentLocation = () => {
     setGeoMessage(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGeoMessage(
-        'La géolocalisation navigateur n’est pas disponible sur cet appareil.',
-      );
+      setGeoMessage(t('mapsPicker.geoUnsupported'));
       return;
     }
 
@@ -435,9 +437,7 @@ export function GoogleMapsDeliveryPicker({
       },
       () => {
         setGeolocating(false);
-        setGeoMessage(
-          'Autorisation GPS refusée ou indisponible. Vous pouvez cliquer sur la carte ou saisir l’adresse manuellement.',
-        );
+        setGeoMessage(t('mapsPicker.geoDenied'));
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
     );
@@ -464,7 +464,7 @@ export function GoogleMapsDeliveryPicker({
         <div className="flex items-center gap-1.5">
           <MapPin className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6] shrink-0" />
           <span className="text-xs font-bold text-[var(--rm-ink)]">
-            Localisation de livraison Google Maps
+            {t('mapsPicker.title')}
           </span>
         </div>
         <button
@@ -479,7 +479,7 @@ export function GoogleMapsDeliveryPicker({
           ) : (
             <Crosshair className="w-3 h-3 text-[#2E8A73] dark:text-[#56C0A6]" />
           )}
-          <span>Ma position GPS</span>
+          <span>{t('mapsPicker.myGpsBtn')}</span>
         </button>
       </div>
 
@@ -487,7 +487,7 @@ export function GoogleMapsDeliveryPicker({
         <APIProvider
           apiKey={apiKey}
           libraries={['places', 'marker']}
-          language="fr"
+          language={i18n.language === 'en' ? 'en' : 'fr'}
           region="CI"
         >
           <MapsInteractiveSurface
@@ -502,8 +502,8 @@ export function GoogleMapsDeliveryPicker({
         <div className="rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] p-2.5 text-[11px] text-[var(--rm-ink-muted)] space-y-1">
           <p>
             {quotaExceededGlobal
-              ? 'La carte interactive Google Maps est momentanément en repli suite au quota. Utilisez votre GPS ou saisissez l’adresse complète ci-dessous.'
-              : 'Saisissez votre adresse de livraison ou utilisez votre position GPS ci-dessus.'}
+              ? t('mapsPicker.quotaMapFallback')
+              : t('mapsPicker.noKeyFallback')}
           </p>
         </div>
       )}
@@ -514,13 +514,13 @@ export function GoogleMapsDeliveryPicker({
 
       <div className="space-y-1">
         <label className="text-[11px] font-semibold text-[var(--rm-ink-muted)]">
-          Adresse précise / point de repère pour le livreur *
+          {t('mapsPicker.addressLabel')}
         </label>
         <input
           type="text"
           required
           data-testid="delivery-address-input"
-          placeholder="Ex. Cocody Angré 8e tranche, immeuble face pharmacie *"
+          placeholder={t('mapsPicker.addressPlaceholder')}
           value={value.address}
           onChange={(e) =>
             onChange({
@@ -550,7 +550,7 @@ export function GoogleMapsDeliveryPicker({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline"
             >
-              <span>Vérifier sur Google Maps</span>
+              <span>{t('mapsPicker.verifyOnMaps')}</span>
               <ExternalLink className="w-3 h-3" />
             </a>
           )}

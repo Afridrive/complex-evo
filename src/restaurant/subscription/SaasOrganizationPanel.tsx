@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Bell,
@@ -79,16 +80,17 @@ interface SaasOrgPanelProps {
   onRefresh: () => void;
 }
 
-const QUOTA_META: Array<{ key: SaasQuotaMetric; label: string }> = [
-  { key: 'establishments', label: 'Établissements' },
-  { key: 'rooms', label: 'Chambres' },
-  { key: 'users', label: 'Utilisateurs actifs' },
-  { key: 'tables', label: 'Tables' },
-  { key: 'menuItems', label: 'Articles au menu' },
-  { key: 'storageMb', label: 'Stockage (Mo)' },
+const QUOTA_META: Array<{ key: SaasQuotaMetric; labelKey: string }> = [
+  { key: 'establishments', labelKey: 'saasOrgPanel.quotaEstablishments' },
+  { key: 'rooms', labelKey: 'saasOrgPanel.quotaRooms' },
+  { key: 'users', labelKey: 'saasOrgPanel.quotaUsers' },
+  { key: 'tables', labelKey: 'saasOrgPanel.quotaTables' },
+  { key: 'menuItems', labelKey: 'saasOrgPanel.quotaMenuItems' },
+  { key: 'storageMb', labelKey: 'saasOrgPanel.quotaStorageMb' },
 ];
 
 export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPanelProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -102,6 +104,13 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
   const isBlocked = eff ? !eff.accessAllowed : false;
   const isWarning = status === 'PAST_DUE' || status === 'GRACE_PERIOD' || Boolean(eff?.cancelAtPeriodEnd);
 
+  const statusLabel = t(`saasOrgPanel.statusLabels.${status}`, {
+    defaultValue: SAAS_STATUS_LABELS[status],
+  });
+  const statusDesc = t(`saasOrgPanel.statusDescriptions.${status}`, {
+    defaultValue: SAAS_STATUS_DESCRIPTIONS[status],
+  });
+
   const statusClasses = isBlocked
     ? 'border-[#C24B4B]/40 bg-[#C24B4B]/10 text-[#C24B4B]'
     : isWarning
@@ -110,7 +119,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
 
   const handleAddEstablishment = async () => {
     if (estForm.name.trim().length < 2) {
-      notify('Nom d’établissement requis (min. 2 caractères).', 'error');
+      notify(t('saasOrgPanel.errEstNameMin'), 'error');
       return;
     }
     setBusy(true);
@@ -119,12 +128,12 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
         method: 'POST',
         body: JSON.stringify(estForm),
       });
-      notify('Nouvel établissement rattaché à votre organisation.', 'success');
+      notify(t('saasOrgPanel.toastEstCreated'), 'success');
       setShowAddModal(false);
       setEstForm({ name: '', city: 'Abidjan', phone: '', address: '' });
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création établissement.', 'error');
+      notify(err instanceof Error ? err.message : t('saasOrgPanel.errEstCreate'), 'error');
     } finally {
       setBusy(false);
     }
@@ -136,16 +145,16 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
       await apiFetch('/api/restaurant/subscription/cancel', {
         method: 'POST',
         body: JSON.stringify({
-          reason: cancelReason || 'Résiliation demandée depuis le portail client',
+          reason: cancelReason || t('saasOrgPanel.defaultCancelReason'),
           immediate: cancelImmediate,
         }),
       });
-      notify(cancelImmediate ? 'Abonnement résilié.' : 'Résiliation programmée en fin de période.', 'success');
+      notify(cancelImmediate ? t('saasOrgPanel.toastCancelledImmediate') : t('saasOrgPanel.toastCancelScheduled'), 'success');
       setShowCancelModal(false);
       setCancelReason('');
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur lors de la résiliation.', 'error');
+      notify(err instanceof Error ? err.message : t('saasOrgPanel.errCancel'), 'error');
     } finally {
       setBusy(false);
     }
@@ -158,10 +167,10 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
         method: 'POST',
         body: JSON.stringify({ paymentMethod: 'WAVE' }),
       });
-      notify('Demande de réactivation traitée.', 'success');
+      notify(t('saasOrgPanel.toastReactivated'), 'success');
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur lors de la réactivation.', 'error');
+      notify(err instanceof Error ? err.message : t('saasOrgPanel.errReactivate'), 'error');
     } finally {
       setBusy(false);
     }
@@ -188,15 +197,15 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
           )}
           <div>
             <p className="text-sm font-bold">
-              Cycle de vie : {SAAS_STATUS_LABELS[status]}
+              {t('saasOrgPanel.lifecycleLabel', { status: statusLabel })}
               {eff?.daysRemaining !== null && eff?.daysRemaining !== undefined && eff.accessAllowed
-                ? ` · ${eff.daysRemaining} jour${eff.daysRemaining > 1 ? 's' : ''} restant${eff.daysRemaining > 1 ? 's' : ''}`
+                ? ` · ${t(eff.daysRemaining > 1 ? 'saasOrgPanel.daysRemainingOther' : 'saasOrgPanel.daysRemainingOne', { count: eff.daysRemaining })}`
                 : ''}
             </p>
             <p className="text-xs opacity-90 mt-0.5">
               {eff?.cancelAtPeriodEnd
-                ? 'Résiliation programmée à la fin de la période en cours.'
-                : SAAS_STATUS_DESCRIPTIONS[status]}
+                ? t('saasOrgPanel.cancelScheduledNote')
+                : statusDesc}
             </p>
           </div>
         </div>
@@ -210,7 +219,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold hover:bg-[#18594A] cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                Réactiver
+                {t('saasOrgPanel.reactivate')}
               </button>
             )}
             {!isBlocked && !eff?.cancelAtPeriodEnd && (
@@ -221,7 +230,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-current text-xs font-semibold hover:opacity-80 cursor-pointer disabled:opacity-60"
               >
                 <XCircle className="w-3.5 h-3.5" />
-                Résilier
+                {t('saasOrgPanel.cancelSubscription')}
               </button>
             )}
           </div>
@@ -234,10 +243,10 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                Quotas de l’organisation {portal.organization?.name ? `— ${portal.organization.name}` : ''}
+                {t('saasOrgPanel.quotasTitle')} {portal.organization?.name ? `— ${portal.organization.name}` : ''}
               </h3>
               <p className="text-xs text-[var(--rm-ink-muted)]">
-                Consommation consolidée sur l’ensemble des établissements rattachés à votre abonnement.
+                {t('saasOrgPanel.quotasSubtitle')}
               </p>
             </div>
             {canWrite && (
@@ -247,20 +256,20 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold hover:bg-[#18594A] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Ajouter un établissement
+                {t('saasOrgPanel.addEstablishment')}
               </button>
             )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {QUOTA_META.map(({ key, label }) => {
+            {QUOTA_META.map(({ key, labelKey }) => {
               const q = portal.quotaChecks![key];
               const pct = Math.min(100, q.percentUsed);
               const danger = pct >= 90;
               return (
                 <div key={key} className="rounded-xl border border-[var(--rm-border)] p-3 bg-[var(--rm-surface-muted)]/30">
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-semibold text-[var(--rm-ink)]">{label}</span>
+                    <span className="font-semibold text-[var(--rm-ink)]">{t(labelKey)}</span>
                     <span className={`font-bold ${danger ? 'text-[#C24B4B]' : 'text-[var(--rm-ink-muted)]'}`}>
                       {q.current} / {q.limit}
                     </span>
@@ -280,7 +289,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
           {portal.establishments && portal.establishments.length > 0 && (
             <div className="pt-2 border-t border-[var(--rm-border)]">
               <p className="text-xs font-bold text-[var(--rm-ink-muted)] uppercase tracking-wider mb-2">
-                Établissements couverts ({portal.establishments.length})
+                {t('saasOrgPanel.coveredEstablishments', { count: portal.establishments.length })}
               </p>
               <div className="flex flex-wrap gap-2">
                 {portal.establishments.map((est) => (
@@ -304,10 +313,10 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-            <h3 className="text-sm font-bold text-[var(--rm-ink)]">Notifications d’échéance</h3>
+            <h3 className="text-sm font-bold text-[var(--rm-ink)]">{t('saasOrgPanel.notificationsTitle')}</h3>
           </div>
           {!portal.notifications || portal.notifications.length === 0 ? (
-            <p className="text-xs text-[var(--rm-ink-muted)]">Aucune alerte récente.</p>
+            <p className="text-xs text-[var(--rm-ink-muted)]">{t('saasOrgPanel.noNotifications')}</p>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {portal.notifications.slice(0, 8).map((n) => (
@@ -327,7 +336,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                         onClick={() => void handleMarkNotifRead(n.id)}
                         className="text-[10px] font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer shrink-0"
                       >
-                        Marquer lu
+                        {t('saasOrgPanel.markRead')}
                       </button>
                     )}
                   </div>
@@ -342,10 +351,10 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-            <h3 className="text-sm font-bold text-[var(--rm-ink)]">Transactions vérifiées</h3>
+            <h3 className="text-sm font-bold text-[var(--rm-ink)]">{t('saasOrgPanel.transactionsTitle')}</h3>
           </div>
           {!portal.transactions || portal.transactions.length === 0 ? (
-            <p className="text-xs text-[var(--rm-ink-muted)]">Aucune transaction enregistrée.</p>
+            <p className="text-xs text-[var(--rm-ink-muted)]">{t('saasOrgPanel.noTransactions')}</p>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {portal.transactions.slice(0, 10).map((tx) => (
@@ -355,7 +364,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                       {tx.provider} · {tx.paymentMethod}
                     </p>
                     <p className="text-[var(--rm-ink-muted)]">
-                      {formatDateTimeFr(tx.createdAt)} {tx.verifiedServerSide ? '· Vérifié serveur' : '· En attente'}
+                      {formatDateTimeFr(tx.createdAt)} · {tx.verifiedServerSide ? t('saasOrgPanel.verifiedServer') : t('saasOrgPanel.pendingServer')}
                     </p>
                     {tx.failureReason && (
                       <p className="text-[#C24B4B] mt-0.5">{tx.failureReason}</p>
@@ -378,7 +387,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
       {portal.providers && portal.providers.length > 0 && (
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
           <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-            Moyens de paiement Afrique de l’Ouest & Côte d’Ivoire
+            {t('saasOrgPanel.providersTitle')}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {portal.providers.filter((p) => p.id !== 'UNIVERSAL_API').map((p) => (
@@ -399,39 +408,39 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[var(--rm-ink)]">Ajouter un établissement</h3>
+              <h3 className="text-base font-bold text-[var(--rm-ink)]">{t('saasOrgPanel.addModalTitle')}</h3>
               <button type="button" onClick={() => setShowAddModal(false)} className="text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              Le nouvel établissement partagera l’abonnement et les quotas de votre organisation.
+              {t('saasOrgPanel.addModalSubtitle')}
             </p>
             <div className="space-y-3 text-xs">
               <input
                 type="text"
-                placeholder="Nom de l’établissement *"
+                placeholder={t('saasOrgPanel.estNamePlaceholder')}
                 value={estForm.name}
                 onChange={(e) => setEstForm((f) => ({ ...f, name: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               />
               <input
                 type="text"
-                placeholder="Ville (ex: Abidjan)"
+                placeholder={t('saasOrgPanel.estCityPlaceholder')}
                 value={estForm.city}
                 onChange={(e) => setEstForm((f) => ({ ...f, city: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               />
               <input
                 type="text"
-                placeholder="Téléphone"
+                placeholder={t('saasOrgPanel.estPhonePlaceholder')}
                 value={estForm.phone}
                 onChange={(e) => setEstForm((f) => ({ ...f, phone: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
               />
               <input
                 type="text"
-                placeholder="Adresse"
+                placeholder={t('saasOrgPanel.estAddressPlaceholder')}
                 value={estForm.address}
                 onChange={(e) => setEstForm((f) => ({ ...f, address: e.target.value }))}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
@@ -439,7 +448,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer">
-                Annuler
+                {t('saasOrgPanel.cancel')}
               </button>
               <button
                 type="button"
@@ -447,7 +456,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                 onClick={() => void handleAddEstablishment()}
                 className="px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold hover:bg-[#18594A] cursor-pointer disabled:opacity-60"
               >
-                {busy ? 'Création...' : 'Créer'}
+                {busy ? t('saasOrgPanel.creating') : t('saasOrgPanel.create')}
               </button>
             </div>
           </div>
@@ -459,14 +468,14 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[var(--rm-ink)]">Résilier l’abonnement</h3>
+              <h3 className="text-base font-bold text-[var(--rm-ink)]">{t('saasOrgPanel.cancelModalTitle')}</h3>
               <button type="button" onClick={() => setShowCancelModal(false)} className="text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <textarea
               rows={3}
-              placeholder="Motif de la résiliation (optionnel)"
+              placeholder={t('saasOrgPanel.cancelReasonPlaceholder')}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs text-[var(--rm-ink)]"
@@ -477,11 +486,11 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                 checked={cancelImmediate}
                 onChange={(e) => setCancelImmediate(e.target.checked)}
               />
-              Résilier immédiatement (sinon à la fin de la période payée)
+              {t('saasOrgPanel.cancelImmediateLabel')}
             </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowCancelModal(false)} className="px-4 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold cursor-pointer">
-                Retour
+                {t('saasOrgPanel.back')}
               </button>
               <button
                 type="button"
@@ -489,7 +498,7 @@ export function SaasOrganizationPanel({ portal, canWrite, onRefresh }: SaasOrgPa
                 onClick={() => void handleCancelSubscription()}
                 className="px-4 py-2 rounded-lg bg-[#C24B4B] text-white text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-60"
               >
-                {busy ? 'Traitement...' : 'Confirmer la résiliation'}
+                {busy ? t('saasOrgPanel.processing') : t('saasOrgPanel.confirmCancel')}
               </button>
             </div>
           </div>

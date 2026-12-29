@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -58,6 +59,7 @@ function RevenueSplitBar({
   restaurantPct: number;
   hotelPct: number;
 }) {
+  const { t } = useTranslation();
   const safeResto = Math.max(0, Math.min(100, restaurantPct));
   const safeHotel = Math.max(0, Math.min(100, hotelPct));
   const hasData = safeResto > 0 || safeHotel > 0;
@@ -67,14 +69,21 @@ function RevenueSplitBar({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs font-semibold">
-        <span className="text-[#1F6F5C] dark:text-[#56C0A6]">Restaurant · {safeResto}%</span>
-        <span className="text-[#2E8A73] dark:text-[#56C0A6]">Hôtel · {safeHotel}%</span>
+        <span className="text-[#1F6F5C] dark:text-[#56C0A6]">
+          {t('complexDirection.splitBarResto', { pct: safeResto })}
+        </span>
+        <span className="text-[#2E8A73] dark:text-[#56C0A6]">
+          {t('complexDirection.splitBarHotel', { pct: safeHotel })}
+        </span>
       </div>
       <svg
         viewBox="0 0 600 18"
         className="w-full h-4 rounded-full overflow-hidden bg-[var(--rm-surface-soft)]"
         role="img"
-        aria-label={`Répartition du chiffre d'affaires : Restaurant ${safeResto}%, Hôtel ${safeHotel}%`}
+        aria-label={t('complexDirection.splitBarAria', {
+          resto: safeResto,
+          hotel: safeHotel,
+        })}
       >
         <rect
           x="0"
@@ -96,6 +105,7 @@ function RevenueSplitBar({
 }
 
 export function ComplexDirectionPage() {
+  const { t } = useTranslation();
   const { can } = useAuth();
   const canWriteFinance = can('finance:write');
   const canWriteRequests = can('hotel:write') || can('orders:write');
@@ -168,12 +178,12 @@ export function ComplexDirectionPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Impossible de charger la vue Direction du Complexe.',
+          : t('complexDirection.loadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, [from, to]);
+  }, [from, to, t]);
 
   useEffect(() => {
     loadOverview();
@@ -195,7 +205,7 @@ export function ComplexDirectionPage() {
   );
 
   const unretrocededTransfers = useMemo(
-    () => (data?.transfers || []).filter((t) => !t.hotelRetrocededAt),
+    () => (data?.transfers || []).filter((tr) => !tr.hotelRetrocededAt),
     [data],
   );
 
@@ -204,8 +214,8 @@ export function ComplexDirectionPage() {
       const exists = prev.includes(orderId);
       const next = exists ? prev.filter((id) => id !== orderId) : [...prev, orderId];
       const total = unretrocededTransfers
-        .filter((t) => next.includes(t.orderId))
-        .reduce((sum, t) => sum + t.totalXof, 0);
+        .filter((tr) => next.includes(tr.orderId))
+        .reduce((sum, tr) => sum + tr.totalXof, 0);
       if (total > 0) setSettlementAmount(String(total));
       return next;
     });
@@ -213,17 +223,17 @@ export function ComplexDirectionPage() {
 
   const prefillReadyTransfers = () => {
     const ready = unretrocededTransfers.filter(
-      (t) => t.hotelChargeStatus === 'SETTLED_BY_HOTEL',
+      (tr) => tr.hotelChargeStatus === 'SETTLED_BY_HOTEL',
     );
-    const ids = ready.map((t) => t.orderId);
-    const total = ready.reduce((sum, t) => sum + t.totalXof, 0);
+    const ids = ready.map((tr) => tr.orderId);
+    const total = ready.reduce((sum, tr) => sum + tr.totalXof, 0);
     setSelectedOrderIds(ids);
     setSettlementDir('HOTEL_TO_RESTAURANT');
     setSettlementCat('ROOM_CHARGE_RETROCESSION');
     setSettlementAmount(total > 0 ? String(total) : '');
     setSettlementNotes(
       ready.length > 0
-        ? `Rétrocession groupée de ${ready.length} note(s) de chambre soldée(s).`
+        ? t('complexDirection.prefillNote', { count: ready.length })
         : '',
     );
   };
@@ -235,7 +245,7 @@ export function ComplexDirectionPage() {
     if (amountNum <= 0) {
       setFeedback({
         kind: 'err',
-        text: 'Veuillez saisir un montant strictement positif.',
+        text: t('complexDirection.invalidAmount'),
       });
       return;
     }
@@ -255,7 +265,9 @@ export function ComplexDirectionPage() {
       });
       setFeedback({
         kind: 'ok',
-        text: `Rétrocession de ${formatFcfa(amountNum)} comptabilisée en miroir sur les deux entités (compte 467).`,
+        text: t('complexDirection.settlementSuccess', {
+          amount: formatFcfa(amountNum),
+        }),
       });
       setSelectedOrderIds([]);
       setSettlementAmount('');
@@ -267,7 +279,7 @@ export function ComplexDirectionPage() {
         text:
           err instanceof Error
             ? err.message
-            : 'Erreur lors de la comptabilisation de la rétrocession.',
+            : t('complexDirection.settlementError'),
       });
     } finally {
       setSubmittingSettlement(false);
@@ -280,7 +292,7 @@ export function ComplexDirectionPage() {
     if (reqSubject.trim().length < 3) {
       setFeedback({
         kind: 'err',
-        text: 'Veuillez préciser un objet clair (minimum 3 caractères).',
+        text: t('complexDirection.subjectTooShort'),
       });
       return;
     }
@@ -301,7 +313,7 @@ export function ComplexDirectionPage() {
       });
       setFeedback({
         kind: 'ok',
-        text: 'Message inter-entités envoyé et notifié en temps réel aux équipes.',
+        text: t('complexDirection.requestSent'),
       });
       setReqSubject('');
       setReqMessage('');
@@ -314,7 +326,7 @@ export function ComplexDirectionPage() {
         text:
           err instanceof Error
             ? err.message
-            : 'Impossible d’envoyer la demande inter-entités.',
+            : t('complexDirection.requestSendError'),
       });
     } finally {
       setSubmittingReq(false);
@@ -339,7 +351,7 @@ export function ComplexDirectionPage() {
         text:
           err instanceof Error
             ? err.message
-            : 'Impossible de mettre à jour la demande.',
+            : t('complexDirection.requestUpdateError'),
       });
     } finally {
       setUpdatingReqId(null);
@@ -347,11 +359,11 @@ export function ComplexDirectionPage() {
   };
 
   const tabs: Array<{ id: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: 'Vue Groupe', icon: Building2 },
-    { id: 'clearing', label: 'Rétrocessions (467)', icon: ArrowLeftRight },
-    { id: 'comms', label: 'Communications', icon: MessageSquarePlus },
-    { id: 'accounting', label: 'Synthèse Comptable', icon: Scale },
-    { id: 'plan', label: 'Plan Opérationnel', icon: BookOpen },
+    { id: 'overview', label: t('complexDirection.tabs.overview'), icon: Building2 },
+    { id: 'clearing', label: t('complexDirection.tabs.clearing'), icon: ArrowLeftRight },
+    { id: 'comms', label: t('complexDirection.tabs.comms'), icon: MessageSquarePlus },
+    { id: 'accounting', label: t('complexDirection.tabs.accounting'), icon: Scale },
+    { id: 'plan', label: t('complexDirection.tabs.plan'), icon: BookOpen },
   ];
 
   const clearingBalance = data?.group.clearing467BalanceXof ?? 0;
@@ -359,7 +371,7 @@ export function ComplexDirectionPage() {
 
   return (
     <RestaurantLayout
-      title="Direction du Complexe"
+      title={t('complexDirection.pageTitle')}
       onRealtimeEvent={handleRealtimeEvent}
       actions={
         <div className="flex flex-wrap items-center gap-2">
@@ -369,7 +381,7 @@ export function ComplexDirectionPage() {
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              aria-label="Date de début"
+              aria-label={t('complexDirection.startDateAria')}
               className="bg-transparent text-[var(--rm-ink)] outline-none"
             />
             <span className="text-[var(--rm-ink-muted)]">→</span>
@@ -377,7 +389,7 @@ export function ComplexDirectionPage() {
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              aria-label="Date de fin"
+              aria-label={t('complexDirection.endDateAria')}
               className="bg-transparent text-[var(--rm-ink)] outline-none"
             />
           </div>
@@ -388,7 +400,7 @@ export function ComplexDirectionPage() {
             className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] px-3 text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer whitespace-nowrap no-print"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Imprimer</span>
+            <span className="hidden sm:inline">{t('complexDirection.print')}</span>
           </button>
           <button
             type="button"
@@ -397,7 +409,7 @@ export function ComplexDirectionPage() {
             className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] px-3 text-xs font-medium text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] disabled:opacity-60 whitespace-nowrap no-print"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Actualiser
+            {t('complexDirection.refresh')}
           </button>
         </div>
       }
@@ -408,14 +420,13 @@ export function ComplexDirectionPage() {
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-[var(--rm-accent)]">
-                Pilotage Groupe · Hôtel et Restaurant connectés
+                {t('complexDirection.execEyebrow')}
               </p>
               <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--rm-ink)]">
-                Complexe Hôtelier & Restauration
+                {t('complexDirection.execTitle')}
               </h2>
               <p className="text-sm text-[var(--rm-ink-muted)] max-w-3xl">
-                Supervisez la performance consolidée, orchestrez les flux opérationnels Hôtel ↔ Restaurant
-                en temps réel et apurez le compte de liaison SYSCOHADA 467 par écritures miroir.
+                {t('complexDirection.execDesc')}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
@@ -424,14 +435,14 @@ export function ComplexDirectionPage() {
                 className="inline-flex items-center gap-1.5 h-9 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-canvas)] hover:bg-[var(--rm-surface-hover)] px-3.5 text-xs font-medium text-[var(--rm-ink)] transition-colors whitespace-nowrap"
               >
                 <BedDouble className="w-3.5 h-3.5 text-[var(--rm-accent)]" />
-                Finances Hôtel
+                {t('complexDirection.hotelFinanceLink')}
               </Link>
               <Link
                 to="/app/gestion/accounting"
                 className="inline-flex items-center gap-1.5 h-9 rounded-lg bg-[var(--rm-accent)] hover:bg-[var(--rm-accent-hover)] px-3.5 text-xs font-medium text-[var(--rm-accent-ink)] transition-colors whitespace-nowrap"
               >
                 <Utensils className="w-3.5 h-3.5" />
-                Compta Restaurant
+                {t('complexDirection.restoAccountingLink')}
               </Link>
             </div>
           </div>
@@ -487,7 +498,7 @@ export function ComplexDirectionPage() {
               onClick={() => setFeedback(null)}
               className="text-xs font-semibold opacity-75 hover:opacity-100"
             >
-              Fermer
+              {t('complexDirection.close')}
             </button>
           </div>
         )}
@@ -521,21 +532,23 @@ export function ComplexDirectionPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-[var(--rm-ink-muted)]">
-                      <span>CA Consolidé HT</span>
+                      <span>{t('complexDirection.kpiConsolidatedRev')}</span>
                       <TrendingUp className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
                     </div>
                     <div className="text-xl font-bold text-[var(--rm-ink)]">
                       {formatFcfa(data.group.revenueHtXof)}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)]">
-                      Resto {data.group.restaurantSharePercent}% · Hôtel{' '}
-                      {data.group.hotelSharePercent}%
+                      {t('complexDirection.kpiShareLine', {
+                        resto: data.group.restaurantSharePercent,
+                        hotel: data.group.hotelSharePercent,
+                      })}
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-[var(--rm-ink-muted)]">
-                      <span>Résultat Net Groupe</span>
+                      <span>{t('complexDirection.kpiGroupNetResult')}</span>
                       <Scale className="w-4 h-4 text-emerald-500" />
                     </div>
                     <div
@@ -548,26 +561,30 @@ export function ComplexDirectionPage() {
                       {formatFcfa(data.group.netResultXof)}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)]">
-                      Charges : {formatFcfa(data.group.expensesXof)}
+                      {t('complexDirection.kpiExpensesLine', {
+                        amount: formatFcfa(data.group.expensesXof),
+                      })}
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-[var(--rm-ink-muted)]">
-                      <span>Trésorerie Groupe</span>
+                      <span>{t('complexDirection.kpiGroupTreasury')}</span>
                       <Wallet className="w-4 h-4 text-sky-500" />
                     </div>
                     <div className="text-xl font-bold text-[var(--rm-ink)]">
                       {formatFcfa(data.group.treasuryBalanceXof)}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)]">
-                      TVA nette à payer : {formatFcfa(data.group.vatPayableXof)}
+                      {t('complexDirection.kpiVatPayableLine', {
+                        amount: formatFcfa(data.group.vatPayableXof),
+                      })}
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-[var(--rm-ink-muted)]">
-                      <span>Compte Liaison 467</span>
+                      <span>{t('complexDirection.kpiClearing467')}</span>
                       <ArrowLeftRight className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
                     </div>
                     <div className="text-xl font-bold text-[var(--rm-ink)]">
@@ -575,24 +592,28 @@ export function ComplexDirectionPage() {
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)]">
                       {clearingBalance > 0
-                        ? 'Dû par l’Hôtel au Restaurant'
+                        ? t('complexDirection.clearingOwedByHotel')
                         : clearingBalance < 0
-                          ? 'Dû par le Restaurant à l’Hôtel'
-                          : 'Parfaitement soldé'}
+                          ? t('complexDirection.clearingOwedByResto')
+                          : t('complexDirection.clearingBalanced')}
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4 space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-[var(--rm-ink-muted)]">
-                      <span>Flux & Coordination</span>
+                      <span>{t('complexDirection.kpiCoordination')}</span>
                       <Clock className="w-4 h-4 text-amber-500" />
                     </div>
                     <div className="text-xl font-bold text-[var(--rm-ink)]">
-                      {data.group.openRequestsCount} ouverte(s)
+                      {t('complexDirection.kpiOpenCount', {
+                        count: data.group.openRequestsCount,
+                      })}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)]">
-                      {data.group.urgentRequestsCount} urgente(s) ·{' '}
-                      {data.group.unretrocededTransfersCount} note(s) à apurer
+                      {t('complexDirection.kpiUrgentAndPending', {
+                        urgent: data.group.urgentRequestsCount,
+                        pending: data.group.unretrocededTransfersCount,
+                      })}
                     </div>
                   </div>
                 </div>
@@ -602,15 +623,20 @@ export function ComplexDirectionPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
                       <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                        Comparatif des deux entités du groupe
+                        {t('complexDirection.comparisonTitle')}
                       </h3>
                       <p className="text-xs text-[var(--rm-ink-muted)]">
-                        Période du {data.from} au {data.to} — comptes strictement cloisonnés
+                        {t('complexDirection.comparisonSubtitle', {
+                          from: data.from,
+                          to: data.to,
+                        })}
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                       <ShieldCheck className="w-4 h-4" />
-                      Élimination 467 : {formatFcfa(eliminationBalance)}
+                      {t('complexDirection.eliminationBadge', {
+                        amount: formatFcfa(eliminationBalance),
+                      })}
                     </span>
                   </div>
 
@@ -625,48 +651,60 @@ export function ComplexDirectionPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-bold text-[var(--rm-ink)]">
                           <Utensils className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                          Entité Restaurant & Bar
+                          {t('complexDirection.restoEntityTitle')}
                         </div>
                         <Link
                           to="/app"
                           className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline"
                         >
-                          Ouvrir →
+                          {t('complexDirection.openArrow')}
                         </Link>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Produits HT</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricRevHt')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.restaurant.accounting.revenueHtXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Résultat Net</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricNetResult')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.restaurant.accounting.netResultXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Trésorerie</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricTreasury')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.restaurant.accounting.treasuryBalanceXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Commandes</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricOrders')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {data.restaurant.ordersCount}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Ticket moyen</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricAvgTicket')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.restaurant.avgTicketXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Imputé chambres</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricRoomCharged')}
+                          </div>
                           <div className="font-bold text-sm text-[#2E8A73] dark:text-[#56C0A6]">
                             {formatFcfa(data.restaurant.roomChargedRevenueXof)}
                           </div>
@@ -679,38 +717,49 @@ export function ComplexDirectionPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-bold text-[var(--rm-ink)]">
                           <BedDouble className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-                          Entité Hôtel & Hébergement
+                          {t('complexDirection.hotelEntityTitle')}
                         </div>
                         <Link
                           to="/app/hotel"
                           className="text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6] hover:underline"
                         >
-                          Ouvrir →
+                          {t('complexDirection.openArrow')}
                         </Link>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Produits HT</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricRevHt')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.hotel.accounting.revenueHtXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Résultat Net</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricNetResult')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.hotel.accounting.netResultXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Trésorerie</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricTreasury')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
                             {formatFcfa(data.hotel.accounting.treasuryBalanceXof)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Occupation du jour</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricOccupancyToday')}
+                          </div>
                           <div className="font-bold text-sm text-[var(--rm-ink)]">
-                            {data.hotel.occupancyRateToday}% ({data.hotel.sellableRooms} ch.)
+                            {t('complexDirection.metricRoomsShort', {
+                              pct: data.hotel.occupancyRateToday,
+                              count: data.hotel.sellableRooms,
+                            })}
                           </div>
                         </div>
                         <div>
@@ -720,7 +769,9 @@ export function ComplexDirectionPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[var(--rm-ink-muted)]">Demandes QR actives</div>
+                          <div className="text-[var(--rm-ink-muted)]">
+                            {t('complexDirection.metricQrRequests')}
+                          </div>
                           <div className="font-bold text-sm text-[#1F6F5C] dark:text-[#56C0A6]">
                             {data.hotel.pendingServiceRequestsCount}
                           </div>
@@ -734,35 +785,43 @@ export function ComplexDirectionPage() {
                 <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                      Cartographie des 6 flux bidirectionnels actifs
+                      {t('complexDirection.flowsTitle')}
                     </h3>
                     <button
                       type="button"
                       onClick={() => setActiveTab('plan')}
                       className="text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6] hover:underline"
                     >
-                      Voir le plan complet →
+                      {t('complexDirection.seeFullPlanLink')}
                     </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2.5">
                       <div className="text-xs font-bold uppercase tracking-wider text-[#1F6F5C] dark:text-[#56C0A6] flex items-center gap-1.5">
-                        Restaurant <ArrowRight className="w-3.5 h-3.5" /> Hôtel
+                        {t('complexDirection.restaurantLabel')} <ArrowRight className="w-3.5 h-3.5" /> {t('complexDirection.hotelLabel')}
                       </div>
                       {[
                         {
-                          title: 'Imputation addition sur chambre (POS → Folio)',
-                          detail: `${formatFcfa(data.restaurant.roomChargedRevenueXof)} transférés sur la période`,
+                          title: t('complexDirection.flow1Title'),
+                          detail: t('complexDirection.flow1Detail', {
+                            amount: formatFcfa(data.restaurant.roomChargedRevenueXof),
+                          }),
                           to: '/app/pos',
                         },
                         {
-                          title: 'Room Service & Plateaux prêts (Cuisine → Étage)',
-                          detail: `${data.requests.filter((r) => r.direction === 'RESTAURANT_TO_HOTEL' && (r.status === 'OPEN' || r.status === 'ACKNOWLEDGED')).length} coordination(s) active(s)`,
+                          title: t('complexDirection.flow2Title'),
+                          detail: t('complexDirection.flow2Detail', {
+                            count: data.requests.filter(
+                              (r) =>
+                                r.direction === 'RESTAURANT_TO_HOTEL' &&
+                                (r.status === 'OPEN' || r.status === 'ACKNOWLEDGED'),
+                            ).length,
+                          }),
                           to: '/app/kitchen',
                         },
                         {
-                          title: 'Reversements & refacturations charges communes',
-                          detail: 'Écriture miroir compte 467 / trésorerie 571–5712',
+                          title: t('complexDirection.flow3Title'),
+                          detail: t('complexDirection.flow3Detail'),
                           onClick: () => setActiveTab('clearing'),
                         },
                       ].map((f) => (
@@ -783,7 +842,7 @@ export function ComplexDirectionPage() {
                               to={f.to}
                               className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] shrink-0 hover:underline"
                             >
-                              Accéder
+                              {t('complexDirection.accessBtn')}
                             </Link>
                           ) : (
                             <button
@@ -791,7 +850,7 @@ export function ComplexDirectionPage() {
                               onClick={f.onClick}
                               className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] shrink-0 hover:underline"
                             >
-                              Gérer
+                              {t('complexDirection.manageBtn')}
                             </button>
                           )}
                         </div>
@@ -800,22 +859,29 @@ export function ComplexDirectionPage() {
 
                     <div className="space-y-2.5">
                       <div className="text-xs font-bold uppercase tracking-wider text-[#2E8A73] dark:text-[#56C0A6] flex items-center gap-1.5">
-                        Hôtel <ArrowRight className="w-3.5 h-3.5" /> Restaurant
+                        {t('complexDirection.hotelLabel')} <ArrowRight className="w-3.5 h-3.5" /> {t('complexDirection.restaurantLabel')}
                       </div>
                       {[
                         {
-                          title: 'Prévision petits-déjeuners en direct (Réception → Cuisine)',
-                          detail: `${data.breakfastForecast[0]?.totalGuests ?? 0} client(s) aujourd’hui · ${data.breakfastForecast[1]?.totalGuests ?? 0} demain`,
+                          title: t('complexDirection.flow4Title'),
+                          detail: t('complexDirection.flow4Detail', {
+                            today: data.breakfastForecast[0]?.totalGuests ?? 0,
+                            tomorrow: data.breakfastForecast[1]?.totalGuests ?? 0,
+                          }),
                           onClick: () => setActiveTab('comms'),
                         },
                         {
-                          title: 'Commandes QR Chambre & Conciergerie → KDS',
-                          detail: `${data.hotel.pendingServiceRequestsCount} alerte(s) chambre en attente`,
+                          title: t('complexDirection.flow5Title'),
+                          detail: t('complexDirection.flow5Detail', {
+                            count: data.hotel.pendingServiceRequestsCount,
+                          }),
                           to: '/app/hotel/housekeeping',
                         },
                         {
-                          title: 'Rétrocession financière des notes soldées (467)',
-                          detail: `${formatFcfa(data.group.readyToRetrocedeXof)} prêts à rétrocéder`,
+                          title: t('complexDirection.flow6Title'),
+                          detail: t('complexDirection.flow6Detail', {
+                            amount: formatFcfa(data.group.readyToRetrocedeXof),
+                          }),
                           onClick: () => setActiveTab('clearing'),
                         },
                       ].map((f) => (
@@ -836,7 +902,7 @@ export function ComplexDirectionPage() {
                               to={f.to}
                               className="text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6] shrink-0 hover:underline"
                             >
-                              Accéder
+                              {t('complexDirection.accessBtn')}
                             </Link>
                           ) : (
                             <button
@@ -844,7 +910,7 @@ export function ComplexDirectionPage() {
                               onClick={f.onClick}
                               className="text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6] shrink-0 hover:underline"
                             >
-                              Gérer
+                              {t('complexDirection.manageBtn')}
                             </button>
                           )}
                         </div>
@@ -861,35 +927,39 @@ export function ComplexDirectionPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
                     <div className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                      Total non rétrocédé (467)
+                      {t('complexDirection.clearingTotalUnretro')}
                     </div>
                     <div className="mt-1 text-xl font-bold text-[var(--rm-ink)]">
                       {formatFcfa(data.group.unretrocededTransfersXof)}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                      {data.group.unretrocededTransfersCount} note(s) de chambre
+                      {t('complexDirection.clearingNotesCount', {
+                        count: data.group.unretrocededTransfersCount,
+                      })}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-[#2E8A73]/30 bg-[#2E8A73]/5 p-4">
                     <div className="text-xs font-medium text-[#1B5B4B] dark:text-[#5eead4]">
-                      Prêt à rétrocéder (séjour soldé)
+                      {t('complexDirection.clearingReadyTitle')}
                     </div>
                     <div className="mt-1 text-xl font-bold text-[#1B5B4B] dark:text-[#5eead4]">
                       {formatFcfa(data.group.readyToRetrocedeXof)}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                      Encaissé à la réception hôtel
+                      {t('complexDirection.clearingReadySub')}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-4">
                     <div className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                      Solde comptable liaison 467
+                      {t('complexDirection.clearingBalanceTitle')}
                     </div>
                     <div className="mt-1 text-xl font-bold text-[var(--rm-ink)]">
                       {formatFcfa(clearingBalance)}
                     </div>
                     <div className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                      Élimination groupe : {formatFcfa(eliminationBalance)}
+                      {t('complexDirection.clearingElimSub', {
+                        amount: formatFcfa(eliminationBalance),
+                      })}
                     </div>
                   </div>
                 </div>
@@ -903,10 +973,10 @@ export function ComplexDirectionPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                          Comptabiliser une rétrocession / écriture miroir (467)
+                          {t('complexDirection.settlementFormTitle')}
                         </h3>
                         <p className="text-xs text-[var(--rm-ink-muted)]">
-                          Génère automatiquement l’écriture miroir équilibrée dans la comptabilité Hôtel et Restaurant.
+                          {t('complexDirection.settlementFormDesc')}
                         </p>
                       </div>
                       <button
@@ -914,13 +984,15 @@ export function ComplexDirectionPage() {
                         onClick={prefillReadyTransfers}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E8A73]/40 bg-[#2E8A73]/10 px-3 py-1.5 text-xs font-semibold text-[#1B5B4B] dark:text-[#5eead4] hover:bg-[#2E8A73]/20"
                       >
-                        Pré-remplir notes soldées ({formatFcfa(data.group.readyToRetrocedeXof)})
+                        {t('complexDirection.prefillBtn', {
+                          amount: formatFcfa(data.group.readyToRetrocedeXof),
+                        })}
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Sens du flux
+                        {t('complexDirection.fieldDirection')}
                         <select
                           value={settlementDir}
                           onChange={(e) =>
@@ -928,16 +1000,16 @@ export function ComplexDirectionPage() {
                           }
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         >
-                          {Object.entries(INTER_ENTITY_DIRECTION_LABELS).map(([k, v]) => (
+                          {Object.keys(INTER_ENTITY_DIRECTION_LABELS).map((k) => (
                             <option key={k} value={k}>
-                              {v}
+                              {t(`complexEnums.direction.${k}`)}
                             </option>
                           ))}
                         </select>
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Motif
+                        {t('complexDirection.fieldCategory')}
                         <select
                           value={settlementCat}
                           onChange={(e) =>
@@ -945,16 +1017,16 @@ export function ComplexDirectionPage() {
                           }
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         >
-                          {Object.entries(INTERCOMPANY_CATEGORY_LABELS).map(([k, v]) => (
+                          {Object.keys(INTERCOMPANY_CATEGORY_LABELS).map((k) => (
                             <option key={k} value={k}>
-                              {v}
+                              {t(`complexEnums.category.${k}`)}
                             </option>
                           ))}
                         </select>
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Moyen de règlement
+                        {t('complexDirection.fieldPaymentMethod')}
                         <select
                           value={settlementMethod}
                           onChange={(e) =>
@@ -964,29 +1036,29 @@ export function ComplexDirectionPage() {
                           }
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         >
-                          {Object.entries(INTERCOMPANY_PAYMENT_LABELS).map(([k, v]) => (
+                          {Object.keys(INTERCOMPANY_PAYMENT_LABELS).map((k) => (
                             <option key={k} value={k}>
-                              {v}
+                              {t(`complexEnums.payment.${k}`)}
                             </option>
                           ))}
                         </select>
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Montant (FCFA)
+                        {t('complexDirection.fieldAmount')}
                         <input
                           type="number"
                           min={1}
                           step={1}
                           value={settlementAmount}
                           onChange={(e) => setSettlementAmount(e.target.value)}
-                          placeholder="ex. 45000"
+                          placeholder={t('complexDirection.fieldAmountPlaceholder')}
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         />
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Date d’écriture
+                        {t('complexDirection.fieldEntryDate')}
                         <input
                           type="date"
                           value={settlementDate}
@@ -998,12 +1070,14 @@ export function ComplexDirectionPage() {
 
                     <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
                       <label className="flex-1 text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Libellé / Justification ({selectedOrderIds.length} commande(s) liée(s))
+                        {t('complexDirection.fieldJustification', {
+                          count: selectedOrderIds.length,
+                        })}
                         <input
                           type="text"
                           value={settlementNotes}
                           onChange={(e) => setSettlementNotes(e.target.value)}
-                          placeholder="Ex. Virement hebdomadaire notes de chambre soldées"
+                          placeholder={t('complexDirection.fieldJustificationPlaceholder')}
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-sm text-[var(--rm-ink)]"
                         />
                       </label>
@@ -1014,8 +1088,8 @@ export function ComplexDirectionPage() {
                       >
                         <CheckCircle2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
                         {submittingSettlement
-                          ? 'Comptabilisation…'
-                          : 'Valider l’écriture miroir'}
+                          ? t('complexDirection.submittingSettlement')
+                          : t('complexDirection.validateMirrorBtn')}
                       </button>
                     </div>
                   </form>
@@ -1025,23 +1099,25 @@ export function ComplexDirectionPage() {
                 <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
                   <div className="px-5 py-4 border-b border-[var(--rm-border)] flex items-center justify-between">
                     <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                      Registre des notes restaurant imputées sur chambre
+                      {t('complexDirection.transfersRegTitle')}
                     </h3>
                     <span className="text-xs text-[var(--rm-ink-muted)]">
-                      {data.transfers.length} enregistrement(s)
+                      {t('complexDirection.transfersRegCount', {
+                        count: data.transfers.length,
+                      })}
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-[var(--rm-surface-soft)] text-xs text-[var(--rm-ink-muted)] uppercase">
                         <tr>
-                          <th className="px-4 py-3 text-left">Sél.</th>
-                          <th className="px-4 py-3 text-left">Commande</th>
-                          <th className="px-4 py-3 text-left">Chambre / Séjour</th>
-                          <th className="px-4 py-3 text-left">Prestation</th>
-                          <th className="px-4 py-3 text-right">Montant</th>
-                          <th className="px-4 py-3 text-left">Statut séjour</th>
-                          <th className="px-4 py-3 text-left">Rétrocession 467</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colSel')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colOrder')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colRoomStay')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colService')}</th>
+                          <th className="px-4 py-3 text-right">{t('complexDirection.colAmount')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colStayStatus')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colRetro467')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--rm-border)]">
@@ -1051,7 +1127,7 @@ export function ComplexDirectionPage() {
                               colSpan={7}
                               className="px-4 py-8 text-center text-sm text-[var(--rm-ink-muted)]"
                             >
-                              Aucune commande restaurant imputée sur chambre pour le moment.
+                              {t('complexDirection.transfersRegEmpty')}
                             </td>
                           </tr>
                         ) : (
@@ -1066,7 +1142,9 @@ export function ComplexDirectionPage() {
                                     disabled={disabled}
                                     checked={checked}
                                     onChange={() => toggleOrderSelection(tr.orderId)}
-                                    aria-label={`Sélectionner commande ${tr.orderNumber}`}
+                                    aria-label={t('complexDirection.selectOrderAria', {
+                                      orderNumber: tr.orderNumber,
+                                    })}
                                   />
                                 </td>
                                 <td className="px-4 py-3">
@@ -1079,7 +1157,10 @@ export function ComplexDirectionPage() {
                                 </td>
                                 <td className="px-4 py-3">
                                   <div className="font-semibold text-[var(--rm-ink)]">
-                                    Ch. {tr.roomNumber || '—'} · {tr.guestName || 'Client'}
+                                    {t('complexDirection.roomGuestFallback', {
+                                      number: tr.roomNumber || '—',
+                                      guest: tr.guestName || t('complexDirection.guestFallback'),
+                                    })}
                                   </div>
                                   <div className="text-xs text-[var(--rm-ink-muted)]">
                                     {tr.stayReference}
@@ -1094,21 +1175,25 @@ export function ComplexDirectionPage() {
                                 <td className="px-4 py-3 text-xs font-semibold">
                                   {tr.hotelChargeStatus === 'SETTLED_BY_HOTEL' ? (
                                     <span className="text-emerald-600 dark:text-emerald-400">
-                                      Encaissé hôtel
+                                      {t('complexDirection.statusCollectedHotel')}
                                     </span>
                                   ) : (
                                     <span className="text-amber-600 dark:text-amber-400">
-                                      Imputé chambre
+                                      {t('complexDirection.statusChargedRoom')}
                                     </span>
                                   )}
                                 </td>
                                 <td className="px-4 py-3 text-xs font-semibold">
                                   {tr.hotelRetrocededAt ? (
                                     <span className="text-emerald-600 dark:text-emerald-400">
-                                      Rétrocédé ({tr.hotelRetrocededAt.slice(0, 10)})
+                                      {t('complexDirection.statusRetroceded', {
+                                        date: tr.hotelRetrocededAt.slice(0, 10),
+                                      })}
                                     </span>
                                   ) : (
-                                    <span className="text-[#1F6F5C] dark:text-[#56C0A6]">À apurer</span>
+                                    <span className="text-[#1F6F5C] dark:text-[#56C0A6]">
+                                      {t('complexDirection.statusToClear')}
+                                    </span>
                                   )}
                                 </td>
                               </tr>
@@ -1124,20 +1209,20 @@ export function ComplexDirectionPage() {
                 <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
                   <div className="px-5 py-4 border-b border-[var(--rm-border)]">
                     <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                      Historique des rétrocessions & écritures miroir
+                      {t('complexDirection.settlementsHistoryTitle')}
                     </h3>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-[var(--rm-surface-soft)] text-xs text-[var(--rm-ink-muted)] uppercase">
                         <tr>
-                          <th className="px-4 py-3 text-left">Réf.</th>
-                          <th className="px-4 py-3 text-left">Date</th>
-                          <th className="px-4 py-3 text-left">Sens</th>
-                          <th className="px-4 py-3 text-left">Motif</th>
-                          <th className="px-4 py-3 text-left">Mode</th>
-                          <th className="px-4 py-3 text-right">Montant</th>
-                          <th className="px-4 py-3 text-left">Par</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colRef')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colDate')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colDir')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colReason')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colMethod')}</th>
+                          <th className="px-4 py-3 text-right">{t('complexDirection.colAmount')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colBy')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--rm-border)]">
@@ -1147,7 +1232,7 @@ export function ComplexDirectionPage() {
                               colSpan={7}
                               className="px-4 py-8 text-center text-sm text-[var(--rm-ink-muted)]"
                             >
-                              Aucune rétrocession enregistrée pour le moment.
+                              {t('complexDirection.settlementsEmpty')}
                             </td>
                           </tr>
                         ) : (
@@ -1160,22 +1245,22 @@ export function ComplexDirectionPage() {
                                 {s.settlementDate}
                               </td>
                               <td className="px-4 py-3 text-xs font-semibold text-[var(--rm-ink)]">
-                                {INTER_ENTITY_DIRECTION_LABELS[s.direction]}
+                                {t(`complexEnums.direction.${s.direction}`)}
                               </td>
                               <td className="px-4 py-3 text-xs text-[var(--rm-ink)]">
-                                <div>{INTERCOMPANY_CATEGORY_LABELS[s.category]}</div>
+                                <div>{t(`complexEnums.category.${s.category}`)}</div>
                                 {s.notes && (
                                   <div className="text-[var(--rm-ink-muted)]">{s.notes}</div>
                                 )}
                               </td>
                               <td className="px-4 py-3 text-xs text-[var(--rm-ink-muted)]">
-                                {INTERCOMPANY_PAYMENT_LABELS[s.paymentMethod]}
+                                {t(`complexEnums.payment.${s.paymentMethod}`)}
                               </td>
                               <td className="px-4 py-3 text-right font-bold text-[var(--rm-ink)]">
                                 {formatFcfa(s.amountXof)}
                               </td>
                               <td className="px-4 py-3 text-xs text-[var(--rm-ink-muted)]">
-                                {s.settledByName || 'Direction'}
+                                {s.settledByName || t('complexDirection.directionFallback')}
                               </td>
                             </tr>
                           ))
@@ -1200,15 +1285,24 @@ export function ComplexDirectionPage() {
                       <div className="space-y-1">
                         <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6]">
                           <Coffee className="w-4 h-4" />
-                          Prévision petits-déjeuners · {day.label} ({day.date})
+                          {t('complexDirection.breakfastTitle', {
+                            label: day.label,
+                            date: day.date,
+                          })}
                         </div>
                         <div className="text-2xl font-bold text-[var(--rm-ink)]">
-                          {day.totalGuests} couvert(s) estimé(s)
+                          {t('complexDirection.breakfastCovers', {
+                            count: day.totalGuests,
+                          })}
                         </div>
                         <div className="text-xs text-[var(--rm-ink-muted)]">
-                          {day.inHouseStays} séjour(s) présent(s) · {day.adults} adulte(s),{' '}
-                          {day.children} enfant(s) · {day.arrivalsCount} arrivée(s) ·{' '}
-                          {day.departuresCount} départ(s)
+                          {t('complexDirection.breakfastMeta', {
+                            stays: day.inHouseStays,
+                            adults: day.adults,
+                            children: day.children,
+                            arrivals: day.arrivalsCount,
+                            departures: day.departuresCount,
+                          })}
                         </div>
                       </div>
                       {canWriteRequests && (
@@ -1221,15 +1315,24 @@ export function ComplexDirectionPage() {
                             setReqDate(day.date);
                             setReqHeadcount(String(day.totalGuests));
                             setReqSubject(
-                              `Prévision PDJ ${day.label} : ${day.totalGuests} couverts`,
+                              t('complexDirection.breakfastPrefillSubject', {
+                                label: day.label,
+                                count: day.totalGuests,
+                              }),
                             );
                             setReqMessage(
-                              `${day.inHouseStays} chambres présentes (${day.adults} adultes, ${day.children} enfants). Arrivées : ${day.arrivalsCount}, départs : ${day.departuresCount}.`,
+                              t('complexDirection.breakfastPrefillMsg', {
+                                stays: day.inHouseStays,
+                                adults: day.adults,
+                                children: day.children,
+                                arrivals: day.arrivalsCount,
+                                departures: day.departuresCount,
+                              }),
                             );
                           }}
                           className="shrink-0 rounded-xl border border-[#2E8A73]/40 bg-[#2E8A73]/10 px-3 py-2 text-xs font-semibold text-[#1B5B4B] dark:text-[#5eead4] hover:bg-[#2E8A73]/20"
                         >
-                          Notifier la cuisine
+                          {t('complexDirection.notifyKitchenBtn')}
                         </button>
                       )}
                     </div>
@@ -1243,11 +1346,11 @@ export function ComplexDirectionPage() {
                     className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4"
                   >
                     <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                      Envoyer une demande ou consigne inter-entités
+                      {t('complexDirection.reqFormTitle')}
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Direction du message
+                        {t('complexDirection.reqDirLabel')}
                         <select
                           value={reqDir}
                           onChange={(e) =>
@@ -1255,16 +1358,16 @@ export function ComplexDirectionPage() {
                           }
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         >
-                          {Object.entries(INTER_ENTITY_DIRECTION_LABELS).map(([k, v]) => (
+                          {Object.keys(INTER_ENTITY_DIRECTION_LABELS).map((k) => (
                             <option key={k} value={k}>
-                              {v}
+                              {t(`complexEnums.direction.${k}`)}
                             </option>
                           ))}
                         </select>
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Catégorie
+                        {t('complexDirection.reqCatLabel')}
                         <select
                           value={reqCat}
                           onChange={(e) =>
@@ -1272,18 +1375,16 @@ export function ComplexDirectionPage() {
                           }
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         >
-                          {Object.entries(INTER_ENTITY_REQUEST_CATEGORY_LABELS).map(
-                            ([k, v]) => (
-                              <option key={k} value={k}>
-                                {v}
-                              </option>
-                            ),
-                          )}
+                          {Object.keys(INTER_ENTITY_REQUEST_CATEGORY_LABELS).map((k) => (
+                            <option key={k} value={k}>
+                              {t(`complexEnums.requestCategory.${k}`)}
+                            </option>
+                          ))}
                         </select>
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Priorité
+                        {t('complexDirection.reqPriorityLabel')}
                         <select
                           value={reqPriority}
                           onChange={(e) =>
@@ -1291,23 +1392,21 @@ export function ComplexDirectionPage() {
                           }
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         >
-                          {Object.entries(INTER_ENTITY_REQUEST_PRIORITY_LABELS).map(
-                            ([k, v]) => (
-                              <option key={k} value={k}>
-                                {v}
-                              </option>
-                            ),
-                          )}
+                          {Object.keys(INTER_ENTITY_REQUEST_PRIORITY_LABELS).map((k) => (
+                            <option key={k} value={k}>
+                              {t(`complexEnums.requestPriority.${k}`)}
+                            </option>
+                          ))}
                         </select>
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Réf. (chambre / table / cmd)
+                        {t('complexDirection.reqRefLabel')}
                         <input
                           type="text"
                           value={reqRef}
                           onChange={(e) => setReqRef(e.target.value)}
-                          placeholder="ex. Ch. 204 ou Table 8"
+                          placeholder={t('complexDirection.reqRefPlaceholder')}
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-2.5 py-2 text-sm text-[var(--rm-ink)]"
                         />
                       </label>
@@ -1315,18 +1414,18 @@ export function ComplexDirectionPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <label className="md:col-span-1 text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Objet
+                        {t('complexDirection.reqSubjectLabel')}
                         <input
                           type="text"
                           value={reqSubject}
                           onChange={(e) => setReqSubject(e.target.value)}
-                          placeholder="Ex. Plateau VIP prêt à monter"
+                          placeholder={t('complexDirection.reqSubjectPlaceholder')}
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-sm text-[var(--rm-ink)]"
                         />
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Date cible
+                        {t('complexDirection.reqDateLabel')}
                         <input
                           type="date"
                           value={reqDate}
@@ -1336,7 +1435,7 @@ export function ComplexDirectionPage() {
                       </label>
 
                       <label className="text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Effectif / couverts (optionnel)
+                        {t('complexDirection.reqHeadcountLabel')}
                         <input
                           type="number"
                           min={0}
@@ -1350,12 +1449,12 @@ export function ComplexDirectionPage() {
 
                     <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
                       <label className="flex-1 text-xs font-semibold text-[var(--rm-ink-muted)] space-y-1">
-                        Message / Consignes opérationnelles
+                        {t('complexDirection.reqMessageLabel')}
                         <input
                           type="text"
                           value={reqMessage}
                           onChange={(e) => setReqMessage(e.target.value)}
-                          placeholder="Détails horaires, allergies, accueil client..."
+                          placeholder={t('complexDirection.reqMessagePlaceholder')}
                           className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-sm text-[var(--rm-ink)]"
                         />
                       </label>
@@ -1365,7 +1464,9 @@ export function ComplexDirectionPage() {
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1F6F5C] hover:bg-[#e57429] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
                       >
                         <Send className="w-4 h-4" />
-                        {submittingReq ? 'Envoi…' : 'Transmettre'}
+                        {submittingReq
+                          ? t('complexDirection.sendingReq')
+                          : t('complexDirection.sendReqBtn')}
                       </button>
                     </div>
                   </form>
@@ -1375,16 +1476,18 @@ export function ComplexDirectionPage() {
                 <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
                   <div className="px-5 py-4 border-b border-[var(--rm-border)] flex items-center justify-between">
                     <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                      File de coordination Hôtel ↔ Restaurant
+                      {t('complexDirection.reqQueueTitle')}
                     </h3>
                     <span className="text-xs text-[var(--rm-ink-muted)]">
-                      {data.requests.length} échange(s)
+                      {t('complexDirection.reqQueueCount', {
+                        count: data.requests.length,
+                      })}
                     </span>
                   </div>
                   <div className="divide-y divide-[var(--rm-border)]">
                     {data.requests.length === 0 ? (
                       <div className="px-5 py-8 text-center text-sm text-[var(--rm-ink-muted)]">
-                        Aucune demande inter-entités enregistrée.
+                        {t('complexDirection.reqQueueEmpty')}
                       </div>
                     ) : (
                       data.requests.map((r) => (
@@ -1401,11 +1504,11 @@ export function ComplexDirectionPage() {
                                     : 'text-[#1F6F5C] dark:text-[#56C0A6]'
                                 }
                               >
-                                {INTER_ENTITY_DIRECTION_LABELS[r.direction]}
+                                {t(`complexEnums.direction.${r.direction}`)}
                               </span>
                               <span className="text-[var(--rm-ink-muted)]">•</span>
                               <span className="text-[var(--rm-ink-muted)]">
-                                {INTER_ENTITY_REQUEST_CATEGORY_LABELS[r.category]}
+                                {t(`complexEnums.requestCategory.${r.category}`)}
                               </span>
                               {r.priority !== 'NORMAL' && (
                                 <span
@@ -1415,12 +1518,14 @@ export function ComplexDirectionPage() {
                                       : 'text-amber-600 dark:text-amber-400'
                                   }
                                 >
-                                  • {INTER_ENTITY_REQUEST_PRIORITY_LABELS[r.priority]}
+                                  • {t(`complexEnums.requestPriority.${r.priority}`)}
                                 </span>
                               )}
                               {r.referenceCode && (
                                 <span className="text-[var(--rm-ink)]">
-                                  • Réf. {r.referenceCode}
+                                  {t('complexDirection.reqRefBadge', {
+                                    code: r.referenceCode,
+                                  })}
                                 </span>
                               )}
                             </div>
@@ -1433,18 +1538,28 @@ export function ComplexDirectionPage() {
                               </div>
                             )}
                             <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                              Par {r.createdByName || 'Équipe'} ·{' '}
-                              {formatDateTimeFr(r.createdAt)}
-                              {r.headcount !== null && ` · ${r.headcount} couverts/pers.`}
-                              {r.targetDate && ` · Pour le ${r.targetDate}`}
+                              {t('complexDirection.reqByLine', {
+                                name: r.createdByName || t('complexDirection.teamFallback'),
+                                date: formatDateTimeFr(r.createdAt),
+                              })}
+                              {r.headcount !== null &&
+                                t('complexDirection.reqHeadcountSuffix', {
+                                  count: r.headcount,
+                                })}
+                              {r.targetDate &&
+                                t('complexDirection.reqTargetDateSuffix', {
+                                  date: r.targetDate,
+                                })}
                               {r.acknowledgedByName &&
-                                ` · Pris en charge par ${r.acknowledgedByName}`}
+                                t('complexDirection.reqAckSuffix', {
+                                  name: r.acknowledgedByName,
+                                })}
                             </div>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <span className="text-xs font-semibold text-[var(--rm-ink-muted)] mr-1">
-                              {INTER_ENTITY_REQUEST_STATUS_LABELS[r.status]}
+                              {t(`complexEnums.requestStatus.${r.status}`)}
                             </span>
                             {canWriteRequests && r.status === 'OPEN' && (
                               <button
@@ -1455,7 +1570,7 @@ export function ComplexDirectionPage() {
                                 }
                                 className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300"
                               >
-                                Prendre en charge
+                                {t('complexDirection.ackBtn')}
                               </button>
                             )}
                             {canWriteRequests &&
@@ -1467,7 +1582,7 @@ export function ComplexDirectionPage() {
                                     onClick={() => handleUpdateRequestStatus(r.id, 'DONE')}
                                     className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
                                   >
-                                    Terminer
+                                    {t('complexDirection.doneBtn')}
                                   </button>
                                   <button
                                     type="button"
@@ -1476,7 +1591,7 @@ export function ComplexDirectionPage() {
                                       handleUpdateRequestStatus(r.id, 'CANCELLED')
                                     }
                                     className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-600 dark:text-rose-400"
-                                    aria-label="Annuler la demande"
+                                    aria-label={t('complexDirection.cancelReqAria')}
                                   >
                                     <XCircle className="w-4 h-4" />
                                   </button>
@@ -1498,10 +1613,10 @@ export function ComplexDirectionPage() {
                   <div className="px-5 py-4 border-b border-[var(--rm-border)] flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                        Tableau de réconciliation SYSCOHADA (Restaurant + Hôtel = Consolidé)
+                        {t('complexDirection.accTitle')}
                       </h3>
                       <p className="text-xs text-[var(--rm-ink-muted)]">
-                        Les écritures de liaison compte 467 s’éliminent automatiquement en consolidé.
+                        {t('complexDirection.accDesc')}
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -1509,13 +1624,13 @@ export function ComplexDirectionPage() {
                         to="/app/gestion/accounting"
                         className="rounded-lg border border-[#1F6F5C]/40 bg-[#1F6F5C]/10 px-3 py-1.5 text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6]"
                       >
-                        Grand Journal Resto
+                        {t('complexDirection.restoJournalLink')}
                       </Link>
                       <Link
                         to="/app/hotel/finance"
                         className="rounded-lg border border-[#2E8A73]/40 bg-[#2E8A73]/10 px-3 py-1.5 text-xs font-semibold text-[#1B5B4B] dark:text-[#5eead4]"
                       >
-                        Compta Hôtel
+                        {t('complexDirection.hotelAccountingLink')}
                       </Link>
                     </div>
                   </div>
@@ -1523,63 +1638,69 @@ export function ComplexDirectionPage() {
                     <table className="w-full text-sm">
                       <thead className="bg-[var(--rm-surface-soft)] text-xs uppercase text-[var(--rm-ink-muted)]">
                         <tr>
-                          <th className="px-5 py-3 text-left">Indicateur SYSCOHADA</th>
-                          <th className="px-5 py-3 text-right text-[#1F6F5C] dark:text-[#56C0A6]">Restaurant</th>
-                          <th className="px-5 py-3 text-right text-[#2E8A73] dark:text-[#56C0A6]">Hôtel</th>
+                          <th className="px-5 py-3 text-left">
+                            {t('complexDirection.colSyscohada')}
+                          </th>
+                          <th className="px-5 py-3 text-right text-[#1F6F5C] dark:text-[#56C0A6]">
+                            {t('complexDirection.restaurantLabel')}
+                          </th>
+                          <th className="px-5 py-3 text-right text-[#2E8A73] dark:text-[#56C0A6]">
+                            {t('complexDirection.hotelLabel')}
+                          </th>
                           <th className="px-5 py-3 text-right text-[var(--rm-ink)]">
-                            Consolidé Groupe
+                            {t('complexDirection.colConsolidated')}
                           </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--rm-border)]">
                         {[
                           {
-                            label: 'Produits d’exploitation HT (Classe 7)',
+                            label: t('complexDirection.accRowRev'),
                             r: data.restaurant.accounting.revenueHtXof,
                             h: data.hotel.accounting.revenueHtXof,
                             c: data.consolidatedAccounting.revenueHtXof,
                             bold: true,
                           },
                           {
-                            label: 'Charges d’exploitation (Classe 6)',
+                            label: t('complexDirection.accRowExp'),
                             r: data.restaurant.accounting.expensesXof,
                             h: data.hotel.accounting.expensesXof,
                             c: data.consolidatedAccounting.expensesXof,
                           },
                           {
-                            label: 'Résultat net comptable',
+                            label: t('complexDirection.accRowNet'),
                             r: data.restaurant.accounting.netResultXof,
                             h: data.hotel.accounting.netResultXof,
                             c: data.consolidatedAccounting.netResultXof,
                             bold: true,
                           },
                           {
-                            label: 'TVA collectée (4431)',
+                            label: t('complexDirection.accRowVatCol'),
                             r: data.restaurant.accounting.vatCollectedXof,
                             h: data.hotel.accounting.vatCollectedXof,
                             c: data.consolidatedAccounting.vatCollectedXof,
                           },
                           {
-                            label: 'TVA déductible (4452)',
+                            label: t('complexDirection.accRowVatDed'),
                             r: data.restaurant.accounting.vatDeductibleXof,
                             h: data.hotel.accounting.vatDeductibleXof,
                             c: data.consolidatedAccounting.vatDeductibleXof,
                           },
                           {
-                            label: 'TVA nette à décaisser',
+                            label: t('complexDirection.accRowVatPay'),
                             r: data.restaurant.accounting.vatPayableXof,
                             h: data.hotel.accounting.vatPayableXof,
                             c: data.consolidatedAccounting.vatPayableXof,
                           },
                           {
-                            label: 'Trésorerie nette (Classe 5)',
+                            label: t('complexDirection.accRowCash'),
                             r: data.restaurant.accounting.treasuryBalanceXof,
                             h: data.hotel.accounting.treasuryBalanceXof,
                             c: data.consolidatedAccounting.treasuryBalanceXof,
                             bold: true,
                           },
                           {
-                            label: 'Solde compte de liaison (467)',
+                            label: t('complexDirection.accRow467'),
                             r: data.restaurant.accounting.clearing467NetXof,
                             h: data.hotel.accounting.clearing467NetXof,
                             c: data.consolidatedAccounting.clearing467NetXof,
@@ -1602,7 +1723,7 @@ export function ComplexDirectionPage() {
                         ))}
                         <tr>
                           <td className="px-5 py-3 text-[var(--rm-ink-muted)]">
-                            Nombre d’écritures comptabilisées
+                            {t('complexDirection.accRowCount')}
                           </td>
                           <td className="px-5 py-3 text-right font-mono text-[var(--rm-ink-muted)]">
                             {data.restaurant.accounting.entriesCount}
@@ -1626,59 +1747,22 @@ export function ComplexDirectionPage() {
               <div className="space-y-6">
                 <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-4">
                   <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                    Cadence opérationnelle quotidienne & mensuelle du complexe
+                    {t('complexDirection.planTitle')}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {[
-                      {
-                        phase: '06h30 · Matin',
-                        actor: 'Réception Hôtel → Cuisine',
-                        action:
-                          'Partage automatique de la prévision petits-déjeuners (adultes, enfants, arrivées/départs) depuis l’onglet Communications.',
-                      },
-                      {
-                        phase: 'Midi & Soir · Service',
-                        actor: 'POS / KDS ↔ Chambres QR',
-                        action:
-                          'Les commandes QR en chambre déclenchent une alerte sonore/bandeau immédiate. Les additions salle ou bar peuvent être imputées directement sur la chambre active.',
-                      },
-                      {
-                        phase: 'Check-out · Caisse Hôtel',
-                        actor: 'Réception Hôtel',
-                        action:
-                          'Le folio consolide nuitées + extras + notes restaurant. L’encaissement bascule le statut de la note à « Encaissé hôtel », prête pour rétrocession.',
-                      },
-                      {
-                        phase: '23h00 · Night Audit',
-                        actor: 'Responsable Hôtel',
-                        action:
-                          'Validation des nuitées, contrôle des no-shows, pointage des demandes QR ouvertes et rapprochement de la caisse réception (compte 5712).',
-                      },
-                      {
-                        phase: 'Hebdo / Mensuel · Rétrocession',
-                        actor: 'Direction Financière',
-                        action:
-                          'Apurement du compte 467 via l’onglet Rétrocessions : génération d’écritures miroir équilibrées dans les deux entités.',
-                      },
-                      {
-                        phase: 'Clôture mensuelle · Consolidation',
-                        actor: 'Direction Générale',
-                        action:
-                          'Contrôle de l’élimination nette à 0 FCFA sur le compte 467, export des grands journaux Restaurant & Hôtel et suivi de la TVA nette.',
-                      },
-                    ].map((step) => (
+                    {(['s1', 's2', 's3', 's4', 's5', 's6'] as const).map((stepKey) => (
                       <div
-                        key={step.phase}
+                        key={stepKey}
                         className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] p-4 space-y-2"
                       >
                         <div className="text-xs font-bold uppercase tracking-wider text-[#2E8A73] dark:text-[#56C0A6]">
-                          {step.phase}
+                          {t(`complexDirection.planSteps.${stepKey}.phase`)}
                         </div>
                         <div className="text-sm font-bold text-[var(--rm-ink)]">
-                          {step.actor}
+                          {t(`complexDirection.planSteps.${stepKey}.actor`)}
                         </div>
                         <p className="text-xs leading-relaxed text-[var(--rm-ink-muted)]">
-                          {step.action}
+                          {t(`complexDirection.planSteps.${stepKey}.action`)}
                         </p>
                       </div>
                     ))}
@@ -1688,90 +1772,52 @@ export function ComplexDirectionPage() {
                 <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] overflow-hidden">
                   <div className="px-5 py-4 border-b border-[var(--rm-border)]">
                     <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                      Schéma comptable SYSCOHADA des écritures miroir
+                      {t('complexDirection.schemaTitle')}
                     </h3>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-[var(--rm-surface-soft)] text-xs uppercase text-[var(--rm-ink-muted)]">
                         <tr>
-                          <th className="px-4 py-3 text-left">Opération</th>
-                          <th className="px-4 py-3 text-left">Entité Restaurant</th>
-                          <th className="px-4 py-3 text-left">Entité Hôtel</th>
-                          <th className="px-4 py-3 text-left">Impact Consolidé</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colOperation')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colRestoEntity')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colHotelEntity')}</th>
+                          <th className="px-4 py-3 text-left">{t('complexDirection.colConsolidatedImpact')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--rm-border)] text-xs">
-                        <tr>
-                          <td className="px-4 py-3 font-semibold text-[var(--rm-ink)]">
-                            Vente restaurant imputée sur chambre
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 411 / C 701 + 4431
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 411 / C 467 (dette envers Resto)
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                            CA reconnu une seule fois (pas de double comptage)
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="px-4 py-3 font-semibold text-[var(--rm-ink)]">
-                            Encaissement séjour à la réception
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                            Aucune écriture
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 5712 / 531 / 521 · C 411
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                            Entrée de trésorerie groupe
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="px-4 py-3 font-semibold text-[var(--rm-ink)]">
-                            Rétrocession Hôtel → Restaurant
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 571 / 531 / 521 · C 467
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 467 · C 5712 / 531 / 521
-                          </td>
-                          <td className="px-4 py-3 text-emerald-600 dark:text-emerald-400 font-semibold">
-                            Effet neutre (467 = 0, cash groupe = 0)
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="px-4 py-3 font-semibold text-[var(--rm-ink)]">
-                            Reversement / Avance Resto → Hôtel
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 467 · C 571 / 531 / 521
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 5712 / 531 / 521 · C 467
-                          </td>
-                          <td className="px-4 py-3 text-emerald-600 dark:text-emerald-400 font-semibold">
-                            Effet neutre (467 = 0, cash groupe = 0)
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="px-4 py-3 font-semibold text-[var(--rm-ink)]">
-                            Nuitées & extras hôteliers purs
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                            Aucune écriture
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink)]">
-                            D 411 · C 7061 / 7062 / 7011 + 4431 + 4432
-                          </td>
-                          <td className="px-4 py-3 text-[var(--rm-ink-muted)]">
-                            CA hébergement & taxe de séjour séparés
-                          </td>
-                        </tr>
+                        {(['r1', 'r2', 'r3', 'r4', 'r5'] as const).map((rk) => {
+                          const isMutedResto = rk === 'r2' || rk === 'r5';
+                          const isNeutralImpact = rk === 'r3' || rk === 'r4';
+                          return (
+                            <tr key={rk}>
+                              <td className="px-4 py-3 font-semibold text-[var(--rm-ink)]">
+                                {t(`complexDirection.schemaRows.${rk}.op`)}
+                              </td>
+                              <td
+                                className={`px-4 py-3 ${
+                                  isMutedResto
+                                    ? 'text-[var(--rm-ink-muted)]'
+                                    : 'text-[var(--rm-ink)]'
+                                }`}
+                              >
+                                {t(`complexDirection.schemaRows.${rk}.resto`)}
+                              </td>
+                              <td className="px-4 py-3 text-[var(--rm-ink)]">
+                                {t(`complexDirection.schemaRows.${rk}.hotel`)}
+                              </td>
+                              <td
+                                className={`px-4 py-3 ${
+                                  isNeutralImpact
+                                    ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                    : 'text-[var(--rm-ink-muted)]'
+                                }`}
+                              >
+                                {t(`complexDirection.schemaRows.${rk}.impact`)}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

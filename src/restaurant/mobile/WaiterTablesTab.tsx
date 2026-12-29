@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { BellRing, CreditCard, UtensilsCrossed, X } from 'lucide-react';
 import { formatFcfa } from '../../utils/format';
 import type { DiningTable } from '../../types';
@@ -37,16 +38,23 @@ export function WaiterTablesTab({
   onPayTableActiveOrder,
   onUpdateTableStatus,
 }: WaiterTablesTabProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <section data-testid="waiter-tab-tables" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-base font-extrabold">Plan de salle</h1>
+            <h1 className="text-base font-extrabold">{t('uiMenus.waiterTables.title')}</h1>
             <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-              {tableStats.free} libres · {tableStats.occupied} occupées
+              {t('uiMenus.waiterTables.statsSummary', {
+                free: tableStats.free,
+                occupied: tableStats.occupied,
+              })}
               {tableStats.reserved > 0
-                ? ` · ${tableStats.reserved} réservées`
+                ? t('uiMenus.waiterTables.statsReservedSuffix', {
+                    reserved: tableStats.reserved,
+                  })
                 : ''}
             </p>
           </div>
@@ -57,7 +65,7 @@ export function WaiterTablesTab({
               className="min-h-[44px] px-3 rounded-xl bg-[#1F6F5C] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer tabular-nums"
             >
               <BellRing className="w-4 h-4" />
-              <span>{totalAlertsBadge} alerte(s)</span>
+              <span>{t('uiMenus.waiterTables.alertsBadge', { count: totalAlertsBadge })}</span>
             </button>
           )}
         </div>
@@ -73,7 +81,7 @@ export function WaiterTablesTab({
                   : 'bg-[var(--rm-surface)] text-[var(--rm-ink-muted)] border-[var(--rm-border)]'
               }`}
             >
-              Toutes ({tables.length})
+              {t('uiMenus.waiterTables.allZones', { count: tables.length })}
             </button>
             {zones.map((zone) => (
               <button
@@ -94,7 +102,7 @@ export function WaiterTablesTab({
 
         {filteredTables.length === 0 ? (
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-8 text-center text-sm text-[var(--rm-ink-muted)]">
-            Aucune table trouvée dans cette zone.
+            {t('uiMenus.waiterTables.emptyZone')}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -125,7 +133,10 @@ export function WaiterTablesTab({
                         {tbl.label}
                       </p>
                       <p className="text-[11px] text-[var(--rm-ink-muted)] truncate tabular-nums">
-                        {tbl.zone} · {tbl.capacity}p
+                        {t('uiMenus.waiterTables.capacityShort', {
+                          zone: tbl.zone,
+                          count: tbl.capacity,
+                        })}
                       </p>
                     </div>
                     <span
@@ -138,10 +149,10 @@ export function WaiterTablesTab({
                       }`}
                     >
                       {isOccupied
-                        ? 'Occupée'
+                        ? t('uiMenus.waiterTables.statusOccupied')
                         : isReserved
-                          ? 'Réservée'
-                          : 'Libre'}
+                          ? t('uiMenus.waiterTables.statusReserved')
+                          : t('uiMenus.waiterTables.statusAvailable')}
                     </span>
                   </div>
 
@@ -154,8 +165,8 @@ export function WaiterTablesTab({
                       }`}
                     >
                       {isMine
-                        ? 'Votre table'
-                        : tbl.assignedWaiterName || 'Non assignée'}
+                        ? t('uiMenus.waiterTables.yourTable')
+                        : tbl.assignedWaiterName || t('uiMenus.waiterTables.unassigned')}
                     </span>
                     {tbl.activeOrderTotalXof ? (
                       <span className="text-xs font-extrabold text-[var(--rm-ink)] tabular-nums shrink-0">
@@ -186,8 +197,10 @@ export function WaiterTablesTab({
                   {selectedTableSheet.label}
                 </h2>
                 <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-                  {selectedTableSheet.zone} · {selectedTableSheet.capacity}{' '}
-                  couvert(s)
+                  {t('uiMenus.waiterTables.sheetMeta', {
+                    zone: selectedTableSheet.zone,
+                    count: selectedTableSheet.capacity,
+                  })}
                   {selectedTableSheet.assignedWaiterName
                     ? ` · ${selectedTableSheet.assignedWaiterName}`
                     : ''}
@@ -209,7 +222,7 @@ export function WaiterTablesTab({
                 className="w-full min-h-[48px] rounded-2xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <UtensilsCrossed className="w-4 h-4" />
-                <span>Prendre une commande</span>
+                <span>{t('uiMenus.waiterTables.takeOrder')}</span>
               </button>
 
               {selectedTableSheet.activeOrderTotalXof ? (
@@ -220,8 +233,9 @@ export function WaiterTablesTab({
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>
-                    Encaisser (
-                    {formatFcfa(selectedTableSheet.activeOrderTotalXof)})
+                    {t('uiMenus.waiterTables.collectPayment', {
+                      amount: formatFcfa(selectedTableSheet.activeOrderTotalXof),
+                    })}
                   </span>
                 </button>
               ) : null}
@@ -230,9 +244,9 @@ export function WaiterTablesTab({
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--rm-border-subtle)]">
                   {(
                     [
-                      { status: 'AVAILABLE', label: 'Libre' },
-                      { status: 'OCCUPIED', label: 'Occupée' },
-                      { status: 'RESERVED', label: 'Réservée' },
+                      { status: 'AVAILABLE', label: t('uiMenus.waiterTables.statusAvailable') },
+                      { status: 'OCCUPIED', label: t('uiMenus.waiterTables.statusOccupied') },
+                      { status: 'RESERVED', label: t('uiMenus.waiterTables.statusReserved') },
                     ] as const
                   ).map((opt) => (
                     <button

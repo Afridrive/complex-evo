@@ -11,6 +11,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   formatFcfa,
   formatTimeFr,
@@ -45,16 +46,20 @@ export function WaiterAlertsTab({
   onAckNotification,
   onPayOrder,
 }: WaiterAlertsTabProps) {
+  const { t } = useTranslation();
+
   return (
     <section data-testid="waiter-tab-alerts" className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-base font-extrabold">
-            Alertes & Appels en direct
+            {t('waiterPayCalls.alertsTitle')}
           </h1>
           <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-            {tableCalls.length} appel(s) table · {waiterAlerts.length}{' '}
-            notification(s) commande
+            {t('waiterPayCalls.alertsSubtitle', {
+              calls: tableCalls.length,
+              notifs: waiterAlerts.length,
+            })}
           </p>
         </div>
       </div>
@@ -62,7 +67,7 @@ export function WaiterAlertsTab({
       {tableCalls.length > 0 && (
         <div className="space-y-2.5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#1F6F5C] dark:text-[#56C0A6]">
-            Appels clients à traiter
+            {t('waiterPayCalls.pendingCallsTitle')}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {tableCalls.map((call) => (
@@ -82,8 +87,8 @@ export function WaiterAlertsTab({
                     <p className="text-sm font-extrabold truncate">
                       {call.tableLabel} ·{' '}
                       {call.callType === 'BILL'
-                        ? 'Addition demandée'
-                        : 'Appel serveur'}
+                        ? t('waiterPayCalls.billRequested')
+                        : t('waiterPayCalls.waiterCall')}
                     </p>
                     <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
                       {formatTimeFr(call.createdAt)}
@@ -97,7 +102,7 @@ export function WaiterAlertsTab({
                   className="min-h-[44px] px-3.5 rounded-xl bg-[#2E8A73] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Acquitter</span>
+                  <span>{t('waiterPayCalls.ackBtn')}</span>
                 </button>
               </div>
             ))}
@@ -107,11 +112,11 @@ export function WaiterAlertsTab({
 
       <div className="space-y-2.5">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--rm-ink-muted)]">
-          Détails des commandes reçues
+          {t('waiterPayCalls.receivedOrdersTitle')}
         </h2>
         {waiterAlerts.length === 0 ? (
           <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-8 text-center text-sm text-[var(--rm-ink-muted)]">
-            Aucune nouvelle alerte commande pour le moment.
+            {t('waiterPayCalls.noOrderAlerts')}
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -171,7 +176,7 @@ export function WaiterAlertsTab({
                                 )}
                                 {it.notes && (
                                   <p className="text-[11px] font-medium text-[#D97706] dark:text-[#FBBF24]">
-                                    Note : {it.notes}
+                                    {t('waiterPayCalls.notePrefix', { note: it.notes })}
                                   </p>
                                 )}
                               </div>
@@ -213,7 +218,7 @@ export function WaiterAlertsTab({
                           className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#1F6F5C] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <CreditCard className="w-4 h-4" />
-                          <span>Encaisser</span>
+                          <span>{t('waiterPayCalls.collectBtn')}</span>
                         </button>
                       )}
                       <button
@@ -222,7 +227,7 @@ export function WaiterAlertsTab({
                         className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#2E8A73] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Check className="w-4 h-4" />
-                        <span>Acquitter</span>
+                        <span>{t('waiterPayCalls.ackBtn')}</span>
                       </button>
                     </div>
                   </div>
@@ -261,13 +266,15 @@ export function WaiterPayTab({
   onPrintReceipt,
   onOpenPaySheet,
 }: WaiterPayTabProps) {
+  const { t } = useTranslation();
+
   return (
     <section data-testid="waiter-tab-pay" className="space-y-3">
       <div className="flex items-center justify-between gap-2 no-print">
         <div>
-          <h1 className="text-base font-extrabold">Additions à encaisser</h1>
+          <h1 className="text-base font-extrabold">{t('waiterPayCalls.payTitle')}</h1>
           <p className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-            {unpaidCount} commande(s) ouverte(s)
+            {t('waiterPayCalls.paySubtitle', { count: unpaidCount })}
           </p>
         </div>
       </div>
@@ -295,7 +302,11 @@ export function WaiterPayTab({
                 )}
                 <div className="flex items-center gap-1.5 text-[#23725E] dark:text-[#2DD4BF] font-extrabold text-sm">
                   <CheckCircle2 className="w-4 h-4 shrink-0 no-print" />
-                  <span>Paiement validé · {lastReceipt.orderNumber}</span>
+                  <span>
+                    {t('waiterPayCalls.paymentValidated', {
+                      orderNumber: lastReceipt.orderNumber,
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -320,8 +331,10 @@ export function WaiterPayTab({
             </div>
           )}
           <p className="text-xs text-[var(--rm-ink)] tabular-nums">
-            {formatFcfa(lastReceipt.paidAmount)} réglé en{' '}
-            {getPaymentMethodLabel(lastReceipt.method)} · Réf.{' '}
+            {t('waiterPayCalls.paidSummary', {
+              amount: formatFcfa(lastReceipt.paidAmount),
+              method: getPaymentMethodLabel(lastReceipt.method),
+            })}{' '}
             <span className="font-mono">{lastReceipt.reference}</span>
           </p>
           <button
@@ -330,7 +343,7 @@ export function WaiterPayTab({
             className="min-h-[44px] w-full rounded-xl bg-[#1D2623] dark:bg-[#27332F] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer no-print"
           >
             <Printer className="w-4 h-4" />
-            <span>Imprimer le ticket</span>
+            <span>{t('waiterPayCalls.printReceipt')}</span>
           </button>
         </div>
       )}
@@ -341,14 +354,14 @@ export function WaiterPayTab({
           type="text"
           value={paySearch}
           onChange={(e) => onChangePaySearch(e.target.value)}
-          placeholder="Filtrer par table, n° de commande ou client…"
+          placeholder={t('waiterPayCalls.filterPlaceholder')}
           className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] text-sm text-[var(--rm-ink)] placeholder:text-[var(--rm-ink-muted)]"
         />
       </div>
 
       {filteredUnpaidOrders.length === 0 ? (
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-8 text-center text-sm text-[var(--rm-ink-muted)] no-print">
-          Aucune addition ouverte à encaisser.
+          {t('waiterPayCalls.noOpenBills')}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 no-print">
@@ -374,7 +387,7 @@ export function WaiterPayTab({
                     <span>
                       {ord.tableLabel
                         ? `${ord.tableLabel}${ord.tableZone ? ` · ${ord.tableZone}` : ''}`
-                        : 'À emporter'}{' '}
+                        : t('waiterPayCalls.takeaway')}{' '}
                       · {ord.customerName}
                     </span>
                   </p>
@@ -386,7 +399,7 @@ export function WaiterPayTab({
                 <div className="pt-2 border-t border-[var(--rm-border-subtle)] flex items-center justify-between gap-3">
                   <div className="tabular-nums">
                     <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                      Reste à payer
+                      {t('waiterPayCalls.remainingDue')}
                     </p>
                     <p className="text-base font-extrabold text-[var(--rm-ink)]">
                       {formatFcfa(remaining)}
@@ -399,7 +412,7 @@ export function WaiterPayTab({
                     className="min-h-[44px] px-4 rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <CreditCard className="w-4 h-4" />
-                    <span>Encaisser</span>
+                    <span>{t('waiterPayCalls.collectBtn')}</span>
                   </button>
                 </div>
               </div>
@@ -432,6 +445,7 @@ export function WaiterPaySheet({
   paying,
   onConfirmPayment,
 }: WaiterPaySheetProps) {
+  const { t } = useTranslation();
   if (!paySheetOrder) return null;
 
   return (
@@ -448,10 +462,12 @@ export function WaiterPaySheet({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold font-mono">
-              Encaisser {paySheetOrder.orderNumber}
+              {t('waiterPayCalls.collectOrderTitle', {
+                orderNumber: paySheetOrder.orderNumber,
+              })}
             </h2>
             <p className="text-xs text-[var(--rm-ink-muted)]">
-              {paySheetOrder.tableLabel || 'À emporter'} ·{' '}
+              {paySheetOrder.tableLabel || t('waiterPayCalls.takeaway')} ·{' '}
               {paySheetOrder.customerName}
             </p>
           </div>
@@ -466,21 +482,21 @@ export function WaiterPaySheet({
 
         <div className="rounded-2xl bg-[var(--rm-surface-muted)] border border-[var(--rm-border)] p-3.5 space-y-1 text-xs tabular-nums">
           <div className="flex justify-between">
-            <span className="text-[var(--rm-ink-muted)]">Total</span>
+            <span className="text-[var(--rm-ink-muted)]">{t('waiterPayCalls.total')}</span>
             <span className="font-bold">
               {formatFcfa(paySheetOrder.totalXof)}
             </span>
           </div>
           {paySheetOrder.paidXof > 0 && (
             <div className="flex justify-between">
-              <span className="text-[var(--rm-ink-muted)]">Déjà réglé</span>
+              <span className="text-[var(--rm-ink-muted)]">{t('waiterPayCalls.alreadyPaid')}</span>
               <span className="font-bold text-[#2E8A73] dark:text-[#56C0A6]">
                 -{formatFcfa(paySheetOrder.paidXof)}
               </span>
             </div>
           )}
           <div className="flex justify-between text-sm font-extrabold pt-1 border-t border-[var(--rm-border)]">
-            <span>Reste à encaisser</span>
+            <span>{t('waiterPayCalls.remainingToCollect')}</span>
             <span className="text-[#1F6F5C] dark:text-[#56C0A6]">
               {formatFcfa(
                 Math.max(0, paySheetOrder.totalXof - paySheetOrder.paidXof),
@@ -491,7 +507,7 @@ export function WaiterPaySheet({
 
         <div className="space-y-2">
           <p className="text-xs font-bold text-[var(--rm-ink-muted)]">
-            Mode de règlement
+            {t('waiterPayCalls.paymentMethodTitle')}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {PAYMENT_METHODS.map((pm) => (
@@ -514,7 +530,7 @@ export function WaiterPaySheet({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-[var(--rm-ink-muted)]">
-              Montant (FCFA)
+              {t('waiterPayCalls.amountLabel')}
             </span>
             <button
               type="button"
@@ -525,7 +541,7 @@ export function WaiterPaySheet({
               }
               className="text-[#1F6F5C] dark:text-[#56C0A6] font-bold cursor-pointer"
             >
-              Tout solder
+              {t('waiterPayCalls.payFullBtn')}
             </button>
           </div>
           <input
@@ -549,7 +565,9 @@ export function WaiterPaySheet({
           onClick={onConfirmPayment}
           className="w-full min-h-[48px] rounded-2xl bg-[#2E8A73] hover:bg-[#23725E] text-white text-sm font-extrabold cursor-pointer disabled:opacity-50"
         >
-          {paying ? 'Validation…' : `Valider ${formatFcfa(payAmount)}`}
+          {paying
+            ? t('waiterPayCalls.validating')
+            : t('waiterPayCalls.validateAmount', { amount: formatFcfa(payAmount) })}
         </button>
       </div>
     </div>

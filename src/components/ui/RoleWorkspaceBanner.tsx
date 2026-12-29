@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -37,6 +38,7 @@ export function RoleWorkspaceBanner({
 }: {
   refreshSignal?: number;
 }) {
+  const { t } = useTranslation();
   const { user, can, hasFeature } = useAuth();
   const [metrics, setMetrics] = useState<ActivityMetric[]>([]);
 
@@ -58,16 +60,33 @@ export function RoleWorkspaceBanner({
 
   const quickActions: Array<{ label: string; to: string; primary?: boolean }> = [];
   if (can('hotel:write') && hasFeature('hotel_pms')) {
-    quickActions.push({ label: 'Nouveau séjour', to: '/app/hotel/stays?new=1', primary: true });
+    quickActions.push({
+      label: t('uiShared.roleWorkspaceBanner.newStay'),
+      to: '/app/hotel/stays?new=1',
+      primary: true,
+    });
   } else if (can('pos:use') && hasFeature('pos')) {
-    quickActions.push({ label: 'Ouvrir le POS', to: '/app/pos', primary: true });
+    quickActions.push({
+      label: t('uiShared.roleWorkspaceBanner.openPos'),
+      to: '/app/pos',
+      primary: true,
+    });
   }
   if (can('hotel:read') && hasFeature('hotel_pms')) {
-    quickActions.push({ label: 'Planning chambres', to: '/app/hotel/calendar' });
-    quickActions.push({ label: 'CRM Clients', to: '/app/hotel/guests' });
+    quickActions.push({
+      label: t('uiShared.roleWorkspaceBanner.roomPlanning'),
+      to: '/app/hotel/calendar',
+    });
+    quickActions.push({
+      label: t('uiShared.roleWorkspaceBanner.guestCrm'),
+      to: '/app/hotel/guests',
+    });
   }
   if (can('reservations:read') && hasFeature('reservations') && quickActions.length < 3) {
-    quickActions.push({ label: 'Réservations', to: '/app/reservations' });
+    quickActions.push({
+      label: t('uiShared.roleWorkspaceBanner.reservations'),
+      to: '/app/reservations',
+    });
   }
 
   return (
@@ -78,10 +97,13 @@ export function RoleWorkspaceBanner({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-medium text-[var(--rm-ink-muted)]">
-            {getRoleLabel(user.role)} · {user.restaurantName || 'Établissement'}
+            {getRoleLabel(user.role)} ·{' '}
+            {user.restaurantName || t('uiShared.roleWorkspaceBanner.defaultVenue')}
           </p>
           <h2 className="text-base font-semibold tracking-tight text-[var(--rm-ink)] mt-0.5">
-            Bonjour {user.fullName?.split(' ')[0] || ''}
+            {t('uiShared.roleWorkspaceBanner.greeting', {
+              name: user.fullName?.split(' ')[0] || '',
+            }).trim()}
           </h2>
         </div>
         {quickActions.length > 0 && (

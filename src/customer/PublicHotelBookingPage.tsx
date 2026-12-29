@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   BedDouble,
   Calendar,
@@ -64,6 +65,7 @@ function addDaysIso(base: Date, days: number): string {
 }
 
 export function PublicHotelBookingPage() {
+  const { t } = useTranslation();
   const { slug = '' } = useParams();
   const [hotel, setHotel] = useState<PublicHotelContext | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,7 +95,7 @@ export function PublicHotelBookingPage() {
     fetch(`/api/public/hotel/${encodeURIComponent(slug)}`)
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Hôtel introuvable.');
+        if (!res.ok) throw new Error(data.error || t('publicHotelBooking.notFound'));
         return data.hotel as PublicHotelContext;
       })
       .then((ctx) => {
@@ -105,7 +107,7 @@ export function PublicHotelBookingPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Erreur de chargement.');
+        setError(err instanceof Error ? err.message : t('publicHotelBooking.loadError'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -113,7 +115,7 @@ export function PublicHotelBookingPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, t]);
 
   const loadQuote = useCallback(async () => {
     if (!selectedRoomTypeId || !checkInDate || !checkOutDate || checkOutDate <= checkInDate) {
@@ -147,11 +149,11 @@ export function PublicHotelBookingPage() {
     e.preventDefault();
     setSubmitError(null);
     if (!selectedRoomTypeId) {
-      setSubmitError('Sélectionnez une catégorie de chambre.');
+      setSubmitError(t('publicHotelBooking.errSelectRoomType'));
       return;
     }
     if (checkOutDate <= checkInDate) {
-      setSubmitError('La date de départ doit être postérieure à l’arrivée.');
+      setSubmitError(t('publicHotelBooking.errDatesOrder'));
       return;
     }
     setSubmitting(true);
@@ -174,10 +176,10 @@ export function PublicHotelBookingPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Réservation impossible.');
+      if (!res.ok) throw new Error(data.error || t('publicHotelBooking.errBookingFailed'));
       setBooking(data.booking as BookingResult);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Erreur de réservation.');
+      setSubmitError(err instanceof Error ? err.message : t('publicHotelBooking.errBookingGeneric'));
     } finally {
       setSubmitting(false);
     }
@@ -186,7 +188,7 @@ export function PublicHotelBookingPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
-        Chargement de l’hôtel…
+        {t('publicHotelBooking.loading')}
       </div>
     );
   }
@@ -196,8 +198,12 @@ export function PublicHotelBookingPage() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
         <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
           <BedDouble className="w-8 h-8 mx-auto text-slate-400" />
-          <h1 className="text-lg font-extrabold text-slate-900">Hôtel indisponible</h1>
-          <p className="text-xs text-slate-500">{error || 'Établissement introuvable.'}</p>
+          <h1 className="text-lg font-extrabold text-slate-900">
+            {t('publicHotelBooking.unavailableTitle')}
+          </h1>
+          <p className="text-xs text-slate-500">
+            {error || t('publicHotelBooking.unavailableFallback')}
+          </p>
         </div>
       </div>
     );
@@ -209,34 +215,52 @@ export function PublicHotelBookingPage() {
         <div className="max-w-lg mx-auto rounded-3xl border border-emerald-200 bg-white p-8 text-center space-y-4 shadow-sm">
           <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
           <h1 className="text-2xl font-extrabold text-slate-900">
-            Réservation confirmée
+            {t('publicHotelBooking.confirmedTitle')}
           </h1>
           <p className="text-sm text-slate-600">
-            Merci de votre confiance. Votre séjour à <strong>{booking.hotelName}</strong> est
-            enregistré sous la référence :
+            {t('publicHotelBooking.confirmedIntroPrefix')}
+            <strong>{booking.hotelName}</strong>
+            {t('publicHotelBooking.confirmedIntroSuffix')}
           </p>
           <div className="inline-block rounded-xl bg-emerald-50 border border-emerald-200 px-5 py-2.5 text-lg font-mono font-extrabold text-emerald-800">
             {booking.reference}
           </div>
           <div className="rounded-2xl bg-slate-50 p-4 text-left text-xs space-y-1.5 text-slate-700">
             <div className="flex justify-between">
-              <span>Chambre attribuée</span>
-              <strong>Ch. {booking.roomNumber}</strong>
+              <span>{t('publicHotelBooking.assignedRoom')}</span>
+              <strong>{t('publicHotelBooking.roomPrefix', { num: booking.roomNumber })}</strong>
             </div>
             <div className="flex justify-between">
-              <span>Arrivée</span>
-              <strong>{booking.checkInDate} (à partir de {hotel.defaultCheckInTime})</strong>
+              <span>{t('publicHotelBooking.arrival')}</span>
+              <strong>
+                {t('publicHotelBooking.fromTime', {
+                  date: booking.checkInDate,
+                  time: hotel.defaultCheckInTime,
+                })}
+              </strong>
             </div>
             <div className="flex justify-between">
-              <span>Départ</span>
-              <strong>{booking.checkOutDate} (avant {hotel.defaultCheckOutTime})</strong>
+              <span>{t('publicHotelBooking.departure')}</span>
+              <strong>
+                {t('publicHotelBooking.beforeTime', {
+                  date: booking.checkOutDate,
+                  time: hotel.defaultCheckOutTime,
+                })}
+              </strong>
             </div>
             <div className="flex justify-between">
-              <span>Durée</span>
-              <strong>{booking.nightsCount} nuit{booking.nightsCount > 1 ? 's' : ''}</strong>
+              <span>{t('publicHotelBooking.duration')}</span>
+              <strong>
+                {t(
+                  booking.nightsCount > 1
+                    ? 'publicHotelBooking.nightsMany'
+                    : 'publicHotelBooking.nightsOne',
+                  { count: booking.nightsCount },
+                )}
+              </strong>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-slate-900">
-              <span>Total estimé</span>
+              <span>{t('publicHotelBooking.totalEstimated')}</span>
               <span>{formatFcfa(booking.totalXof)}</span>
             </div>
           </div>
@@ -245,7 +269,7 @@ export function PublicHotelBookingPage() {
             onClick={() => setBooking(null)}
             className="rounded-xl bg-[#1D2623] text-white px-5 py-2.5 text-xs font-bold cursor-pointer"
           >
-            Faire une autre réservation
+            {t('publicHotelBooking.bookAnother')}
           </button>
         </div>
       </div>
@@ -281,10 +305,10 @@ export function PublicHotelBookingPage() {
 
       <main className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="lg:col-span-2 space-y-4">
-          <h2 className="text-lg font-extrabold">Choisissez votre chambre</h2>
+          <h2 className="text-lg font-extrabold">{t('publicHotelBooking.chooseRoomTitle')}</h2>
           {hotel.roomTypes.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-              Aucune catégorie disponible pour la réservation en ligne actuellement.
+              {t('publicHotelBooking.noRooms')}
             </div>
           ) : (
             <div className="space-y-3">
@@ -315,17 +339,33 @@ export function PublicHotelBookingPage() {
                         <div className="flex items-center gap-3 text-xs text-slate-500 pt-1">
                           <span className="inline-flex items-center gap-1 font-semibold">
                             <Users className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
-                            {rt.capacityAdults} adulte{rt.capacityAdults > 1 ? 's' : ''}
-                            {rt.capacityChildren > 0 ? ` + ${rt.capacityChildren} enf.` : ''}
+                            {t(
+                              rt.capacityAdults > 1
+                                ? 'publicHotelBooking.adultsMany'
+                                : 'publicHotelBooking.adultsOne',
+                              { count: rt.capacityAdults },
+                            )}
+                            {rt.capacityChildren > 0
+                              ? t('publicHotelBooking.childrenShort', { count: rt.capacityChildren })
+                              : ''}
                           </span>
-                          <span>{rt.totalRooms} chambre{rt.totalRooms > 1 ? 's' : ''}</span>
+                          <span>
+                            {t(
+                              rt.totalRooms > 1
+                                ? 'publicHotelBooking.roomsMany'
+                                : 'publicHotelBooking.roomsOne',
+                              { count: rt.totalRooms },
+                            )}
+                          </span>
                         </div>
                       </div>
                       <div className="text-right">
                         <p className="text-lg font-extrabold text-[#1F6F5C] dark:text-[#56C0A6]">
                           {formatFcfa(rt.baseRateXof)}
                         </p>
-                        <p className="text-[11px] text-slate-500">par nuit (à partir de)</p>
+                        <p className="text-[11px] text-slate-500">
+                          {t('publicHotelBooking.perNightFrom')}
+                        </p>
                       </div>
                     </div>
                     {rt.amenities.length > 0 && (
@@ -348,7 +388,9 @@ export function PublicHotelBookingPage() {
 
           {hotel.cancellationPolicy && (
             <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
-              <strong className="text-slate-900">Conditions d’annulation : </strong>
+              <strong className="text-slate-900">
+                {t('publicHotelBooking.cancellationPolicy')}
+              </strong>
               {hotel.cancellationPolicy}
             </div>
           )}
@@ -361,12 +403,14 @@ export function PublicHotelBookingPage() {
           >
             <h2 className="text-base font-extrabold flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-              <span>Votre séjour</span>
+              <span>{t('publicHotelBooking.yourStayTitle')}</span>
             </h2>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Arrivée</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  {t('publicHotelBooking.arrivalLabel')}
+                </label>
                 <input
                   required
                   type="date"
@@ -376,7 +420,9 @@ export function PublicHotelBookingPage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Départ</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  {t('publicHotelBooking.departureLabel')}
+                </label>
                 <input
                   required
                   type="date"
@@ -389,7 +435,9 @@ export function PublicHotelBookingPage() {
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Adultes</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  {t('publicHotelBooking.adultsLabel')}
+                </label>
                 <input
                   type="number"
                   min={1}
@@ -400,7 +448,9 @@ export function PublicHotelBookingPage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Enfants</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  {t('publicHotelBooking.childrenLabel')}
+                </label>
                 <input
                   type="number"
                   min={0}
@@ -413,7 +463,9 @@ export function PublicHotelBookingPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Formule / Pension</label>
+              <label className="block font-semibold text-slate-700 mb-1">
+                {t('publicHotelBooking.boardPlanLabel')}
+              </label>
               <select
                 value={boardPlan}
                 onChange={(e) => setBoardPlan(e.target.value as HotelBoardPlan)}
@@ -431,13 +483,14 @@ export function PublicHotelBookingPage() {
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1 inline-flex items-center gap-1">
-                <Tag className="w-3 h-3 text-[#1F6F5C] dark:text-[#56C0A6]" /> Code promo (optionnel)
+                <Tag className="w-3 h-3 text-[#1F6F5C] dark:text-[#56C0A6]" />{' '}
+                {t('publicHotelBooking.promoLabel')}
               </label>
               <input
                 type="text"
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                placeholder="EX. BIENVENUE10"
+                placeholder={t('publicHotelBooking.promoPlaceholder')}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono"
               />
             </div>
@@ -446,25 +499,30 @@ export function PublicHotelBookingPage() {
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
                 <div className="flex justify-between">
                   <span className="text-slate-600">
-                    {quote.nightsCount} nuit{quote.nightsCount > 1 ? 's' : ''} ×{' '}
-                    {formatFcfa(quote.avgNightlyRateXof)}
+                    {t(
+                      quote.nightsCount > 1
+                        ? 'publicHotelBooking.nightsMany'
+                        : 'publicHotelBooking.nightsOne',
+                      { count: quote.nightsCount },
+                    )}{' '}
+                    × {formatFcfa(quote.avgNightlyRateXof)}
                   </span>
                   <span className="font-bold">{formatFcfa(quote.subtotalXof)}</span>
                 </div>
                 {quote.discountXof > 0 && (
                   <div className="flex justify-between text-emerald-700">
-                    <span>Remise</span>
+                    <span>{t('publicHotelBooking.discount')}</span>
                     <span className="font-bold">-{formatFcfa(quote.discountXof)}</span>
                   </div>
                 )}
                 {quote.cityTaxTotalXof > 0 && (
                   <div className="flex justify-between text-slate-500">
-                    <span>Taxe de séjour</span>
+                    <span>{t('publicHotelBooking.cityTax')}</span>
                     <span>{formatFcfa(quote.cityTaxTotalXof)}</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-slate-200 pt-1.5 text-sm font-extrabold text-slate-900">
-                  <span>Total estimé</span>
+                  <span>{t('publicHotelBooking.totalEstimated')}</span>
                   <span>{formatFcfa(quote.totalXof)}</span>
                 </div>
               </div>
@@ -473,28 +531,28 @@ export function PublicHotelBookingPage() {
             <div className="border-t border-slate-200 pt-3 space-y-2.5">
               <input
                 required
-                placeholder="Nom complet *"
+                placeholder={t('publicHotelBooking.fullNamePlaceholder')}
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2"
               />
               <input
                 required
-                placeholder="Téléphone / WhatsApp *"
+                placeholder={t('publicHotelBooking.phonePlaceholder')}
                 value={guestPhone}
                 onChange={(e) => setGuestPhone(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2"
               />
               <input
                 type="email"
-                placeholder="E-mail (optionnel)"
+                placeholder={t('publicHotelBooking.emailPlaceholder')}
                 value={guestEmail}
                 onChange={(e) => setGuestEmail(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2"
               />
               <textarea
                 rows={2}
-                placeholder="Demandes particulières (lit bébé, heure d’arrivée…)"
+                placeholder={t('publicHotelBooking.notesPlaceholder')}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2"
@@ -512,7 +570,7 @@ export function PublicHotelBookingPage() {
               disabled={submitting || !selectedRoomTypeId}
               className="w-full rounded-xl bg-[#1F6F5C] hover:bg-[#185849] text-white py-3 font-extrabold disabled:opacity-50 cursor-pointer"
             >
-              {submitting ? 'Confirmation en cours…' : 'Réserver maintenant'}
+              {submitting ? t('publicHotelBooking.submitting') : t('publicHotelBooking.submitBtn')}
             </button>
           </form>
         </section>

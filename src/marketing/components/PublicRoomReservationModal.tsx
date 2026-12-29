@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   BedDouble,
   Calendar,
@@ -130,6 +131,7 @@ export function PublicRoomReservationModal({
   open,
   onClose,
 }: PublicRoomReservationModalProps) {
+  const { t } = useTranslation();
   const todayIso = useMemo(() => todayIsoDate(), []);
   const [properties, setProperties] = useState<PublicHotelProperty[]>([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -171,7 +173,7 @@ export function PublicRoomReservationModal({
         error?: string;
       };
       if (!res.ok) {
-        throw new Error(json.error || 'Impossible de charger les hôtels partenaires.');
+        throw new Error(json.error || t('publicRoomReservation.loadError'));
       }
       const list = json.properties || [];
       setProperties(list);
@@ -182,12 +184,12 @@ export function PublicRoomReservationModal({
       setListError(
         err instanceof Error
           ? err.message
-          : 'Erreur réseau lors du chargement des hôtels.',
+          : t('publicRoomReservation.loadNetworkError'),
       );
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!open) return;
@@ -225,7 +227,7 @@ export function PublicRoomReservationModal({
         error?: string;
       };
       if (!res.ok || !json.hotel) {
-        throw new Error(json.error || 'Impossible de charger les chambres.');
+        throw new Error(json.error || t('publicRoomReservation.loadRoomsError'));
       }
       const hotelData = json.hotel;
       setDetail(hotelData);
@@ -241,12 +243,12 @@ export function PublicRoomReservationModal({
       });
     } catch (err) {
       setDetailError(
-        err instanceof Error ? err.message : 'Erreur lors du chargement des disponibilités.',
+        err instanceof Error ? err.message : t('publicRoomReservation.loadAvailError'),
       );
     } finally {
       setLoadingDetail(false);
     }
-  }, [selectedSlug, checkInDate, checkOutDate]);
+  }, [selectedSlug, checkInDate, checkOutDate, t]);
 
   useEffect(() => {
     if (!open || !selectedSlug) return;
@@ -350,39 +352,35 @@ export function PublicRoomReservationModal({
     setSubmitError('');
 
     if (!detail || !selectedSlug) {
-      setSubmitError('Veuillez d’abord choisir un hôtel dans la liste.');
+      setSubmitError(t('publicRoomReservation.errChooseHotel'));
       return;
     }
     if (!dateRangeValid) {
-      setSubmitError(
-        'Vérifiez vos dates : arrivée à partir d’aujourd’hui et départ postérieur à l’arrivée.',
-      );
+      setSubmitError(t('publicRoomReservation.errDates'));
       return;
     }
     if (!selectedRoomTypeId || !selectedRoomType) {
-      setSubmitError('Veuillez sélectionner une catégorie de chambre.');
+      setSubmitError(t('publicRoomReservation.errRoomType'));
       return;
     }
     if (!selectedRoomAvailable) {
-      setSubmitError(
-        'Cette catégorie est complète sur les dates choisies. Veuillez en sélectionner une autre.',
-      );
+      setSubmitError(t('publicRoomReservation.errSoldOut'));
       return;
     }
     if (guestName.trim().length < 2) {
-      setSubmitError('Veuillez saisir votre nom complet.');
+      setSubmitError(t('publicRoomReservation.errName'));
       return;
     }
     if (guestPhone.replace(/[^\d]/g, '').length < 6) {
-      setSubmitError('Veuillez saisir un numéro de téléphone / WhatsApp valide.');
+      setSubmitError(t('publicRoomReservation.errPhone'));
       return;
     }
     if (guestEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
-      setSubmitError('Veuillez saisir une adresse e-mail valide.');
+      setSubmitError(t('publicRoomReservation.errEmail'));
       return;
     }
     if (!acceptedPolicy) {
-      setSubmitError('Veuillez accepter les conditions de séjour pour confirmer.');
+      setSubmitError(t('publicRoomReservation.errPolicy'));
       return;
     }
 
@@ -413,16 +411,14 @@ export function PublicRoomReservationModal({
         error?: string;
       };
       if (!res.ok || !json.booking) {
-        throw new Error(
-          json.error || 'Impossible d’enregistrer votre réservation de chambre.',
-        );
+        throw new Error(json.error || t('publicRoomReservation.errBookFailed'));
       }
       setReceipt(json.booking);
     } catch (err) {
       setSubmitError(
         err instanceof Error
           ? err.message
-          : 'Erreur réseau lors de la réservation.',
+          : t('publicRoomReservation.errBookNetwork'),
       );
     } finally {
       setSubmitting(false);
@@ -454,10 +450,10 @@ export function PublicRoomReservationModal({
                 id="public-room-reservation-title"
                 className="text-base sm:text-lg font-bold tracking-tight truncate"
               >
-                Réserver une chambre dans un hôtel partenaire
+                {t('publicRoomReservation.title')}
               </h2>
               <p className="text-xs text-slate-300 truncate">
-                Disponibilités en temps réel, tarif calculé en FCFA et confirmation immédiate.
+                {t('publicRoomReservation.subtitle')}
               </p>
             </div>
           </div>
@@ -465,7 +461,7 @@ export function PublicRoomReservationModal({
             type="button"
             onClick={handleResetAndClose}
             className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-            aria-label="Fermer la fenêtre de réservation de chambre"
+            aria-label={t('publicRoomReservation.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -484,13 +480,13 @@ export function PublicRoomReservationModal({
                 </div>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#1B5B4B]">
-                    Séjour réservé
+                    {t('publicRoomReservation.bookedBadge')}
                   </p>
                   <h3 className="text-xl font-extrabold text-[#1D2623] mt-0.5">
-                    Merci {guestName}, votre chambre est réservée !
+                    {t('publicRoomReservation.bookedHeading', { name: guestName })}
                   </h3>
                   <p className="text-xs text-[#5B6662] mt-1 font-mono tabular-nums">
-                    Référence : {receipt.reference}
+                    {t('publicRoomReservation.refLine', { ref: receipt.reference })}
                   </p>
                 </div>
               </div>
@@ -498,14 +494,14 @@ export function PublicRoomReservationModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F5F5F1] border border-slate-200 text-sm">
                 <div>
                   <p className="text-xs font-semibold text-[#5B6662]">
-                    Établissement & chambre
+                    {t('publicRoomReservation.hotelAndRoom')}
                   </p>
                   <p className="font-bold text-[#1D2623] mt-0.5">
                     {receipt.hotelName}
                   </p>
                   <p className="text-xs text-[#1D2623] mt-0.5">
                     {receipt.roomTypeName ? `${receipt.roomTypeName} · ` : ''}
-                    Chambre {receipt.roomNumber}
+                    {t('publicRoomReservation.roomPrefix', { num: receipt.roomNumber })}
                   </p>
                   {detail?.address && (
                     <p className="text-xs text-[#5B6662] mt-0.5">
@@ -516,14 +512,19 @@ export function PublicRoomReservationModal({
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-[#5B6662]">
-                    Dates du séjour
+                    {t('publicRoomReservation.stayDates')}
                   </p>
                   <p className="font-bold text-[#1D2623] mt-0.5 tabular-nums">
                     {receipt.checkInDate} → {receipt.checkOutDate}
                   </p>
                   <p className="text-xs text-[#1D2623] mt-0.5 tabular-nums">
-                    {receipt.nightsCount} nuit{receipt.nightsCount > 1 ? 's' : ''} ·{' '}
-                    {HOTEL_BOARD_PLAN_LABELS[boardPlan]}
+                    {t(
+                      receipt.nightsCount > 1
+                        ? 'publicRoomReservation.nightsMany'
+                        : 'publicRoomReservation.nightsOne',
+                      { count: receipt.nightsCount },
+                    )}{' '}
+                    · {HOTEL_BOARD_PLAN_LABELS[boardPlan]}
                   </p>
                   <p className="text-xs text-[#5B6662] mt-0.5">
                     Check-in {detail?.defaultCheckInTime || '14:00'} · Check-out{' '}
@@ -535,15 +536,19 @@ export function PublicRoomReservationModal({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-[#2E8A73]/30 bg-[#2E8A73]/5">
                 <div>
                   <p className="text-xs font-semibold text-[#1D2623]">
-                    Total estimé du séjour (règlement à l’arrivée)
+                    {t('publicRoomReservation.totalOnArrival')}
                   </p>
                   <p className="text-xs text-[#5B6662] tabular-nums">
                     {receipt.discountXof && receipt.discountXof > 0
-                      ? `Remise appliquée : -${formatFcfa(receipt.discountXof)} · `
+                      ? t('publicRoomReservation.discountApplied', {
+                          amount: formatFcfa(receipt.discountXof),
+                        })
                       : ''}
                     {receipt.cityTaxTotalXof > 0
-                      ? `Inclut ${formatFcfa(receipt.cityTaxTotalXof)} de taxe de séjour`
-                      : 'Taxe de séjour non applicable'}
+                      ? t('publicRoomReservation.includesCityTax', {
+                          amount: formatFcfa(receipt.cityTaxTotalXof),
+                        })
+                      : t('publicRoomReservation.noCityTax')}
                   </p>
                 </div>
                 <p className="text-lg font-extrabold text-[#1B5B4B] tabular-nums">
@@ -558,7 +563,7 @@ export function PublicRoomReservationModal({
                     onClick={handleResetAndClose}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D2623] hover:text-[#1F6F5C] transition-colors"
                   >
-                    <span>Ouvrir la page dédiée de l’hôtel</span>
+                    <span>{t('publicRoomReservation.openHotelPage')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
                 ) : (
@@ -570,14 +575,14 @@ export function PublicRoomReservationModal({
                     onClick={handleStartNew}
                     className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#1D2623] text-xs font-semibold cursor-pointer"
                   >
-                    Nouvelle réservation
+                    {t('publicRoomReservation.newReservation')}
                   </button>
                   <button
                     type="button"
                     onClick={handleResetAndClose}
                     className="px-5 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-semibold cursor-pointer"
                   >
-                    Fermer
+                    {t('publicRoomReservation.close')}
                   </button>
                 </div>
               </div>
@@ -590,11 +595,15 @@ export function PublicRoomReservationModal({
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#1D2623] flex items-center gap-2">
                       <BedDouble className="w-4 h-4 text-[#1B5B4B]" />
-                      <span>1. Choisissez votre hôtel</span>
+                      <span>{t('publicRoomReservation.step1Title')}</span>
                     </h3>
                     <span className="text-xs text-[#5B6662] tabular-nums">
-                      {filteredProperties.length} disponible
-                      {filteredProperties.length > 1 ? 's' : ''}
+                      {t(
+                        filteredProperties.length > 1
+                          ? 'publicRoomReservation.availMany'
+                          : 'publicRoomReservation.availOne',
+                        { count: filteredProperties.length },
+                      )}
                     </span>
                   </div>
 
@@ -605,7 +614,7 @@ export function PublicRoomReservationModal({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Rechercher par nom ou ville..."
+                        placeholder={t('publicRoomReservation.searchPlaceholder')}
                         className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-[#1D2623] placeholder:text-slate-400 focus:outline-none focus:border-[#1B5B4B]"
                       />
                     </div>
@@ -613,7 +622,7 @@ export function PublicRoomReservationModal({
 
                   {loadingList ? (
                     <p className="text-xs text-[#5B6662] py-3">
-                      Chargement des hôtels partenaires…
+                      {t('publicRoomReservation.loadingHotels')}
                     </p>
                   ) : listError ? (
                     <div className="text-xs text-red-700 space-y-2 py-2">
@@ -623,12 +632,12 @@ export function PublicRoomReservationModal({
                         onClick={() => void loadProperties()}
                         className="font-semibold underline cursor-pointer"
                       >
-                        Réessayer
+                        {t('publicRoomReservation.retry')}
                       </button>
                     </div>
                   ) : filteredProperties.length === 0 ? (
                     <p className="text-xs text-[#5B6662] py-3">
-                      Aucun hôtel-restaurant ouvert à la réservation en ligne actuellement.
+                      {t('publicRoomReservation.noHotels')}
                     </p>
                   ) : (
                     <div className="space-y-2 max-h-44 overflow-y-auto pr-0.5">
@@ -661,7 +670,7 @@ export function PublicRoomReservationModal({
                               </div>
                               <div className="text-right shrink-0">
                                 <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#5B6662]">
-                                  À partir de
+                                  {t('publicRoomReservation.fromLabel')}
                                 </span>
                                 <span className="text-sm font-extrabold text-[#1D2623] tabular-nums">
                                   {formatFcfa(p.minRateXof)}
@@ -675,11 +684,21 @@ export function PublicRoomReservationModal({
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>
-                                {p.totalRooms} chambre{p.totalRooms > 1 ? 's' : ''}
+                                {t(
+                                  p.totalRooms > 1
+                                    ? 'publicRoomReservation.roomsMany'
+                                    : 'publicRoomReservation.roomsOne',
+                                  { count: p.totalRooms },
+                                )}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>
-                                {p.roomTypesCount} catégorie{p.roomTypesCount > 1 ? 's' : ''}
+                                {t(
+                                  p.roomTypesCount > 1
+                                    ? 'publicRoomReservation.categoriesMany'
+                                    : 'publicRoomReservation.categoriesOne',
+                                  { count: p.roomTypesCount },
+                                )}
                               </span>
                             </p>
                           </button>
@@ -693,7 +712,7 @@ export function PublicRoomReservationModal({
                 <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#1D2623]">
-                      2. Choisissez votre catégorie
+                      {t('publicRoomReservation.step2Title')}
                     </h3>
                     {detail && (
                       <Link
@@ -701,7 +720,7 @@ export function PublicRoomReservationModal({
                         onClick={handleResetAndClose}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1B5B4B] hover:underline whitespace-nowrap"
                       >
-                        <span>Page dédiée</span>
+                        <span>{t('publicRoomReservation.dedicatedPage')}</span>
                         <ExternalLink className="w-3 h-3" />
                       </Link>
                     )}
@@ -709,13 +728,13 @@ export function PublicRoomReservationModal({
 
                   {loadingDetail ? (
                     <p className="text-xs text-[#5B6662] py-4">
-                      Vérification des disponibilités…
+                      {t('publicRoomReservation.checkingAvail')}
                     </p>
                   ) : detailError ? (
                     <p className="text-xs text-red-700 py-2">{detailError}</p>
                   ) : !detail || detail.roomTypes.length === 0 ? (
                     <p className="text-xs text-[#5B6662] py-4">
-                      Sélectionnez un établissement pour voir ses chambres.
+                      {t('publicRoomReservation.selectHotelPrompt')}
                     </p>
                   ) : (
                     <div className="space-y-2.5 max-h-[36vh] overflow-y-auto pr-0.5">
@@ -756,14 +775,18 @@ export function PublicRoomReservationModal({
                                 <p className="text-sm font-extrabold text-[#1D2623] tabular-nums">
                                   {formatFcfa(rt.baseRateXof)}
                                 </p>
-                                <p className="text-[10px] text-[#5B6662]">/ nuit</p>
+                                <p className="text-[10px] text-[#5B6662]">
+                                  {t('publicRoomReservation.perNight')}
+                                </p>
                               </div>
                             </div>
                             <div className="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#5B6662] tabular-nums">
                               <span className="inline-flex items-center gap-1">
                                 <Users className="w-3 h-3" />
-                                {rt.capacityAdults} ad.
-                                {rt.capacityChildren > 0 ? ` + ${rt.capacityChildren} enf.` : ''}
+                                {t('publicRoomReservation.occAdults', { count: rt.capacityAdults })}
+                                {rt.capacityChildren > 0
+                                  ? t('publicRoomReservation.occChildren', { count: rt.capacityChildren })
+                                  : ''}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span
@@ -774,8 +797,13 @@ export function PublicRoomReservationModal({
                                 }
                               >
                                 {soldOut
-                                  ? 'Complet sur ces dates'
-                                  : `${avail} libre${avail > 1 ? 's' : ''}`}
+                                  ? t('publicRoomReservation.soldOut')
+                                  : t(
+                                      avail > 1
+                                        ? 'publicRoomReservation.freeMany'
+                                        : 'publicRoomReservation.freeOne',
+                                      { count: avail },
+                                    )}
                               </span>
                               {rt.amenities.length > 0 && (
                                 <>
@@ -803,18 +831,23 @@ export function PublicRoomReservationModal({
                   <div>
                     <h3 className="text-sm font-bold text-[#1D2623] flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-[#1F6F5C]" />
-                      <span>3. Dates, voyageurs & coordonnées</span>
+                      <span>{t('publicRoomReservation.step3Title')}</span>
                     </h3>
                     <p className="text-xs text-[#5B6662] mt-0.5">
                       {detail
                         ? `${detail.hotelName}${selectedRoomType ? ` · ${selectedRoomType.name}` : ''}`
-                        : 'Sélectionnez un établissement à gauche'}
+                        : t('publicRoomReservation.selectLeftPrompt')}
                     </p>
                   </div>
                   {quote && (
                     <div className="text-right">
                       <p className="text-[11px] text-[#5B6662] tabular-nums">
-                        {quote.nightsCount} nuit{quote.nightsCount > 1 ? 's' : ''} estimées
+                        {t(
+                          quote.nightsCount > 1
+                            ? 'publicRoomReservation.estNightsMany'
+                            : 'publicRoomReservation.estNightsOne',
+                          { count: quote.nightsCount },
+                        )}
                       </p>
                       <p className="text-base font-extrabold text-[#1F6F5C] tabular-nums">
                         {formatFcfa(quote.totalXof)}
@@ -827,7 +860,7 @@ export function PublicRoomReservationModal({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Arrivée *
+                      {t('publicRoomReservation.arrivalLabel')}
                     </label>
                     <input
                       type="date"
@@ -849,7 +882,7 @@ export function PublicRoomReservationModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Départ *
+                      {t('publicRoomReservation.departureLabel')}
                     </label>
                     <input
                       type="date"
@@ -862,7 +895,7 @@ export function PublicRoomReservationModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Adultes *
+                      {t('publicRoomReservation.adultsLabel')}
                     </label>
                     <input
                       type="number"
@@ -879,7 +912,7 @@ export function PublicRoomReservationModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Enfants
+                      {t('publicRoomReservation.childrenLabel')}
                     </label>
                     <input
                       type="number"
@@ -899,7 +932,7 @@ export function PublicRoomReservationModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Formule / Pension
+                      {t('publicRoomReservation.boardPlanLabel')}
                     </label>
                     <select
                       value={boardPlan}
@@ -918,13 +951,13 @@ export function PublicRoomReservationModal({
                   <div>
                     <label className="flex items-center gap-1 text-xs font-semibold text-[#1D2623] mb-1">
                       <Tag className="w-3.5 h-3.5 text-[#1F6F5C]" />
-                      <span>Code promo (optionnel)</span>
+                      <span>{t('publicRoomReservation.promoLabel')}</span>
                     </label>
                     <input
                       type="text"
                       value={promoCode}
                       onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                      placeholder="EX. BIENVENUE10"
+                      placeholder={t('publicRoomReservation.promoPlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
@@ -934,13 +967,20 @@ export function PublicRoomReservationModal({
                 {(quote || loadingQuote) && (
                   <div className="rounded-xl bg-[#F5F5F1] border border-slate-200 p-3.5 space-y-1.5 text-xs">
                     {loadingQuote && !quote ? (
-                      <p className="text-[#5B6662]">Calcul du tarif en cours…</p>
+                      <p className="text-[#5B6662]">
+                        {t('publicRoomReservation.calculatingQuote')}
+                      </p>
                     ) : quote ? (
                       <>
                         <div className="flex justify-between gap-2">
                           <span className="text-[#526071] tabular-nums">
-                            {quote.nightsCount} nuit{quote.nightsCount > 1 ? 's' : ''} ×{' '}
-                            {formatFcfa(quote.avgNightlyRateXof)}
+                            {t(
+                              quote.nightsCount > 1
+                                ? 'publicRoomReservation.nightsMany'
+                                : 'publicRoomReservation.nightsOne',
+                              { count: quote.nightsCount },
+                            )}{' '}
+                            × {formatFcfa(quote.avgNightlyRateXof)}
                           </span>
                           <span className="font-semibold text-[#1D2623] tabular-nums">
                             {formatFcfa(quote.subtotalXof)}
@@ -948,7 +988,7 @@ export function PublicRoomReservationModal({
                         </div>
                         {quote.discountXof > 0 && (
                           <div className="flex justify-between gap-2 text-[#1B5B4B]">
-                            <span>Remise / Promo</span>
+                            <span>{t('publicRoomReservation.discountPromo')}</span>
                             <span className="font-semibold tabular-nums">
                               -{formatFcfa(quote.discountXof)}
                             </span>
@@ -956,14 +996,14 @@ export function PublicRoomReservationModal({
                         )}
                         {quote.cityTaxTotalXof > 0 && (
                           <div className="flex justify-between gap-2 text-[#5B6662]">
-                            <span>Taxe de séjour</span>
+                            <span>{t('publicRoomReservation.cityTax')}</span>
                             <span className="tabular-nums">
                               {formatFcfa(quote.cityTaxTotalXof)}
                             </span>
                           </div>
                         )}
                         <div className="flex justify-between gap-2 pt-1.5 border-t border-slate-200 text-sm font-extrabold text-[#1D2623]">
-                          <span>Total estimé (payable à l’hôtel)</span>
+                          <span>{t('publicRoomReservation.totalPayableAtHotel')}</span>
                           <span className="tabular-nums">{formatFcfa(quote.totalXof)}</span>
                         </div>
                       </>
@@ -975,20 +1015,20 @@ export function PublicRoomReservationModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Nom complet *
+                      {t('publicRoomReservation.fullNameLabel')}
                     </label>
                     <input
                       type="text"
                       required
                       value={guestName}
                       onChange={(e) => setGuestName(e.target.value)}
-                      placeholder="Ex: Kouadio Jean-Luc"
+                      placeholder={t('publicRoomReservation.fullNamePlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Téléphone / WhatsApp *
+                      {t('publicRoomReservation.phoneLabel')}
                     </label>
                     <input
                       type="tel"
@@ -1001,25 +1041,25 @@ export function PublicRoomReservationModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Adresse e-mail (optionnel)
+                      {t('publicRoomReservation.emailLabel')}
                     </label>
                     <input
                       type="email"
                       value={guestEmail}
                       onChange={(e) => setGuestEmail(e.target.value)}
-                      placeholder="vous@exemple.ci"
+                      placeholder={t('publicRoomReservation.emailPlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                      Demandes particulières (optionnel)
+                      {t('publicRoomReservation.notesLabel')}
                     </label>
                     <input
                       type="text"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Heure d’arrivée estimée, lit bébé, étage calme..."
+                      placeholder={t('publicRoomReservation.notesPlaceholder')}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#1D2623] focus:outline-none focus:border-[#1F6F5C]"
                     />
                   </div>
@@ -1032,12 +1072,13 @@ export function PublicRoomReservationModal({
                       <ShieldCheck className="w-4 h-4 text-[#1B5B4B] shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
                         <p className="text-xs font-bold text-[#1D2623]">
-                          Conditions de séjour · Check-in {detail.defaultCheckInTime} / Check-out{' '}
-                          {detail.defaultCheckOutTime}
+                          {t('publicRoomReservation.policyTitle', {
+                            checkIn: detail.defaultCheckInTime,
+                            checkOut: detail.defaultCheckOutTime,
+                          })}
                         </p>
                         <p className="text-xs text-[#5B6662] leading-relaxed">
-                          {detail.cancellationPolicy ||
-                            'Règlement directement à la réception lors de votre arrivée. Merci de prévenir en cas de modification ou d’annulation.'}
+                          {detail.cancellationPolicy || t('publicRoomReservation.defaultPolicy')}
                         </p>
                       </div>
                     </div>
@@ -1049,7 +1090,7 @@ export function PublicRoomReservationModal({
                         className="mt-0.5"
                       />
                       <span>
-                        J’accepte les conditions de réservation de{' '}
+                        {t('publicRoomReservation.acceptPrefix')}
                         <strong>{detail.hotelName}</strong>.
                       </span>
                     </label>
@@ -1071,7 +1112,7 @@ export function PublicRoomReservationModal({
                     onClick={handleResetAndClose}
                     className="px-4 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-[#5B6662] hover:text-[#1D2623] cursor-pointer"
                   >
-                    Annuler
+                    {t('publicRoomReservation.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -1080,10 +1121,12 @@ export function PublicRoomReservationModal({
                     className="px-6 py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap tabular-nums"
                   >
                     {submitting
-                      ? 'Confirmation en cours…'
+                      ? t('publicRoomReservation.submitting')
                       : quote
-                        ? `Confirmer (${formatFcfa(quote.totalXof)})`
-                        : 'Confirmer la réservation'}
+                        ? t('publicRoomReservation.confirmWithTotal', {
+                            amount: formatFcfa(quote.totalXof),
+                          })
+                        : t('publicRoomReservation.confirmBtn')}
                   </button>
                 </div>
               </form>

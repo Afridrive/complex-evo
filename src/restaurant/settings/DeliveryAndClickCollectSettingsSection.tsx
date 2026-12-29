@@ -10,6 +10,7 @@ import {
   Trash2,
   Truck,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useToast } from '../../components/Toast';
 import { parseIntInput, preventDecimalKeyDown } from '../../utils/format';
 import type { DeliveryZone, Restaurant } from '../../types';
@@ -23,6 +24,7 @@ export function DeliveryAndClickCollectSettingsSection({
   resto,
   onChangeResto,
 }: DeliveryAndClickCollectSettingsSectionProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [newPickupSlot, setNewPickupSlot] = useState('');
 
@@ -35,10 +37,10 @@ export function DeliveryAndClickCollectSettingsSection({
             <Store className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
             <div>
               <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-                Vitrine Click & Collect & Livraison en ligne
+                {t('deliverySettings.title')}
               </h3>
               <p className="text-xs text-[var(--rm-ink-muted)]">
-                Permet aux clients hors-salle de commander sans QR de table avec paiement en ligne.
+                {t('deliverySettings.subtitle')}
               </p>
             </div>
           </div>
@@ -48,18 +50,18 @@ export function DeliveryAndClickCollectSettingsSection({
               onClick={() => {
                 const url = `${window.location.origin}/c/${resto.slug}`;
                 void navigator.clipboard?.writeText(url);
-                notify('Lien vitrine copié.', 'success');
+                notify(t('deliverySettings.linkCopied'), 'success');
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
             >
               <Copy className="w-3 h-3" />
-              <span>Copier le lien</span>
+              <span>{t('deliverySettings.copyLink')}</span>
             </button>
             <Link
               to={`/c/${resto.slug}`}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1F6F5C]/10 text-[#1F6F5C] dark:text-[#56C0A6] text-xs font-semibold"
             >
-              <span>Ouvrir /c/{resto.slug}</span>
+              <span>{t('deliverySettings.openSlug', { slug: resto.slug })}</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
@@ -74,7 +76,7 @@ export function DeliveryAndClickCollectSettingsSection({
                 onChangeResto({ ...resto, storefrontEnabled: e.target.checked })
               }
             />
-            <span>Vitrine publique Click & Collect active</span>
+            <span>{t('deliverySettings.storefrontActiveLabel')}</span>
           </label>
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--rm-ink)] cursor-pointer">
             <input
@@ -84,7 +86,7 @@ export function DeliveryAndClickCollectSettingsSection({
                 onChangeResto({ ...resto, deliveryEnabled: e.target.checked })
               }
             />
-            <span>Livraison activée</span>
+            <span>{t('deliverySettings.deliveryEnabledLabel')}</span>
           </label>
         </div>
 
@@ -93,11 +95,10 @@ export function DeliveryAndClickCollectSettingsSection({
             <Truck className="w-4 h-4 text-[#23725E] dark:text-[#56C0A6]" />
             <div>
               <h4 className="text-xs font-bold text-[var(--rm-ink)]">
-                Calcul dynamique par distance Google Maps
+                {t('deliverySettings.mapsTitle')}
               </h4>
               <p className="text-[11px] text-[var(--rm-ink-muted)]">
-                Formule appliquée entre votre établissement et l’adresse du client :
-                Frais de base + (Distance km × Tarif/km), arrondi à 50 FCFA.
+                {t('deliverySettings.mapsSubtitle')}
               </p>
             </div>
           </div>
@@ -106,12 +107,12 @@ export function DeliveryAndClickCollectSettingsSection({
             <div>
               <label className="flex items-center gap-1 text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
                 <MapPin className="w-3 h-3 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                <span>Latitude restaurant (GPS)</span>
+                <span>{t('deliverySettings.latitudeLabel')}</span>
               </label>
               <input
                 type="number"
                 step="0.000001"
-                placeholder="Ex: 5.2917"
+                placeholder={t('deliverySettings.latitudePlaceholder')}
                 data-testid="settings-latitude-input"
                 value={resto.latitude ?? ''}
                 onChange={(e) =>
@@ -127,12 +128,12 @@ export function DeliveryAndClickCollectSettingsSection({
             <div>
               <label className="flex items-center gap-1 text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
                 <MapPin className="w-3 h-3 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                <span>Longitude restaurant (GPS)</span>
+                <span>{t('deliverySettings.longitudeLabel')}</span>
               </label>
               <input
                 type="number"
                 step="0.000001"
-                placeholder="Ex: -3.9969"
+                placeholder={t('deliverySettings.longitudePlaceholder')}
                 data-testid="settings-longitude-input"
                 value={resto.longitude ?? ''}
                 onChange={(e) =>
@@ -150,7 +151,7 @@ export function DeliveryAndClickCollectSettingsSection({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
-                Frais de base (FCFA)
+                {t('deliverySettings.baseFeeLabel')}
               </label>
               <input
                 type="number"
@@ -171,7 +172,7 @@ export function DeliveryAndClickCollectSettingsSection({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
-                Tarif par km (FCFA)
+                {t('deliverySettings.perKmLabel')}
               </label>
               <input
                 type="number"
@@ -192,7 +193,7 @@ export function DeliveryAndClickCollectSettingsSection({
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
-                Distance max (km)
+                {t('deliverySettings.maxKmLabel')}
               </label>
               <input
                 type="number"
@@ -216,14 +217,14 @@ export function DeliveryAndClickCollectSettingsSection({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[var(--rm-ink)]">
-              Zones & tarifs de livraison (repli)
+              {t('deliverySettings.fallbackZonesTitle')}
             </span>
             <button
               type="button"
               onClick={() => {
                 const nextZone: DeliveryZone = {
                   id: `zone_${Date.now()}`,
-                  name: 'Nouvelle zone',
+                  name: t('deliverySettings.defaultZoneName'),
                   feeXof: 1500,
                   minOrderXof: 5000,
                 };
@@ -235,7 +236,7 @@ export function DeliveryAndClickCollectSettingsSection({
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer"
             >
               <Plus className="w-3 h-3" />
-              <span>Ajouter une zone</span>
+              <span>{t('deliverySettings.addZoneBtn')}</span>
             </button>
           </div>
           {(resto.deliveryZones || []).map((z, idx) => (
@@ -251,7 +252,7 @@ export function DeliveryAndClickCollectSettingsSection({
                     ),
                   })
                 }
-                placeholder="Nom zone"
+                placeholder={t('deliverySettings.zoneNamePlaceholder')}
                 className="col-span-5 px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
               />
               <input
@@ -271,7 +272,7 @@ export function DeliveryAndClickCollectSettingsSection({
                     ),
                   })
                 }
-                placeholder="Frais (FCFA)"
+                placeholder={t('deliverySettings.zoneFeePlaceholder')}
                 className="col-span-3 px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs tabular-nums"
               />
               <input
@@ -294,7 +295,7 @@ export function DeliveryAndClickCollectSettingsSection({
                     ),
                   })
                 }
-                placeholder="Min (FCFA)"
+                placeholder={t('deliverySettings.zoneMinPlaceholder')}
                 className="col-span-3 px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs tabular-nums"
               />
               <button
@@ -308,7 +309,7 @@ export function DeliveryAndClickCollectSettingsSection({
                   })
                 }
                 className="col-span-1 p-1.5 text-[#C24B4B] cursor-pointer"
-                aria-label="Supprimer zone"
+                aria-label={t('deliverySettings.deleteZoneAria')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -318,7 +319,7 @@ export function DeliveryAndClickCollectSettingsSection({
 
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-[var(--rm-ink)]">
-            Créneaux de retrait Click & Collect
+            {t('deliverySettings.pickupSlotsTitle')}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {(resto.pickupSlots || []).map((slot, idx) => (
@@ -338,7 +339,7 @@ export function DeliveryAndClickCollectSettingsSection({
                     })
                   }
                   className="text-[#C24B4B] cursor-pointer"
-                  aria-label="Retirer créneau"
+                  aria-label={t('deliverySettings.removeSlotAria')}
                 >
                   ×
                 </button>
@@ -348,7 +349,7 @@ export function DeliveryAndClickCollectSettingsSection({
           <div className="flex gap-2">
             <input
               type="text"
-              placeholder="Ex: 19:30 - 20:00"
+              placeholder={t('deliverySettings.slotPlaceholder')}
               value={newPickupSlot}
               onChange={(e) => setNewPickupSlot(e.target.value)}
               className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
@@ -366,7 +367,7 @@ export function DeliveryAndClickCollectSettingsSection({
               }}
               className="px-3 py-1.5 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
             >
-              Ajouter créneau
+              {t('deliverySettings.addSlotBtn')}
             </button>
           </div>
         </div>
@@ -379,10 +380,10 @@ export function DeliveryAndClickCollectSettingsSection({
             <Gift className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
             <div>
               <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-                Programme de fidélité clients
+                {t('deliverySettings.loyaltyTitle')}
               </h3>
               <p className="text-xs text-[var(--rm-ink-muted)]">
-                Cumul automatique sur le numéro de téléphone et conversion en remise.
+                {t('deliverySettings.loyaltySubtitle')}
               </p>
             </div>
           </div>
@@ -394,13 +395,13 @@ export function DeliveryAndClickCollectSettingsSection({
                 onChangeResto({ ...resto, loyaltyEnabled: e.target.checked })
               }
             />
-            <span>Actif</span>
+            <span>{t('deliverySettings.loyaltyActive')}</span>
           </label>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
-              Points gagnés par tranche de 1 000 FCFA
+              {t('deliverySettings.loyaltyPointsLabel')}
             </label>
             <input
               type="number"
@@ -426,7 +427,7 @@ export function DeliveryAndClickCollectSettingsSection({
           </div>
           <div>
             <label className="block text-[11px] font-semibold text-[var(--rm-ink)] mb-1">
-              Valeur d’un point à l’échange (FCFA)
+              {t('deliverySettings.loyaltyValueLabel')}
             </label>
             <input
               type="number"

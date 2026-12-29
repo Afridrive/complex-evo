@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, ShieldOff, X } from 'lucide-react';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -33,6 +34,8 @@ export function HotelRoomPlanningPanel({
   loading = false,
   onRefresh,
 }: HotelRoomPlanningPanelProps) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('en') ? 'en-US' : 'fr-FR';
   const navigate = useNavigate();
   const { can } = useAuth();
   const { notify } = useToast();
@@ -43,7 +46,7 @@ export function HotelRoomPlanningPanel({
     roomId: '',
     startDate: todayIsoDate(),
     endDate: addDaysIsoDate(todayIsoDate(), 2),
-    reason: 'Maintenance / blocage',
+    reason: t('hotelPlanning.defaultBlockReason'),
   });
   const [busy, setBusy] = useState(false);
 
@@ -79,7 +82,7 @@ export function HotelRoomPlanningPanel({
 
   const weekdayShort = (iso: string) => {
     const dt = new Date(`${iso}T00:00:00Z`);
-    return dt.toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' }).slice(0, 3);
+    return dt.toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' }).slice(0, 3);
   };
 
   const handleCreateBlock = async (e: React.FormEvent) => {
@@ -90,11 +93,11 @@ export function HotelRoomPlanningPanel({
         method: 'POST',
         body: JSON.stringify(blockForm),
       });
-      notify('Chambre bloquée sur la période sélectionnée.', 'success');
+      notify(t('hotelPlanning.blockSuccess'), 'success');
       setBlockModalOpen(false);
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Impossible de bloquer la chambre.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelPlanning.blockError'), 'error');
     } finally {
       setBusy(false);
     }
@@ -106,10 +109,10 @@ export function HotelRoomPlanningPanel({
       await apiFetch(`/api/restaurant/hotel/room-blocks/${block.id}/release`, {
         method: 'POST',
       });
-      notify('Blocage levé : chambre à nouveau planifiable.', 'success');
+      notify(t('hotelPlanning.releaseSuccess'), 'success');
       onRefresh();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Impossible de lever le blocage.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelPlanning.releaseError'), 'error');
     } finally {
       setBusy(false);
     }
@@ -121,7 +124,7 @@ export function HotelRoomPlanningPanel({
       roomId: roomId || rooms[0]?.id || '',
       startDate: baseStart,
       endDate: addDaysIsoDate(baseStart, 2),
-      reason: 'Maintenance / blocage',
+      reason: t('hotelPlanning.defaultBlockReason'),
     });
     setBlockModalOpen(true);
   };
@@ -133,19 +136,19 @@ export function HotelRoomPlanningPanel({
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[var(--rm-ink-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-[#2E8A73]" />
-              En séjour
+              {t('hotelPlanning.legendCheckedIn')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />
-              Réservée
+              {t('hotelPlanning.legendReserved')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />
-              Bloquée
+              {t('hotelPlanning.legendBlocked')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-slate-400" />
-              Clôturée
+              {t('hotelPlanning.legendCheckedOut')}
             </span>
           </div>
           <button
@@ -154,7 +157,7 @@ export function HotelRoomPlanningPanel({
             className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span>Bloquer une chambre</span>
+            <span>{t('hotelPlanning.blockRoom')}</span>
           </button>
         </div>
       )}
@@ -164,7 +167,7 @@ export function HotelRoomPlanningPanel({
           <thead>
             <tr className="bg-[var(--rm-surface-soft)] border-b border-[var(--rm-border)]">
               <th className="sticky left-0 z-10 bg-[var(--rm-surface-soft)] px-3 py-2.5 text-left font-extrabold text-[var(--rm-ink)] border-r border-[var(--rm-border)] w-44">
-                Chambre
+                {t('hotelPlanning.roomHeader')}
               </th>
               {days.map((d) => {
                 const isToday = d === today;
@@ -193,7 +196,7 @@ export function HotelRoomPlanningPanel({
                   colSpan={daysVisible + 1}
                   className="px-4 py-10 text-center text-[var(--rm-ink-muted)]"
                 >
-                  Chargement du planning...
+                  {t('hotelPlanning.loading')}
                 </td>
               </tr>
             ) : rooms.length === 0 ? (
@@ -202,12 +205,12 @@ export function HotelRoomPlanningPanel({
                   colSpan={daysVisible + 1}
                   className="px-4 py-10 text-center text-[var(--rm-ink-muted)]"
                 >
-                  Aucune chambre configurée.{' '}
+                  {t('hotelPlanning.noRooms')}{' '}
                   <Link
                     to="/app/hotel/rooms"
                     className="text-[#2E8A73] dark:text-[#56C0A6] font-bold underline"
                   >
-                    Créer vos chambres
+                    {t('hotelPlanning.createRooms')}
                   </Link>
                 </td>
               </tr>
@@ -216,25 +219,25 @@ export function HotelRoomPlanningPanel({
                 <tr key={room.id} className="hover:bg-[var(--rm-surface-soft)]/30">
                   <td className="sticky left-0 z-10 bg-[var(--rm-surface)] px-3 py-2.5 border-r border-[var(--rm-border)]">
                     <div className="font-extrabold text-[var(--rm-ink)]">
-                      Ch. {room.number}
+                      {t('hotelPlanning.roomShort', { number: room.number })}
                       {room.status === 'MAINTENANCE' && (
                         <span className="ml-1.5 rounded bg-rose-500/15 px-1 py-0.5 text-[9px] font-bold text-rose-700 dark:text-rose-300">
-                          MAINT.
+                          {t('hotelPlanning.badgeMaint')}
                         </span>
                       )}
                       {room.status === 'DIRTY' && (
                         <span className="ml-1.5 rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300">
-                          À NET.
+                          {t('hotelPlanning.badgeDirty')}
                         </span>
                       )}
                       {room.status === 'CLEANING' && (
                         <span className="ml-1.5 rounded bg-sky-500/15 px-1 py-0.5 text-[9px] font-bold text-sky-700 dark:text-sky-300">
-                          MÉNAGE
+                          {t('hotelPlanning.badgeCleaning')}
                         </span>
                       )}
                     </div>
                     <div className="text-[10px] text-[var(--rm-ink-muted)] truncate">
-                      {room.roomTypeName || 'Standard'} • {room.floor || 'RDC'}
+                      {room.roomTypeName || t('hotelPlanning.defaultRoomType')} • {room.floor || t('hotelPlanning.defaultFloor')}
                     </div>
                   </td>
                   {days.map((d) => {
@@ -255,7 +258,7 @@ export function HotelRoomPlanningPanel({
                             type="button"
                             disabled={busy || !canWrite}
                             onClick={() => void handleReleaseBlock(block)}
-                            title={`Bloquée : ${block.reason} (${formatShortDateFr(block.startDate)} → ${formatShortDateFr(block.endDate)})${canWrite ? ' — cliquer pour lever' : ''}`}
+                            title={`${t('hotelPlanning.blockedTitle', { reason: block.reason, start: formatShortDateFr(block.startDate), end: formatShortDateFr(block.endDate) })}${canWrite ? t('hotelPlanning.clickToRelease') : ''}`}
                             className="h-9 w-full rounded-md border border-rose-600 bg-rose-500/90 px-1.5 text-left text-[10px] font-bold leading-tight text-white overflow-hidden hover:bg-rose-600 disabled:cursor-default cursor-pointer"
                           >
                             {isStart ? (
@@ -286,7 +289,7 @@ export function HotelRoomPlanningPanel({
                                 `/app/hotel/stays?new=1&roomId=${encodeURIComponent(room.id)}&checkIn=${d}`,
                               )
                             }
-                            title={`Réserver ch. ${room.number} dès le ${formatShortDateFr(d)}`}
+                            title={t('hotelPlanning.bookRoomTitle', { number: room.number, date: formatShortDateFr(d) })}
                             className="h-9 w-full rounded-md border border-transparent hover:border-[#2E8A73]/50 hover:bg-[#2E8A73]/10 text-[10px] text-transparent hover:text-[#1B5B4B] dark:hover:text-[#5EEAD4] font-bold transition-colors cursor-pointer"
                           >
                             +
@@ -306,7 +309,7 @@ export function HotelRoomPlanningPanel({
                         <button
                           type="button"
                           onClick={() => navigate(`/app/hotel/stays?stayId=${stay.id}`)}
-                          title={`${stay.guestName} • ${HOTEL_STAY_STATUS_LABELS[stay.status]} • ${formatShortDateFr(stay.checkInDate)} → ${formatShortDateFr(stay.checkOutDate)} • ${formatFcfa(stay.totalChargesXof)}`}
+                          title={`${stay.guestName} • ${t(`hotelEnums.stayStatus.${stay.status}`, { defaultValue: HOTEL_STAY_STATUS_LABELS[stay.status] })} • ${formatShortDateFr(stay.checkInDate)} → ${formatShortDateFr(stay.checkOutDate)} • ${formatFcfa(stay.totalChargesXof)}`}
                           className={`h-9 w-full rounded-md border px-1.5 text-left text-[10px] font-bold leading-tight overflow-hidden transition-opacity hover:opacity-90 cursor-pointer ${barStyle(stay)}`}
                         >
                           {isStart ? (
@@ -337,7 +340,7 @@ export function HotelRoomPlanningPanel({
         <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/20 p-3 space-y-2">
           <div className="text-xs font-extrabold text-rose-800 dark:text-rose-200 flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5" />
-            <span>Périodes bloquées actives</span>
+            <span>{t('hotelPlanning.activeBlocksTitle')}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {blocks
@@ -350,7 +353,7 @@ export function HotelRoomPlanningPanel({
                     className="inline-flex items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-[var(--rm-surface)] px-3 py-1.5 text-[11px]"
                   >
                     <span className="font-bold text-[var(--rm-ink)]">
-                      Ch. {b.roomNumber || room?.number || '?'}
+                      {t('hotelPlanning.roomShort', { number: b.roomNumber || room?.number || '?' })}
                     </span>
                     <span className="text-[var(--rm-ink-muted)] tabular-nums">
                       {formatShortDateFr(b.startDate)} → {formatShortDateFr(b.endDate)}
@@ -366,7 +369,7 @@ export function HotelRoomPlanningPanel({
                         className="inline-flex items-center gap-1 rounded-lg bg-rose-100 dark:bg-rose-900/40 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-200 hover:bg-rose-200 cursor-pointer"
                       >
                         <ShieldOff className="w-3 h-3" />
-                        <span>Lever</span>
+                        <span>{t('hotelPlanning.release')}</span>
                       </button>
                     )}
                   </div>
@@ -382,7 +385,7 @@ export function HotelRoomPlanningPanel({
           <div className="w-full max-w-md rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--rm-border)]">
               <h3 className="text-sm font-extrabold text-[var(--rm-ink)]">
-                Bloquer une chambre
+                {t('hotelPlanning.modalTitle')}
               </h3>
               <button
                 type="button"
@@ -395,7 +398,7 @@ export function HotelRoomPlanningPanel({
             <form onSubmit={handleCreateBlock} className="p-5 space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Chambre
+                  {t('hotelPlanning.roomLabel')}
                 </label>
                 <select
                   required
@@ -405,7 +408,7 @@ export function HotelRoomPlanningPanel({
                 >
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>
-                      Ch. {r.number} — {r.roomTypeName}
+                      {t('hotelPlanning.roomShort', { number: r.number })} — {r.roomTypeName}
                     </option>
                   ))}
                 </select>
@@ -413,7 +416,7 @@ export function HotelRoomPlanningPanel({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Début
+                    {t('hotelPlanning.startLabel')}
                   </label>
                   <input
                     required
@@ -425,7 +428,7 @@ export function HotelRoomPlanningPanel({
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                    Fin (exclusive)
+                    {t('hotelPlanning.endLabel')}
                   </label>
                   <input
                     required
@@ -438,14 +441,14 @@ export function HotelRoomPlanningPanel({
               </div>
               <div>
                 <label className="block font-semibold text-[var(--rm-ink)] mb-1">
-                  Motif du blocage
+                  {t('hotelPlanning.reasonLabel')}
                 </label>
                 <input
                   required
                   type="text"
                   value={blockForm.reason}
                   onChange={(e) => setBlockForm({ ...blockForm, reason: e.target.value })}
-                  placeholder="Ex. Travaux climatisation, peinture..."
+                  placeholder={t('hotelPlanning.reasonPlaceholder')}
                   className="w-full rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-soft)] px-3 py-2 text-[var(--rm-ink)]"
                 />
               </div>
@@ -455,14 +458,14 @@ export function HotelRoomPlanningPanel({
                   onClick={() => setBlockModalOpen(false)}
                   className="rounded-xl border border-[var(--rm-border)] px-4 py-2 font-semibold text-[var(--rm-ink)] cursor-pointer"
                 >
-                  Annuler
+                  {t('hotelPlanning.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
                   className="rounded-xl bg-rose-600 px-4 py-2 font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                 >
-                  {busy ? 'Blocage…' : 'Confirmer le blocage'}
+                  {busy ? t('hotelPlanning.blocking') : t('hotelPlanning.confirmBlock')}
                 </button>
               </div>
             </form>

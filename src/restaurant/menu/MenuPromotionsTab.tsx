@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../services/api';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useToast } from '../../components/Toast';
@@ -25,6 +26,7 @@ export function MenuPromotionsTab({
   errorGenericText,
   canWrite,
 }: MenuPromotionsTabProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [pendingDelete, setPendingDelete] = useState<Promotion | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -59,7 +61,7 @@ export function MenuPromotionsTab({
           maxUses: promoForm.maxUses ? Number(promoForm.maxUses) : null,
         }),
       });
-      notify('Promotion enregistrée.', 'success');
+      notify(t('menuPromotions.savedToast'), 'success');
       onCloseForm();
       setPromoForm({
         name: '',
@@ -96,7 +98,7 @@ export function MenuPromotionsTab({
       setDeleting(true);
       await apiFetch(`/api/restaurant/promotions/${id}`, { method: 'DELETE' });
       setPendingDelete(null);
-      notify('Promotion supprimée.', 'info');
+      notify(t('menuPromotions.deletedToast'), 'info');
       onReload();
     } catch (err) {
       notify(err instanceof Error ? err.message : errorGenericText, 'error');
@@ -113,22 +115,26 @@ export function MenuPromotionsTab({
           className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5 space-y-4"
         >
           <h2 className="text-sm font-bold text-[var(--rm-ink)]">
-            Créer une règle Happy Hour ou un code promotionnel
+            {t('menuPromotions.formTitle')}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold mb-1">Libellé *</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.labelRequired')}
+              </label>
               <input
                 required
                 type="text"
-                placeholder="Ex: Happy Hour Cocktails"
+                placeholder={t('menuPromotions.labelPlaceholder')}
                 value={promoForm.name}
                 onChange={(e) => setPromoForm({ ...promoForm, name: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Type</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.typeLabel')}
+              </label>
               <select
                 value={promoForm.promoType}
                 onChange={(e) =>
@@ -139,17 +145,19 @@ export function MenuPromotionsTab({
                 }
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
               >
-                <option value="HAPPY_HOUR">Happy Hour (plage horaire)</option>
-                <option value="PROMO_CODE">Code Promo client</option>
+                <option value="HAPPY_HOUR">{t('menuPromotions.typeHappyHour')}</option>
+                <option value="PROMO_CODE">{t('menuPromotions.typePromoCode')}</option>
               </select>
             </div>
             {promoForm.promoType === 'PROMO_CODE' ? (
               <div>
-                <label className="block text-xs font-semibold mb-1">Code Promo *</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {t('menuPromotions.codeRequired')}
+                </label>
                 <input
                   required
                   type="text"
-                  placeholder="EX: WEEKEND15"
+                  placeholder={t('menuPromotions.codePlaceholder')}
                   value={promoForm.code}
                   onChange={(e) =>
                     setPromoForm({ ...promoForm, code: e.target.value.toUpperCase() })
@@ -159,13 +167,15 @@ export function MenuPromotionsTab({
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold mb-1">Catégorie ciblée</label>
+                <label className="block text-xs font-semibold mb-1">
+                  {t('menuPromotions.targetCategory')}
+                </label>
                 <select
                   value={promoForm.categoryId}
                   onChange={(e) => setPromoForm({ ...promoForm, categoryId: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-sm"
                 >
-                  <option value="">Toute la carte</option>
+                  <option value="">{t('menuPromotions.allMenu')}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -178,7 +188,9 @@ export function MenuPromotionsTab({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div>
-              <label className="block text-xs font-semibold mb-1">Mode remise</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.discountMode')}
+              </label>
               <select
                 value={promoForm.discountType}
                 onChange={(e) => {
@@ -194,12 +206,14 @@ export function MenuPromotionsTab({
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs"
               >
-                <option value="PERCENT">Pourcentage (%)</option>
-                <option value="FIXED_XOF">Montant fixe (FCFA)</option>
+                <option value="PERCENT">{t('menuPromotions.modePercent')}</option>
+                <option value="FIXED_XOF">{t('menuPromotions.modeFixed')}</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Valeur *</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.valueRequired')}
+              </label>
               <input
                 required
                 type="number"
@@ -224,7 +238,9 @@ export function MenuPromotionsTab({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Commande min. (FCFA)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.minOrderLabel')}
+              </label>
               <input
                 type="number"
                 min={0}
@@ -242,13 +258,15 @@ export function MenuPromotionsTab({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Limite util. (opt.)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.maxUsesLabel')}
+              </label>
               <input
                 type="number"
                 min={1}
                 step={1}
                 inputMode="numeric"
-                placeholder="Illimitée"
+                placeholder={t('menuPromotions.unlimitedPlaceholder')}
                 onKeyDown={(e) => preventDecimalKeyDown(e)}
                 value={promoForm.maxUses}
                 onChange={(e) =>
@@ -263,7 +281,9 @@ export function MenuPromotionsTab({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Début</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.startLabel')}
+              </label>
               <input
                 type="time"
                 value={promoForm.startTime}
@@ -272,7 +292,9 @@ export function MenuPromotionsTab({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Fin</label>
+              <label className="block text-xs font-semibold mb-1">
+                {t('menuPromotions.endLabel')}
+              </label>
               <input
                 type="time"
                 value={promoForm.endTime}
@@ -301,13 +323,13 @@ export function MenuPromotionsTab({
               }}
               className="px-3.5 py-2 rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface)] text-xs font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
             >
-              Annuler
+              {t('menuPromotions.cancel')}
             </button>
             <button
               type="submit"
               className="px-4 py-2 rounded-lg bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer"
             >
-              Créer la promotion
+              {t('menuPromotions.createBtn')}
             </button>
           </div>
         </form>
@@ -316,7 +338,7 @@ export function MenuPromotionsTab({
       <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] divide-y divide-[var(--rm-border-subtle)]">
         {promotions.length === 0 ? (
           <p className="p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-            Aucune promotion configurée.
+            {t('menuPromotions.emptyList')}
           </p>
         ) : (
           promotions.map((p) => (
@@ -335,9 +357,9 @@ export function MenuPromotionsTab({
                 </p>
                 <p className="text-[var(--rm-ink-muted)] mt-0.5">
                   {p.promoType === 'HAPPY_HOUR'
-                    ? `Happy Hour ${p.startTime}–${p.endTime}`
-                    : `Code promo (${p.usesCount} utilisation(s))`}{' '}
-                  · Remise :{' '}
+                    ? t('menuPromotions.happyHourSummary', { start: p.startTime, end: p.endTime })
+                    : t('menuPromotions.promoCodeSummary', { count: p.usesCount })}{' '}
+                  · {t('menuPromotions.discountLabel')}{' '}
                   <strong>
                     -{p.discountValue}
                     {p.discountType === 'PERCENT' ? '%' : ' FCFA'}
@@ -355,13 +377,13 @@ export function MenuPromotionsTab({
                       : 'border border-[var(--rm-border)] text-[var(--rm-ink-muted)]'
                   }`}
                 >
-                  {p.active ? 'Actif' : 'En pause'}
+                  {p.active ? t('menuPromotions.active') : t('menuPromotions.paused')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingDelete(p)}
                   className="p-1.5 text-[#C24B4B] cursor-pointer"
-                  aria-label={`Supprimer ${p.name}`}
+                  aria-label={t('menuPromotions.deleteAria', { name: p.name })}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -374,9 +396,9 @@ export function MenuPromotionsTab({
       <ConfirmDialog
         open={pendingDelete !== null}
         busy={deleting}
-        title="Supprimer cette promotion ?"
-        description={`Confirmez la suppression définitive de la promotion « ${pendingDelete?.name || ''} ».`}
-        confirmLabel="Supprimer"
+        title={t('menuPromotions.deleteTitle')}
+        description={t('menuPromotions.deleteDesc', { name: pendingDelete?.name || '' })}
+        confirmLabel={t('menuPromotions.deleteConfirm')}
         onCancel={() => {
           if (!deleting) setPendingDelete(null);
         }}

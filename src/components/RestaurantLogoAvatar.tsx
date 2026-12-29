@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const SAFE_LOGO_RE =
   /^(?:\/[a-zA-Z0-9._\-/]+|https:\/\/[^\s<>"]+|data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+)$/i;
@@ -37,6 +38,7 @@ export function RestaurantLogoAvatar({
   fallbackClassName?: string;
   testId?: string;
 }) {
+  const { t } = useTranslation();
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
@@ -51,7 +53,11 @@ export function RestaurantLogoAvatar({
       >
         <img
           src={logoUrl.trim()}
-          alt={name ? `Logo ${name}` : 'Logo du restaurant'}
+          alt={
+            name
+              ? t('uiMenus.restaurantLogo.altNamed', { name })
+              : t('uiMenus.restaurantLogo.altDefault')
+          }
           referrerPolicy="no-referrer"
           onError={() => setBroken(true)}
           className="w-full h-full object-contain"

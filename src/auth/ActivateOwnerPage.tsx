@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -37,6 +38,7 @@ interface OwnerValidationResult {
 }
 
 export function ActivateOwnerPage() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -139,19 +141,19 @@ export function ActivateOwnerPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token.trim()) {
-      notify('Veuillez saisir le jeton d’activation propriétaire.', 'error');
+      notify(t('authActivation.owner.tokenRequired'), 'error');
       return;
     }
     if (!hasMinLen) {
-      notify('Le mot de passe doit contenir au moins 8 caractères.', 'error');
+      notify(t('authActivation.owner.minLenErr'), 'error');
       return;
     }
     if (!passwordsMatch) {
-      notify('Les mots de passe ne correspondent pas.', 'error');
+      notify(t('authActivation.common.passwordMismatch'), 'error');
       return;
     }
     if (!pinValid) {
-      notify('Le code PIN doit contenir entre 4 et 6 chiffres.', 'error');
+      notify(t('authActivation.owner.pinErr'), 'error');
       return;
     }
 
@@ -169,16 +171,13 @@ export function ActivateOwnerPage() {
         ...(phone.trim() ? { phone: phone.trim() } : {}),
       });
       setDone(true);
-      notify(
-        'Espace propriétaire activé ! Ouverture de votre tableau de bord Resto’MAX.',
-        'success',
-      );
+      notify(t('authActivation.owner.successToast'), 'success');
       setTimeout(() => navigate('/app'), 900);
     } catch (err) {
       notify(
         err instanceof Error
           ? err.message
-          : 'Lien d’activation propriétaire invalide ou expiré.',
+          : t('authActivation.owner.invalidFallback'),
         'error',
       );
     } finally {
@@ -198,13 +197,13 @@ export function ActivateOwnerPage() {
             className="inline-flex items-center gap-2 text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Retour à la connexion</span>
+            <span>{t('authActivation.common.backToLogin')}</span>
           </Link>
           <Link
             to="/activer-premier-super-admin"
             className="text-xs font-medium text-[#5B6662] hover:text-[#1D2623]"
           >
-            Espace plateforme
+            {t('authActivation.owner.platformLink')}
           </Link>
         </div>
 
@@ -215,10 +214,10 @@ export function ActivateOwnerPage() {
           <div>
             <BrandLogo theme="light" />
             <h1 className="mt-4 text-2xl font-extrabold text-[#1D2623]">
-              Activation du compte propriétaire
+              {t('authActivation.owner.title')}
             </h1>
             <p className="mt-1 text-sm text-[#5B6662]">
-              Finalisez la prise en main de votre restaurant et sécurisez votre accès gérant.
+              {t('authActivation.owner.subtitle')}
             </p>
           </div>
 
@@ -229,13 +228,13 @@ export function ActivateOwnerPage() {
             >
               <CheckCircle2 className="w-5 h-5 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
               <div>
-                <p className="font-bold">Compte propriétaire activé</p>
-                <p>Ouverture de votre console établissement en cours…</p>
+                <p className="font-bold">{t('authActivation.owner.doneTitle')}</p>
+                <p>{t('authActivation.owner.doneDesc')}</p>
               </div>
             </div>
           ) : checkState.checking ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#5B6662]">
-              Vérification de votre invitation propriétaire sécurisée…
+              {t('authActivation.owner.checking')}
             </div>
           ) : invalidReason ? (
             <div className="space-y-4">
@@ -247,13 +246,13 @@ export function ActivateOwnerPage() {
                 <div className="space-y-1">
                   <p className="font-bold">
                     {invalidReason === 'EXPIRED'
-                      ? 'Ce lien d’activation propriétaire a expiré.'
+                      ? t('authActivation.owner.expiredTitle')
                       : invalidReason === 'USED'
-                        ? 'Ce lien d’activation a déjà été utilisé.'
-                        : 'Jeton d’activation propriétaire invalide.'}
+                        ? t('authActivation.owner.usedTitle')
+                        : t('authActivation.owner.invalidTitle')}
                   </p>
                   <p className="text-rose-700">
-                    Connectez-vous avec vos identifiants ou demandez à l’administration Resto’MAX de vous renvoyer un nouveau lien.
+                    {t('authActivation.owner.invalidHint')}
                   </p>
                 </div>
               </div>
@@ -266,13 +265,13 @@ export function ActivateOwnerPage() {
                   }}
                   className="py-2.5 px-3 rounded-lg border border-slate-300 text-xs font-semibold text-[#1D2623] hover:bg-slate-50 cursor-pointer"
                 >
-                  Saisir un autre code
+                  {t('authActivation.owner.tryAnotherCode')}
                 </button>
                 <Link
                   to="/connexion"
                   className="text-center py-2.5 px-3 rounded-lg bg-[#1D2623] hover:bg-[#27332F] text-white text-xs font-bold"
                 >
-                  Aller à la connexion
+                  {t('authActivation.common.goToLoginShort')}
                 </Link>
               </div>
             </div>
@@ -299,7 +298,7 @@ export function ActivateOwnerPage() {
                     <p className="text-[11px] text-[#5B6662] flex items-center gap-1.5 pt-0.5">
                       <Clock className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6] shrink-0" />
                       <span>
-                        Lien à usage unique · Valable encore {remainingHours} h
+                        {t('authActivation.owner.singleUseHours', { hours: remainingHours })}
                       </span>
                     </p>
                   )}
@@ -309,7 +308,7 @@ export function ActivateOwnerPage() {
               {!initialToken && (
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Code ou jeton d’activation propriétaire
+                    {t('authActivation.owner.tokenLabel')}
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -317,7 +316,7 @@ export function ActivateOwnerPage() {
                       type="text"
                       value={token}
                       onChange={(e) => setToken(e.target.value)}
-                      placeholder="Collez le code d’activation reçu"
+                      placeholder={t('authActivation.owner.tokenPlaceholder')}
                       data-testid="activate-owner-token-input"
                       className="flex-1 px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                     />
@@ -328,7 +327,7 @@ export function ActivateOwnerPage() {
                       className="px-3.5 py-2.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-[#1D2623] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       <Search className="w-3.5 h-3.5" />
-                      <span>Vérifier</span>
+                      <span>{t('authActivation.owner.verifyBtn')}</span>
                     </button>
                   </div>
                 </div>
@@ -337,7 +336,7 @@ export function ActivateOwnerPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Nom complet du gérant
+                    {t('authActivation.owner.ownerNameLabel')}
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -345,7 +344,7 @@ export function ActivateOwnerPage() {
                       type="text"
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
-                      placeholder="Ex : Awa Koné"
+                      placeholder={t('authActivation.owner.ownerNamePlaceholder')}
                       data-testid="activate-owner-name-input"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                     />
@@ -354,7 +353,7 @@ export function ActivateOwnerPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Nom du restaurant
+                    {t('authActivation.owner.restaurantNameLabel')}
                   </label>
                   <div className="relative">
                     <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -362,7 +361,7 @@ export function ActivateOwnerPage() {
                       type="text"
                       value={restaurantName}
                       onChange={(e) => setRestaurantName(e.target.value)}
-                      placeholder="Ex : Le Sillage Cocody"
+                      placeholder={t('authActivation.owner.restaurantNamePlaceholder')}
                       data-testid="activate-owner-restaurant-input"
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                     />
@@ -371,7 +370,7 @@ export function ActivateOwnerPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Ville
+                    {t('authActivation.owner.cityLabel')}
                   </label>
                   <div className="relative">
                     <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -379,7 +378,7 @@ export function ActivateOwnerPage() {
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Abidjan"
+                      placeholder={t('authActivation.owner.cityPlaceholder')}
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                     />
                   </div>
@@ -387,7 +386,7 @@ export function ActivateOwnerPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                    Téléphone gérant
+                    {t('authActivation.owner.phoneLabel')}
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -404,7 +403,7 @@ export function ActivateOwnerPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Nouveau mot de passe propriétaire
+                  {t('authActivation.owner.passwordLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -415,14 +414,14 @@ export function ActivateOwnerPage() {
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 8 caractères"
+                    placeholder={t('authActivation.owner.passwordPlaceholder')}
                     data-testid="activate-owner-password-input"
                     className="w-full pl-9 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPwd((v) => !v)}
-                    aria-label="Afficher le mot de passe"
+                    aria-label={t('authActivation.common.showPassword')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showPwd ? (
@@ -436,7 +435,7 @@ export function ActivateOwnerPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Confirmer le mot de passe
+                  {t('authActivation.common.confirmLabel')}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -454,7 +453,7 @@ export function ActivateOwnerPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPwd((v) => !v)}
-                    aria-label="Afficher la confirmation"
+                    aria-label={t('authActivation.common.showConfirm')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#1D2623] cursor-pointer"
                   >
                     {showConfirmPwd ? (
@@ -468,7 +467,7 @@ export function ActivateOwnerPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1D2623] mb-1">
-                  Code PIN rapide caisse / direction (optionnel, 4 à 6 chiffres)
+                  {t('authActivation.owner.pinLabel')}
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -478,7 +477,7 @@ export function ActivateOwnerPage() {
                     maxLength={6}
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/[^\d]/g, ''))}
-                    placeholder="Ex : 2580"
+                    placeholder={t('authActivation.owner.pinPlaceholder')}
                     data-testid="activate-owner-pin-input"
                     className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-[#1F6F5C]"
                   />
@@ -493,7 +492,7 @@ export function ActivateOwnerPage() {
                       : 'text-slate-500'
                   }
                 >
-                  {hasMinLen ? '✓' : '•'} Au moins 8 caractères
+                  {hasMinLen ? '✓' : '•'} {t('authActivation.owner.ruleMinLen')}
                 </p>
                 <p
                   className={
@@ -502,7 +501,7 @@ export function ActivateOwnerPage() {
                       : 'text-slate-500'
                   }
                 >
-                  {hasLetterAndDigit ? '✓' : '•'} Contient lettres et chiffres (recommandé)
+                  {hasLetterAndDigit ? '✓' : '•'} {t('authActivation.owner.ruleMix')}
                 </p>
                 <p
                   className={
@@ -511,7 +510,7 @@ export function ActivateOwnerPage() {
                       : 'text-slate-500'
                   }
                 >
-                  {passwordsMatch ? '✓' : '•'} Confirmation identique
+                  {passwordsMatch ? '✓' : '•'} {t('authActivation.common.confirmMatch')}
                 </p>
               </div>
 
@@ -522,8 +521,8 @@ export function ActivateOwnerPage() {
                 className="w-full py-2.5 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
               >
                 {submitting
-                  ? 'Activation de l’établissement…'
-                  : 'Activer mon espace propriétaire'}
+                  ? t('authActivation.owner.submitting')
+                  : t('authActivation.owner.submitBtn')}
               </button>
             </form>
           )}

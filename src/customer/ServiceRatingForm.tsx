@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Star } from 'lucide-react';
 
 export interface ServiceRatingPayload {
@@ -35,6 +36,8 @@ function StarRow({
   testIdPrefix?: string;
   size?: 'sm' | 'md';
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-xs font-medium text-[var(--rm-ink)]">{label}</span>
@@ -44,7 +47,7 @@ function StarRow({
             key={star}
             type="button"
             onClick={() => onChange(star)}
-            aria-label={`${label} : ${star} sur 5`}
+            aria-label={t('serviceRating.ariaRating', { label, star })}
             data-testid={testIdPrefix ? `${testIdPrefix}-${star}` : undefined}
             className="p-0.5 cursor-pointer"
           >
@@ -72,9 +75,10 @@ export function ServiceRatingForm({
   askCustomerName = false,
   defaultCustomerName = '',
   submitting = false,
-  submitLabel = 'Publier mon avis',
+  submitLabel,
   testIdPrefix = 'rating',
 }: ServiceRatingFormProps) {
+  const { t } = useTranslation();
   const [serviceRating, setServiceRating] = useState(5);
   const [foodRating, setFoodRating] = useState(5);
   const [speedRating, setSpeedRating] = useState(5);
@@ -112,21 +116,21 @@ export function ServiceRatingForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3.5 space-y-2.5">
         <StarRow
-          label="Accueil & Service"
+          label={t('serviceRating.serviceLabel')}
           value={serviceRating}
           onChange={setServiceRating}
           testIdPrefix={`${testIdPrefix}-service`}
           size="sm"
         />
         <StarRow
-          label="Plats & Boissons"
+          label={t('serviceRating.foodLabel')}
           value={foodRating}
           onChange={setFoodRating}
           testIdPrefix={`${testIdPrefix}-food`}
           size="sm"
         />
         <StarRow
-          label="Rapidité"
+          label={t('serviceRating.speedLabel')}
           value={speedRating}
           onChange={setSpeedRating}
           testIdPrefix={`${testIdPrefix}-speed`}
@@ -134,7 +138,7 @@ export function ServiceRatingForm({
         />
         <div className="pt-2 border-t border-[var(--rm-border)]">
           <StarRow
-            label="Note globale"
+            label={t('serviceRating.overallLabel')}
             value={overallRating}
             onChange={(n) => setManualOverall(n)}
             testIdPrefix={`${testIdPrefix}-overall`}
@@ -146,7 +150,7 @@ export function ServiceRatingForm({
       {(waiters.length > 0 || allowWaiterInput) && (
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[var(--rm-ink)]">
-            Serveur / Équipe (optionnel)
+            {t('serviceRating.waiterLabel')}
           </label>
           {waiters.length > 0 ? (
             <>
@@ -156,19 +160,19 @@ export function ServiceRatingForm({
                 data-testid={`${testIdPrefix}-waiter-select`}
                 className="w-full px-3 py-2 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs text-[var(--rm-ink)]"
               >
-                <option value="">Non précisé</option>
+                <option value="">{t('serviceRating.unspecified')}</option>
                 {waiters.map((w) => (
                   <option key={w} value={w}>
                     {w}
                   </option>
                 ))}
-                <option value="__OTHER__">Autre personne…</option>
+                <option value="__OTHER__">{t('serviceRating.otherPerson')}</option>
               </select>
               {selectedWaiter === '__OTHER__' && (
                 <input
                   type="text"
                   maxLength={80}
-                  placeholder="Prénom du serveur"
+                  placeholder={t('serviceRating.waiterFirstNamePlaceholder')}
                   value={customWaiter}
                   onChange={(e) => setCustomWaiter(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs text-[var(--rm-ink)]"
@@ -179,7 +183,7 @@ export function ServiceRatingForm({
             <input
               type="text"
               maxLength={80}
-              placeholder="Nom du serveur (si connu)"
+              placeholder={t('serviceRating.waiterNamePlaceholder')}
               value={customWaiter}
               onChange={(e) => setCustomWaiter(e.target.value)}
               data-testid={`${testIdPrefix}-waiter-input`}
@@ -192,12 +196,12 @@ export function ServiceRatingForm({
       {askCustomerName && (
         <div>
           <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-            Votre prénom (optionnel)
+            {t('serviceRating.customerNameLabel')}
           </label>
           <input
             type="text"
             maxLength={80}
-            placeholder="Ex: Awa, Kouadio…"
+            placeholder={t('serviceRating.customerNamePlaceholder')}
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs text-[var(--rm-ink)]"
@@ -207,12 +211,12 @@ export function ServiceRatingForm({
 
       <div>
         <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-          Votre commentaire (optionnel)
+          {t('serviceRating.commentLabel')}
         </label>
         <textarea
           rows={3}
           maxLength={600}
-          placeholder="Un mot sur l’accueil, le service, la cuisine ou la rapidité…"
+          placeholder={t('serviceRating.commentPlaceholder')}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           data-testid={`${testIdPrefix}-comment`}
@@ -226,7 +230,7 @@ export function ServiceRatingForm({
         data-testid={`${testIdPrefix}-submit-btn`}
         className="w-full py-2.5 px-4 rounded-xl bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
       >
-        {submitting ? 'Envoi en cours…' : submitLabel}
+        {submitting ? t('serviceRating.submitting') : (submitLabel || t('serviceRating.defaultSubmit'))}
       </button>
     </form>
   );

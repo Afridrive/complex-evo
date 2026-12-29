@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
   CheckCircle2,
@@ -57,6 +58,7 @@ export function StockControlSessionsSection({
   canWriteStocks,
   onReload,
 }: StockControlSessionsSectionProps) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [showPrepDetails, setShowPrepDetails] = useState(false);
   const [rawCategoryFilter, setRawCategoryFilter] = useState<string>('ALL');
@@ -148,7 +150,7 @@ export function StockControlSessionsSection({
   const handleOpenSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (openLines.length === 0) {
-      notify('Ajoutez au moins un élément du stock brut cuisine.', 'error');
+      notify(t('stockControlSessions.errNoLines'), 'error');
       return;
     }
     setOpeningBusy(true);
@@ -170,7 +172,7 @@ export function StockControlSessionsSection({
         },
       );
       notify(
-        `Session ${res.session.sessionNumber} ouverte : les éléments ont été transférés vers le stock contrôlé.`,
+        t('stockControlSessions.toastOpened', { number: res.session.sessionNumber }),
         'success',
       );
       setShowOpenForm(false);
@@ -181,7 +183,7 @@ export function StockControlSessionsSection({
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible d’ouvrir la session de contrôle.',
+          : t('stockControlSessions.errOpen'),
         'error',
       );
     } finally {
@@ -208,7 +210,7 @@ export function StockControlSessionsSection({
           }),
         },
       );
-      notify('Import vers le stock contrôlé enregistré.', 'success');
+      notify(t('stockControlSessions.toastImported'), 'success');
       setShowImportForm(false);
       setImportLines([]);
       await onReload();
@@ -216,7 +218,7 @@ export function StockControlSessionsSection({
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible d’importer dans la session en cours.',
+          : t('stockControlSessions.errImport'),
         'error',
       );
     } finally {
@@ -237,7 +239,7 @@ export function StockControlSessionsSection({
         },
       );
       notify(
-        `Session ${activeSession.sessionNumber} clôturée : les quantités restantes ont été réattribuées au stock global brut.`,
+        t('stockControlSessions.toastClosed', { number: activeSession.sessionNumber }),
         'success',
       );
       setConfirmCloseOpen(false);
@@ -248,7 +250,7 @@ export function StockControlSessionsSection({
       notify(
         err instanceof Error
           ? err.message
-          : 'Impossible de clôturer la session de contrôle.',
+          : t('stockControlSessions.errClose'),
         'error',
       );
     } finally {
@@ -274,16 +276,16 @@ export function StockControlSessionsSection({
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <span className="text-xs font-semibold text-[var(--rm-ink)]">
-          Éléments à importer du stock brut cuisine vers le stock contrôlé
+          {t('stockControlSessions.editorTitle')}
         </span>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="min-w-[220px]">
             <RawCategorySelector
-              label="Filtrer / créer catégorie brut"
+              label={t('stockControlSessions.rawCategoryLabel')}
               allowAllOption
               allOptionValue="ALL"
-              allOptionLabel="Toutes les catégories brut"
-              emptyOptionLabel="Non classé"
+              allOptionLabel={t('stockControlSessions.allRawCategories')}
+              emptyOptionLabel={t('stockControlSessions.uncategorized')}
               value={rawCategoryFilter}
               onChange={(cat) => setRawCategoryFilter(cat)}
               rawCategories={rawCategories}
@@ -302,7 +304,7 @@ export function StockControlSessionsSection({
             }}
             className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer whitespace-nowrap"
           >
-            + Ajouter une ligne
+            {t('stockControlSessions.addLine')}
           </button>
         </div>
       </div>
@@ -323,7 +325,7 @@ export function StockControlSessionsSection({
           >
             <div className="md:col-span-4">
               <label className="block text-[11px] font-semibold text-[var(--rm-ink-muted)] mb-1">
-                Stock brut source
+                {t('stockControlSessions.rawStockSource')}
               </label>
               <select
                 data-testid={`${prefix}-raw-select-${idx}`}
@@ -348,7 +350,7 @@ export function StockControlSessionsSection({
                 {selectableRawStocks.map((rb) => (
                   <option key={rb.id} value={rb.id}>
                     {rb.rawCategory ? `[${rb.rawCategory}] ` : ''}
-                    {rb.name} ({rb.quantity} {rb.unit} disp.)
+                    {rb.name} ({rb.quantity} {rb.unit} {t('stockControlSessions.availableShort')})
                   </option>
                 ))}
               </select>
@@ -356,7 +358,7 @@ export function StockControlSessionsSection({
 
             <div className="md:col-span-4">
               <label className="block text-[11px] font-semibold text-[var(--rm-ink-muted)] mb-1">
-                Stock contrôlé cible
+                {t('stockControlSessions.controlledTarget')}
               </label>
               <select
                 data-testid={`${prefix}-target-select-${idx}`}
@@ -373,7 +375,11 @@ export function StockControlSessionsSection({
                 className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
               >
                 <option value="">
-                  Auto : {rawStock ? `${rawStock.name} (Contrôlé)` : 'Créer / lier'}
+                  {t('stockControlSessions.autoPrefix', {
+                    label: rawStock
+                      ? `${rawStock.name} ${t('stockControlSessions.controlledSuffix')}`
+                      : t('stockControlSessions.autoCreateLink'),
+                  })}
                 </option>
                 {targetOptions.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -385,7 +391,7 @@ export function StockControlSessionsSection({
 
             <div className="md:col-span-2">
               <label className="block text-[11px] font-semibold text-[var(--rm-ink-muted)] mb-1">
-                Quantité
+                {t('stockControlSessions.quantity')}
               </label>
               <input
                 required
@@ -414,7 +420,7 @@ export function StockControlSessionsSection({
             <div className="md:col-span-2 flex items-end gap-1.5">
               <div className="flex-1 min-w-0">
                 <label className="block text-[11px] font-semibold text-[var(--rm-ink-muted)] mb-1">
-                  Unité
+                  {t('stockControlSessions.unit')}
                 </label>
                 <select
                   value={line.unit}
@@ -440,7 +446,7 @@ export function StockControlSessionsSection({
                   onClick={() =>
                     setLines((prev) => prev.filter((_, i) => i !== idx))
                   }
-                  aria-label="Retirer la ligne"
+                  aria-label={t('stockControlSessions.removeLineAria')}
                   className="p-2 text-[#C24B4B] cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -475,19 +481,19 @@ export function StockControlSessionsSection({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-[#D97706]">
-              Ingrédients de préparation · Suivi manuel (exclus des sessions de contrôle)
+              {t('stockControlSessions.prepBadge')}
             </p>
             <h2 className="text-base font-bold text-[var(--rm-ink)] mt-0.5">
-              Estimation globale :{' '}
+              {t('stockControlSessions.prepGlobalEstimate')}{' '}
               <span className="tabular-nums text-[#1F6F5C] dark:text-[#56C0A6]">
                 {formatFcfa(prepSummary.totalEstimateXof)}
               </span>{' '}
               <span className="text-xs font-normal text-[var(--rm-ink-muted)]">
-                ({prepSummary.totalCount} référence(s))
+                {t('stockControlSessions.prepRefsCount', { count: prepSummary.totalCount })}
               </span>
             </h2>
             <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-              Huile, épices, condiments et ingrédients de base suivis manuellement : non déduits automatiquement à la vente.
+              {t('stockControlSessions.prepHint')}
             </p>
           </div>
           {prepSummary.items.length > 0 && (
@@ -496,7 +502,7 @@ export function StockControlSessionsSection({
               onClick={() => setShowPrepDetails((v) => !v)}
               className="px-3 py-1.5 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer"
             >
-              {showPrepDetails ? 'Masquer le détail' : 'Voir le détail'}
+              {showPrepDetails ? t('stockControlSessions.hideDetails') : t('stockControlSessions.showDetails')}
             </button>
           )}
         </div>
@@ -506,10 +512,10 @@ export function StockControlSessionsSection({
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">Ingrédient</th>
-                  <th className="px-3 py-2 font-semibold text-right">Quantité</th>
-                  <th className="px-3 py-2 font-semibold text-right">Coût unitaire</th>
-                  <th className="px-3 py-2 font-semibold text-right">Estimation</th>
+                  <th className="px-3 py-2 font-semibold">{t('stockControlSessions.colIngredient')}</th>
+                  <th className="px-3 py-2 font-semibold text-right">{t('stockControlSessions.colQuantity')}</th>
+                  <th className="px-3 py-2 font-semibold text-right">{t('stockControlSessions.colUnitCost')}</th>
+                  <th className="px-3 py-2 font-semibold text-right">{t('stockControlSessions.colEstimate')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)]">
@@ -543,10 +549,10 @@ export function StockControlSessionsSection({
               <div>
                 <h2 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                   <ClipboardList className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-                  <span>Session de contrôle de stock du jour</span>
+                  <span>{t('stockControlSessions.sessionTitle')}</span>
                 </h2>
                 <p className="text-xs text-[var(--rm-ink-muted)] mt-1">
-                  Importez des pièces du stock brut cuisine (ex. poulets entiers) vers le stock contrôlé. Chaque repas vendu déduit immédiatement la fraction correspondante (ex. 0,5 pour un demi-poulet, 1 pour un entier) et le reste retourne au stock global en fin de journée.
+                  {t('stockControlSessions.sessionDesc')}
                 </p>
               </div>
               {canWriteStocks && (
@@ -560,8 +566,8 @@ export function StockControlSessionsSection({
                   <Plus className="w-4 h-4" />
                   <span>
                     {showOpenForm
-                      ? 'Fermer le formulaire'
-                      : 'Ouvrir une session de contrôle'}
+                      ? t('stockControlSessions.closeForm')
+                      : t('stockControlSessions.openSessionBtn')}
                   </span>
                 </button>
               )}
@@ -569,7 +575,9 @@ export function StockControlSessionsSection({
 
             {rawBulkStocks.length === 0 && (
               <div className="rounded-lg border border-amber-200 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/20 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
-                Aucun article n’est encore classé en <strong>Stock brut cuisine</strong>. Créez d’abord vos réserves brutes dans l’onglet « Matières premières » pour pouvoir les importer dans une session de contrôle.
+                {t('stockControlSessions.noRawBulkPrefix')}
+                <strong>{t('stockControlSessions.noRawBulkBold')}</strong>
+                {t('stockControlSessions.noRawBulkSuffix')}
               </div>
             )}
 
@@ -582,11 +590,11 @@ export function StockControlSessionsSection({
                 {renderDraftLinesEditor(openLines, setOpenLines, 'open-session')}
                 <div>
                   <label className="block text-xs font-semibold text-[var(--rm-ink)] mb-1">
-                    Note d’ouverture (optionnel)
+                    {t('stockControlSessions.openNotesLabel')}
                   </label>
                   <input
                     type="text"
-                    placeholder="Ex: Service midi & soir..."
+                    placeholder={t('stockControlSessions.openNotesPlaceholder')}
                     value={openNotes}
                     onChange={(e) => setOpenNotes(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-sm"
@@ -598,7 +606,7 @@ export function StockControlSessionsSection({
                     onClick={() => setShowOpenForm(false)}
                     className="px-4 py-2 rounded-lg border border-[var(--rm-border-input)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
                   >
-                    Annuler
+                    {t('stockControlSessions.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -607,8 +615,8 @@ export function StockControlSessionsSection({
                     className="px-4 py-2 rounded-lg bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {openingBusy
-                      ? 'Ouverture & transfert...'
-                      : 'Valider l’ouverture & importer'}
+                      ? t('stockControlSessions.opening')
+                      : t('stockControlSessions.submitOpen')}
                   </button>
                 </div>
               </form>
@@ -624,12 +632,14 @@ export function StockControlSessionsSection({
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2E8A73] dark:text-[#56C0A6]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#2E8A73]" />
-                    Session ouverte · Calcul temps réel actif
+                    {t('stockControlSessions.liveStatus')}
                   </span>
                 </div>
                 <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                  Ouverte le {formatDateTimeFr(activeSession.openedAt)} par{' '}
-                  {activeSession.openedByName}
+                  {t('stockControlSessions.openedBy', {
+                    date: formatDateTimeFr(activeSession.openedAt),
+                    name: activeSession.openedByName,
+                  })}
                   {activeSession.notes ? ` · ${activeSession.notes}` : ''}
                 </p>
               </div>
@@ -644,7 +654,7 @@ export function StockControlSessionsSection({
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] hover:border-[#1F6F5C] cursor-pointer disabled:opacity-50"
                   >
                     <ArrowRight className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                    <span>Importer du stock brut</span>
+                    <span>{t('stockControlSessions.importFromRaw')}</span>
                   </button>
                   <button
                     type="button"
@@ -653,7 +663,7 @@ export function StockControlSessionsSection({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D2623] dark:bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Clôturer fin de journée</span>
+                    <span>{t('stockControlSessions.closeEndOfDay')}</span>
                   </button>
                 </div>
               )}
@@ -661,25 +671,25 @@ export function StockControlSessionsSection({
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)] p-3">
-                <p className="text-[11px] text-[var(--rm-ink-muted)]">Lignes contrôlées</p>
+                <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('stockControlSessions.kpiControlledLines')}</p>
                 <p className="text-lg font-bold text-[var(--rm-ink)] tabular-nums">
                   {activeSession.lines.length}
                 </p>
               </div>
               <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)] p-3">
-                <p className="text-[11px] text-[var(--rm-ink-muted)]">Total importé du brut</p>
+                <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('stockControlSessions.kpiTotalImported')}</p>
                 <p className="text-lg font-bold text-[var(--rm-ink)] tabular-nums">
                   {activeTotals.imported}
                 </p>
               </div>
               <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)] p-3">
-                <p className="text-[11px] text-[var(--rm-ink-muted)]">Sorties repas (temps réel)</p>
+                <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('stockControlSessions.kpiSoldOut')}</p>
                 <p className="text-lg font-bold text-[#1F6F5C] dark:text-[#56C0A6] tabular-nums">
                   {activeTotals.sold}
                 </p>
               </div>
               <div className="rounded-lg border border-[var(--rm-border-subtle)] bg-[var(--rm-surface-muted)] p-3">
-                <p className="text-[11px] text-[var(--rm-ink-muted)]">Restant à réattribuer</p>
+                <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('stockControlSessions.kpiRemainingToReturn')}</p>
                 <p className="text-lg font-bold text-[#2E8A73] dark:text-[#56C0A6] tabular-nums">
                   {activeTotals.remaining}
                 </p>
@@ -699,7 +709,7 @@ export function StockControlSessionsSection({
                     onClick={() => setShowImportForm(false)}
                     className="px-3.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
                   >
-                    Annuler
+                    {t('stockControlSessions.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -707,7 +717,7 @@ export function StockControlSessionsSection({
                     data-testid="submit-mid-import-btn"
                     className="px-4 py-1.5 rounded-lg bg-[#1F6F5C] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    {importingBusy ? 'Transfert...' : 'Confirmer l’import'}
+                    {importingBusy ? t('stockControlSessions.transferring') : t('stockControlSessions.confirmImport')}
                   </button>
                 </div>
               </form>
@@ -723,16 +733,16 @@ export function StockControlSessionsSection({
                   <CheckCircle2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6] mt-0.5 shrink-0" />
                   <div className="text-xs text-[var(--rm-ink)]">
                     <p className="font-bold">
-                      Confirmer la clôture de fin de journée ({activeSession.sessionNumber}) ?
+                      {t('stockControlSessions.confirmCloseTitle', { number: activeSession.sessionNumber })}
                     </p>
                     <p className="text-[var(--rm-ink-muted)] mt-0.5">
-                      Toutes les quantités restantes du stock contrôlé seront automatiquement remises dans leur stock global brut d’origine et la session passera en statut clôturée.
+                      {t('stockControlSessions.confirmCloseDesc')}
                     </p>
                   </div>
                 </div>
                 <input
                   type="text"
-                  placeholder="Observation de clôture (optionnel)..."
+                  placeholder={t('stockControlSessions.closeNotesPlaceholder')}
                   value={closeNotes}
                   onChange={(e) => setCloseNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] text-xs"
@@ -743,7 +753,7 @@ export function StockControlSessionsSection({
                     onClick={() => setConfirmCloseOpen(false)}
                     className="px-3.5 py-1.5 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
                   >
-                    Annuler
+                    {t('stockControlSessions.cancel')}
                   </button>
                   <button
                     type="submit"
@@ -752,8 +762,8 @@ export function StockControlSessionsSection({
                     className="px-4 py-1.5 rounded-lg bg-[#2E8A73] hover:bg-[#23725E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {closingBusy
-                      ? 'Clôture & réattribution...'
-                      : 'Clôturer & réattribuer au stock global'}
+                      ? t('stockControlSessions.closing')
+                      : t('stockControlSessions.confirmCloseBtn')}
                   </button>
                 </div>
               </form>
@@ -763,13 +773,13 @@ export function StockControlSessionsSection({
               <table className="w-full text-left text-xs">
                 <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                   <tr>
-                    <th className="px-4 py-2.5 font-semibold">Stock contrôlé</th>
-                    <th className="px-4 py-2.5 font-semibold">Stock brut source</th>
-                    <th className="px-4 py-2.5 font-semibold text-right">Ouverture</th>
-                    <th className="px-4 py-2.5 font-semibold text-right">Importé (+)</th>
-                    <th className="px-4 py-2.5 font-semibold text-right">Sorties repas</th>
-                    <th className="px-4 py-2.5 font-semibold text-right">Pertes / Manuel</th>
-                    <th className="px-4 py-2.5 font-semibold text-right">Restant actuel</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('stockControlSessions.colControlledStock')}</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('stockControlSessions.colRawSource')}</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">{t('stockControlSessions.colOpening')}</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">{t('stockControlSessions.colImported')}</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">{t('stockControlSessions.colSold')}</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">{t('stockControlSessions.colLosses')}</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">{t('stockControlSessions.colRemaining')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--rm-border-subtle)]">
@@ -810,12 +820,12 @@ export function StockControlSessionsSection({
         <div className="px-5 py-3.5 border-b border-[var(--rm-border-subtle)] flex items-center justify-between">
           <h3 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 text-[var(--rm-ink-muted)]" />
-            <span>Historique des sessions clôturées ({closedSessions.length})</span>
+            <span>{t('stockControlSessions.historyTitle', { count: closedSessions.length })}</span>
           </h3>
         </div>
         {closedSessions.length === 0 ? (
           <p className="p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-            Aucune session de contrôle clôturée pour le moment.
+            {t('stockControlSessions.noClosedSessions')}
           </p>
         ) : (
           <div className="divide-y divide-[var(--rm-border-subtle)]">
@@ -838,19 +848,25 @@ export function StockControlSessionsSection({
                           {sess.sessionNumber}
                         </span>
                         <span className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-                          · Clôturée · {sess.lines.length} ligne(s)
+                          {t('stockControlSessions.closedLineMeta', { count: sess.lines.length })}
                         </span>
                       </div>
                       <p className="text-xs text-[var(--rm-ink-muted)] mt-0.5">
-                        Ouverte le {formatDateTimeFr(sess.openedAt)} ({sess.openedByName}) · Clôturée le{' '}
-                        {sess.closedAt ? formatDateTimeFr(sess.closedAt) : '—'}{' '}
+                        {t('stockControlSessions.openedBy', {
+                          date: formatDateTimeFr(sess.openedAt),
+                          name: sess.openedByName,
+                        })}{' '}
+                        · {t('stockControlSessions.closedAtMeta', { date: sess.closedAt ? formatDateTimeFr(sess.closedAt) : '—' })}{' '}
                         {sess.closedByName ? `(${sess.closedByName})` : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 tabular-nums">
                       <span className="text-xs text-[var(--rm-ink-muted)]">
-                        Consommé : <strong className="text-[var(--rm-ink)]">{totalConsumed}</strong> · Réattribué brut :{' '}
-                        <strong className="text-[#2E8A73] dark:text-[#56C0A6]">{totalReturned}</strong> · Prép. :{' '}
+                        {t('stockControlSessions.consumedLabel')}{' '}
+                        <strong className="text-[var(--rm-ink)]">{totalConsumed}</strong> ·{' '}
+                        {t('stockControlSessions.returnedLabel')}{' '}
+                        <strong className="text-[#2E8A73] dark:text-[#56C0A6]">{totalReturned}</strong> ·{' '}
+                        {t('stockControlSessions.prepLabel')}{' '}
                         <strong>{formatFcfa(sess.prepEstimateXof)}</strong>
                       </span>
                       <button
@@ -860,7 +876,7 @@ export function StockControlSessionsSection({
                         }
                         className="px-3 py-1 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
                       >
-                        {expanded ? 'Masquer' : 'Détails'}
+                        {expanded ? t('stockControlSessions.hide') : t('stockControlSessions.details')}
                       </button>
                     </div>
                   </div>
@@ -869,11 +885,11 @@ export function StockControlSessionsSection({
                       <table className="w-full text-left text-xs">
                         <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                           <tr>
-                            <th className="px-3 py-2 font-semibold">Stock contrôlé</th>
-                            <th className="px-3 py-2 font-semibold">Brut source</th>
-                            <th className="px-3 py-2 font-semibold text-right">Importé</th>
-                            <th className="px-3 py-2 font-semibold text-right">Consommé</th>
-                            <th className="px-3 py-2 font-semibold text-right">Réattribué brut</th>
+                            <th className="px-3 py-2 font-semibold">{t('stockControlSessions.colControlledStock')}</th>
+                            <th className="px-3 py-2 font-semibold">{t('stockControlSessions.colRawSourceShort')}</th>
+                            <th className="px-3 py-2 font-semibold text-right">{t('stockControlSessions.colImportedShort')}</th>
+                            <th className="px-3 py-2 font-semibold text-right">{t('stockControlSessions.colConsumedShort')}</th>
+                            <th className="px-3 py-2 font-semibold text-right">{t('stockControlSessions.colReturnedShort')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--rm-border-subtle)]">

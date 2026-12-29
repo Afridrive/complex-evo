@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
   Building2,
@@ -97,18 +98,15 @@ interface CheckoutApiResult {
   amountXof: number;
 }
 
-const PAYMENT_CHANNELS: Array<{
-  id: Exclude<PaymentMethod, 'CASH'>;
-  label: string;
-  sublabel: string;
-}> = [
-  { id: 'WAVE', label: 'Wave Mobile', sublabel: 'Validation instantanée en ligne' },
-  { id: 'ORANGE_MONEY', label: 'Orange Money', sublabel: 'Côte d’Ivoire & UEMOA' },
-  { id: 'MTN_MOMO', label: 'MTN MoMo', sublabel: 'Mobile Money direct' },
-  { id: 'CARD', label: 'Carte Bancaire', sublabel: 'Visa / Mastercard' },
+const PAYMENT_CHANNEL_IDS: Array<Exclude<PaymentMethod, 'CASH'>> = [
+  'WAVE',
+  'ORANGE_MONEY',
+  'MTN_MOMO',
+  'CARD',
 ];
 
 export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useTranslation();
   const { can } = useAuth();
   const canWriteSubscription = can('settings:write');
   const { notify } = useToast();
@@ -149,11 +147,11 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
         setLoadError(
           err instanceof Error
             ? err.message
-            : 'Erreur lors du chargement de votre abonnement.',
+            : t('subscriptionPage.errLoad'),
         );
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadPortal();
@@ -175,20 +173,20 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
         .then((res) => {
           if (res.status === 'PAID') {
             notify(
-              `Paiement en ligne confirmé (${res.invoiceNumber || ''}). Votre abonnement est actif.`,
+              t('subscriptionPage.toastVerifyPaid', { invoice: res.invoiceNumber || '' }),
               'success',
             );
             setPendingGateway(null);
             loadPortal();
           } else {
-            notify(res.message || 'Paiement en cours de confirmation.', 'info');
+            notify(res.message || t('subscriptionPage.toastVerifyPending'), 'info');
           }
         })
         .catch((err) => {
           notify(
             err instanceof Error
               ? err.message
-              : 'Impossible de vérifier le paiement automatiquement.',
+              : t('subscriptionPage.errVerifyAuto'),
             'error',
           );
         })
@@ -197,10 +195,10 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
           setSearchParams({}, { replace: true });
         });
     } else if (gatewayStatus === 'cancel') {
-      notify('Le paiement en ligne a été annulé.', 'info');
+      notify(t('subscriptionPage.toastCancelGateway'), 'info');
       setSearchParams({}, { replace: true });
     }
-  }, [loadPortal, notify, searchParams, setSearchParams]);
+  }, [loadPortal, notify, searchParams, setSearchParams, t]);
 
   const handleToggleAutoRenew = async () => {
     if (!portal?.currentSubscription) return;
@@ -216,14 +214,14 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
       });
       notify(
         nextVal
-          ? 'Renouvellement automatique activé.'
-          : 'Renouvellement automatique désactivé.',
+          ? t('subscriptionPage.toastAutoRenewOn')
+          : t('subscriptionPage.toastAutoRenewOff'),
         'success',
       );
       loadPortal();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Impossible de modifier le renouvellement.',
+        err instanceof Error ? err.message : t('subscriptionPage.errAutoRenew'),
         'error',
       );
     } finally {
@@ -251,20 +249,24 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
       if (res.status === 'PENDING_PAYMENT' && res.checkoutUrl) {
         setPendingGateway(res);
         notify(
-          `Facture ${res.invoiceNumber} créée. Finalisez le paiement via le lien sécurisé.`,
+          t('subscriptionPage.toastCheckoutPending', { invoice: res.invoiceNumber }),
           'info',
         );
       } else {
         setPendingGateway(null);
         notify(
-          `Abonnement ${res.planName} activé — Facture ${res.invoiceNumber} (${formatFcfa(res.amountXof)}) réglée.`,
+          t('subscriptionPage.toastCheckoutPaid', {
+            plan: res.planName,
+            invoice: res.invoiceNumber,
+            amount: formatFcfa(res.amountXof),
+          }),
           'success',
         );
       }
       loadPortal();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Erreur lors du changement de plan.',
+        err instanceof Error ? err.message : t('subscriptionPage.errCheckout'),
         'error',
       );
     } finally {
@@ -285,19 +287,19 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
       if (res.status === 'PENDING_PAYMENT' && res.checkoutUrl) {
         setPendingGateway(res);
         notify(
-          `Renouvellement ${res.invoiceNumber} initié via la passerelle de paiement.`,
+          t('subscriptionPage.toastRenewPending', { invoice: res.invoiceNumber }),
           'info',
         );
       } else {
         notify(
-          `Abonnement renouvelé avec succès (${res.invoiceNumber}).`,
+          t('subscriptionPage.toastRenewPaid', { invoice: res.invoiceNumber }),
           'success',
         );
       }
       loadPortal();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Erreur lors du renouvellement.',
+        err instanceof Error ? err.message : t('subscriptionPage.errRenew'),
         'error',
       );
     } finally {
@@ -318,20 +320,20 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
       });
       if (res.status === 'PAID') {
         notify(
-          `Paiement vérifié (${res.invoiceNumber || ''}). Abonnement activé.`,
+          t('subscriptionPage.toastVerified', { invoice: res.invoiceNumber || '' }),
           'success',
         );
         setPendingGateway(null);
         loadPortal();
       } else {
         notify(
-          res.message || 'Le paiement est toujours en attente de validation.',
+          res.message || t('subscriptionPage.toastStillPending'),
           'info',
         );
       }
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Erreur lors de la vérification.',
+        err instanceof Error ? err.message : t('subscriptionPage.errVerify'),
         'error',
       );
     } finally {
@@ -353,20 +355,20 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
       const resolvedStatus = res.status || res.invoiceStatus || '';
       if (resolvedStatus === 'PAID') {
         notify(
-          `Facture rapprochée et confirmée (${res.invoiceNumber || ''}).`,
+          t('subscriptionPage.toastReconciled', { invoice: res.invoiceNumber || '' }),
           'success',
         );
         setPendingGateway(null);
       } else {
         notify(
-          res.message || 'Rapprochement effectué : paiement toujours en attente.',
+          res.message || t('subscriptionPage.toastReconcilePending'),
           'info',
         );
       }
       loadPortal();
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'Erreur lors du rapprochement de la facture.',
+        err instanceof Error ? err.message : t('subscriptionPage.errReconcile'),
         'error',
       );
     } finally {
@@ -406,7 +408,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
         <LoadErrorBanner message={loadError} onRetry={loadPortal} />
       ) : loading && !portal ? (
         <div className="p-8 rounded-2xl bg-[var(--rm-surface)] border border-[var(--rm-border)] text-sm text-[var(--rm-ink-muted)]">
-          Chargement de votre espace d’abonnement et facturation...
+          {t('subscriptionPage.loading')}
         </div>
       ) : portal ? (
         <div className="space-y-6">
@@ -418,17 +420,20 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1F6F5C] dark:text-[#56C0A6]">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Abonnement SaaS Resto’MAX</span>
+                    <span>{t('subscriptionPage.badgeTitle')}</span>
                   </div>
                   <h2 className="mt-1.5 text-2xl font-extrabold">
-                    Formule {currentSub?.planName || 'Essentiel'}
+                    {t('subscriptionPage.planTitle', {
+                      name: currentSub?.planName || t('subscriptionPage.defaultPlanName'),
+                    })}
                   </h2>
                   <p className="text-xs text-slate-300 mt-1">
-                    Facturation{' '}
-                    {currentSub?.billingCycle === 'YEARLY'
-                      ? 'annuelle'
-                      : 'mensuelle'}{' '}
-                    · Échéance le{' '}
+                    {t('subscriptionPage.billingCyclePrefix', {
+                      cycle:
+                        currentSub?.billingCycle === 'YEARLY'
+                          ? t('subscriptionPage.cycleYearlyAdj')
+                          : t('subscriptionPage.cycleMonthlyAdj'),
+                    })}
                     <span className="font-semibold text-white">
                       {currentSub
                         ? formatDateFr(currentSub.currentPeriodEnd)
@@ -450,15 +455,19 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>
                       {currentSub?.status === 'ACTIVE'
-                        ? 'Actif'
+                        ? t('subscriptionPage.statusActive')
                         : currentSub?.status === 'TRIAL'
-                          ? 'Période d’essai'
-                          : 'Renouvellement requis'}
+                          ? t('subscriptionPage.statusTrial')
+                          : t('subscriptionPage.statusRenewalNeeded')}
                     </span>
                   </span>
                   <p className="mt-2 text-xs text-slate-300 tabular-nums">
-                    {daysRemaining} jour{daysRemaining > 1 ? 's' : ''} restant
-                    {daysRemaining > 1 ? 's' : ''}
+                    {t(
+                      daysRemaining > 1
+                        ? 'subscriptionPage.daysRemainingOther'
+                        : 'subscriptionPage.daysRemainingOne',
+                      { count: daysRemaining },
+                    )}
                   </p>
                 </div>
               </div>
@@ -468,17 +477,17 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold text-white flex items-center gap-2">
                     <RefreshCw className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                    <span>Renouvellement automatique en ligne</span>
+                    <span>{t('subscriptionPage.autoRenewTitle')}</span>
                   </p>
                   <p className="text-[11px] text-slate-300">
-                    Moyen mémorisé :{' '}
+                    {t('subscriptionPage.savedMethod')}{' '}
                     <span className="font-semibold text-white">
                       {currentSub?.preferredPaymentMethod || paymentMethod}
                     </span>{' '}
                     ·{' '}
                     {currentSub?.autoRenew
-                      ? 'Activé à chaque échéance'
-                      : 'Désactivé (renouvellement manuel)'}
+                      ? t('subscriptionPage.autoRenewActiveDesc')
+                      : t('subscriptionPage.autoRenewManualDesc')}
                   </p>
                 </div>
 
@@ -494,7 +503,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                         : 'bg-white/15 text-white hover:bg-white/25'
                     }`}
                   >
-                    {currentSub?.autoRenew ? 'Auto-renouvellement ON' : 'Auto-renouvellement OFF'}
+                    {currentSub?.autoRenew ? t('subscriptionPage.autoRenewOn') : t('subscriptionPage.autoRenewOff')}
                   </button>
 
                   <button
@@ -504,7 +513,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                     onClick={() => void handleRenewNow()}
                     className="px-3.5 py-2 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
-                    {renewingNow ? 'Traitement...' : 'Renouveler maintenant'}
+                    {renewingNow ? t('subscriptionPage.processing') : t('subscriptionPage.renewNow')}
                   </button>
                 </div>
               </div>
@@ -513,14 +522,17 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarClock className="w-3.5 h-3.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
                   <span>
-                    Passerelle de paiement :{' '}
+                    {t('subscriptionPage.gatewayLabel')}{' '}
                     {portal.paymentGatewayStatus.configured
-                      ? `API Connectée (${portal.paymentGatewayStatus.provider || 'UNIVERSAL_API'} · ${portal.paymentGatewayStatus.mode})`
-                      : 'Mode Sandbox Démo (activation immédiate)'}
+                      ? t('subscriptionPage.gatewayConnected', {
+                          provider: portal.paymentGatewayStatus.provider || 'UNIVERSAL_API',
+                          mode: portal.paymentGatewayStatus.mode,
+                        })
+                      : t('subscriptionPage.gatewaySandbox')}
                   </span>
                 </span>
                 <span className="tabular-nums font-semibold text-white">
-                  Tarif actuel :{' '}
+                  {t('subscriptionPage.currentPrice')}{' '}
                   {currentSub
                     ? formatFcfa(
                         currentSub.billingCycle === 'YEARLY'
@@ -536,27 +548,27 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
             <div className="lg:col-span-5 bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] p-6 space-y-4">
               <div>
                 <h3 className="text-sm font-bold text-[var(--rm-ink)]">
-                  Quotas de votre forfait actuel
+                  {t('subscriptionPage.quotasTitle')}
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
-                  Utilisation en temps réel de vos ressources établissement.
+                  {t('subscriptionPage.quotasSubtitle')}
                 </p>
               </div>
 
               {(
                 [
                   {
-                    label: 'Tables configurées',
+                    label: t('subscriptionPage.quotaTables'),
                     used: portal.usage.tablesCount,
                     max: currentSub?.maxTables || 15,
                   },
                   {
-                    label: 'Comptes équipe actifs',
+                    label: t('subscriptionPage.quotaStaff'),
                     used: portal.usage.staffCount,
                     max: currentSub?.maxStaff || 6,
                   },
                   {
-                    label: 'Articles au menu',
+                    label: t('subscriptionPage.quotaMenuItems'),
                     used: portal.usage.menuItemsCount,
                     max: currentSub?.maxMenuItems || 80,
                   },
@@ -600,13 +612,14 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                   <p className="text-sm font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4" />
                     <span>
-                      Paiement en attente — Facture{' '}
-                      {pendingGateway.invoiceNumber} (
-                      {formatFcfa(pendingGateway.amountXof)})
+                      {t('subscriptionPage.pendingBannerTitle', {
+                        invoice: pendingGateway.invoiceNumber,
+                        amount: formatFcfa(pendingGateway.amountXof),
+                      })}
                     </span>
                   </p>
                   <p className="text-xs text-amber-800 dark:text-amber-300">
-                    Ouvrez la page sécurisée de paiement pour valider votre règlement, puis cliquez sur « Vérifier le paiement ».
+                    {t('subscriptionPage.pendingBannerDesc')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -616,7 +629,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white text-xs font-bold"
                   >
-                    <span>Finaliser le paiement</span>
+                    <span>{t('subscriptionPage.completePayment')}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                   <button
@@ -629,8 +642,8 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                     className="px-4 py-2 rounded-lg bg-[#1D2623] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     {verifyingInvoiceId === pendingGateway.invoiceId
-                      ? 'Vérification...'
-                      : 'Vérifier le paiement'}
+                      ? t('subscriptionPage.verifying')
+                      : t('subscriptionPage.verifyPayment')}
                   </button>
                 </div>
               </div>
@@ -646,10 +659,10 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold text-[var(--rm-ink)]">
-                    Fonctionnalités de votre formule {currentSub?.planName}
+                    {t('subscriptionPage.featuresTitle', { name: currentSub?.planName || '' })}
                   </h3>
                   <p className="text-xs text-[var(--rm-ink-muted)]">
-                    Les modules marqués comme non inclus sont verrouillés. Seul le Super-Administrateur peut modifier votre formule ou activer des options supplémentaires.
+                    {t('subscriptionPage.featuresSubtitle')}
                   </p>
                 </div>
                 <span
@@ -662,8 +675,8 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                   <Building2 className="w-3.5 h-3.5" />
                   <span>
                     {currentPlanFlags.multi_site
-                      ? 'Option Multi-sites activée'
-                      : 'Mono-site (Multi-sites non inclus)'}
+                      ? t('subscriptionPage.multiSiteOn')
+                      : t('subscriptionPage.multiSiteOff')}
                   </span>
                 </span>
               </div>
@@ -688,7 +701,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                       <div className="min-w-0">
                         <p className="font-semibold leading-tight">{feat.label}</p>
                         <p className="text-[11px] opacity-80 mt-0.5 leading-snug">
-                          {enabled ? 'Inclus' : 'Non inclus dans ce plan'}
+                          {enabled ? t('subscriptionPage.included') : t('subscriptionPage.notIncluded')}
                         </p>
                       </div>
                     </div>
@@ -704,10 +717,10 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
               <div>
                 <h3 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                   <Lock className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                  <span>Formules disponibles & renouvellement</span>
+                  <span>{t('subscriptionPage.plansTitle')}</span>
                 </h3>
                 <p className="text-xs text-[var(--rm-ink-muted)]">
-                  Le changement de formule est réservé au Super-Administrateur. Vous pouvez uniquement consulter les autres offres et renouveler votre abonnement actuel.
+                  {t('subscriptionPage.plansSubtitle')}
                 </p>
               </div>
 
@@ -721,7 +734,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                       : 'text-[var(--rm-ink-muted)]'
                   }`}
                 >
-                  Mensuel
+                  {t('subscriptionPage.monthly')}
                 </button>
                 <button
                   type="button"
@@ -732,7 +745,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                       : 'text-[var(--rm-ink-muted)]'
                   }`}
                 >
-                  Annuel (-17%)
+                  {t('subscriptionPage.yearlyDiscount')}
                 </button>
               </div>
             </div>
@@ -740,7 +753,9 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
             <div className="rounded-xl border border-amber-300/70 dark:border-amber-700/50 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
               <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#1F6F5C] dark:text-[#56C0A6]" />
               <span>
-                Pour passer à une formule supérieure ou activer de nouvelles options (comme le <strong>Multi-sites</strong>), veuillez contacter le Super-Administrateur Resto’MAX.
+                {t('subscriptionPage.upgradeNoticePrefix')}
+                <strong>{t('subscriptionPage.upgradeNoticeBold')}</strong>
+                {t('subscriptionPage.upgradeNoticeSuffix')}
               </span>
             </div>
 
@@ -777,12 +792,12 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                         </span>
                         {isCurrent ? (
                           <span className="px-2 py-0.5 rounded-full bg-[#2E8A73]/15 text-[#2E8A73] dark:text-[#56C0A6] text-[10px] font-bold">
-                            Plan actuel
+                            {t('subscriptionPage.currentPlanBadge')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-[var(--rm-ink-muted)] text-[10px] font-bold">
                             <Lock className="w-2.5 h-2.5" />
-                            <span>Sur demande</span>
+                            <span>{t('subscriptionPage.onRequestBadge')}</span>
                           </span>
                         )}
                       </div>
@@ -795,12 +810,12 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                         <p className="text-2xl font-extrabold text-[var(--rm-ink)] tabular-nums">
                           {formatFcfa(price)}
                           <span className="text-xs font-medium text-[var(--rm-ink-muted)]">
-                            /{billingCycle === 'YEARLY' ? 'an' : 'mois'}
+                            /{billingCycle === 'YEARLY' ? t('subscriptionPage.perYear') : t('subscriptionPage.perMonth')}
                           </span>
                         </p>
                         {billingCycle === 'YEARLY' && (
                           <p className="text-[11px] text-[#2E8A73] dark:text-[#56C0A6] font-semibold tabular-nums">
-                            Soit {formatFcfa(monthlyEquivalent)} / mois
+                            {t('subscriptionPage.monthlyEquivalent', { amount: formatFcfa(monthlyEquivalent) })}
                           </p>
                         )}
                       </div>
@@ -821,17 +836,17 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
 
                     <div className="pt-2 flex items-center justify-between text-xs font-bold">
                       <span className="text-[var(--rm-ink-muted)]">
-                        {plan.maxTables} tables · {plan.maxStaff} équipiers
+                        {t('subscriptionPage.planLimits', { tables: plan.maxTables, staff: plan.maxStaff })}
                       </span>
                       {isCurrent ? (
                         <span className="text-[#2E8A73] dark:text-[#56C0A6] inline-flex items-center gap-1">
                           <CheckCircle2 className="w-4 h-4" />
-                          <span>Actif</span>
+                          <span>{t('subscriptionPage.statusActive')}</span>
                         </span>
                       ) : (
                         <span className="text-[var(--rm-ink-muted)] inline-flex items-center gap-1">
                           <Building2 className="w-3.5 h-3.5" />
-                          <span>{planFlags.multi_site ? 'Multi-sites' : 'Mono-site'}</span>
+                          <span>{planFlags.multi_site ? t('subscriptionPage.multiSite') : t('subscriptionPage.monoSite')}</span>
                         </span>
                       )}
                     </div>
@@ -844,29 +859,29 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
             <div className="pt-4 border-t border-[var(--rm-border-subtle)] grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
               <div className="lg:col-span-8 space-y-2">
                 <label className="block text-xs font-bold text-[var(--rm-ink)]">
-                  Moyen de règlement pour le renouvellement de votre formule actuelle
+                  {t('subscriptionPage.paymentChannelLabel')}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {PAYMENT_CHANNELS.map((ch) => (
+                  {PAYMENT_CHANNEL_IDS.map((chId) => (
                     <button
-                      key={ch.id}
+                      key={chId}
                       type="button"
-                      onClick={() => setPaymentMethod(ch.id)}
+                      onClick={() => setPaymentMethod(chId)}
                       className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
-                        paymentMethod === ch.id
+                        paymentMethod === chId
                           ? 'border-[#1D2623] dark:border-[#3BA38A] bg-[#1D2623] dark:bg-[#1F6F5C] text-white'
                           : 'border-[var(--rm-border)] text-[var(--rm-ink)] hover:border-[#1F6F5C]/50'
                       }`}
                     >
-                      <p className="text-xs font-bold">{ch.label}</p>
+                      <p className="text-xs font-bold">{t(`subscriptionPage.channels.${chId}.label`)}</p>
                       <p
                         className={`text-[10px] mt-0.5 ${
-                          paymentMethod === ch.id
+                          paymentMethod === chId
                             ? 'text-white/80'
                             : 'text-[var(--rm-ink-muted)]'
                         }`}
                       >
-                        {ch.sublabel}
+                        {t(`subscriptionPage.channels.${chId}.sublabel`)}
                       </p>
                     </button>
                   ))}
@@ -884,8 +899,11 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                   <CreditCard className="w-4 h-4" />
                   <span>
                     {submittingCheckout
-                      ? 'Initialisation du paiement...'
-                      : `Renouveler ${selectedPlan?.name || ''} · ${formatFcfa(selectedAmountXof)}`}
+                      ? t('subscriptionPage.initializingPayment')
+                      : t('subscriptionPage.renewAction', {
+                          plan: selectedPlan?.name || '',
+                          amount: formatFcfa(selectedAmountXof),
+                        })}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -898,29 +916,29 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-base font-bold text-[var(--rm-ink)] flex items-center gap-2">
                 <Receipt className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-                <span>Historique des factures & renouvellements</span>
+                <span>{t('subscriptionPage.invoicesTitle')}</span>
               </h3>
               <span className="text-xs text-[var(--rm-ink-muted)] tabular-nums">
-                {portal.invoices.length} facture(s)
+                {t('subscriptionPage.invoicesCount', { count: portal.invoices.length })}
               </span>
             </div>
 
             {portal.invoices.length === 0 ? (
               <p className="text-xs text-[var(--rm-ink-muted)]">
-                Aucune facture générée pour le moment (période d’essai gratuite en cours).
+                {t('subscriptionPage.noInvoices')}
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-[var(--rm-border)] text-[var(--rm-ink-muted)]">
-                      <th className="py-2.5 pr-3 font-semibold">N° Facture</th>
-                      <th className="py-2.5 pr-3 font-semibold">Date</th>
-                      <th className="py-2.5 pr-3 font-semibold">Type</th>
-                      <th className="py-2.5 pr-3 font-semibold">Canal de paiement</th>
-                      <th className="py-2.5 pr-3 font-semibold">Montant</th>
-                      <th className="py-2.5 pr-3 font-semibold">Statut</th>
-                      <th className="py-2.5 font-semibold text-right">Action</th>
+                      <th className="py-2.5 pr-3 font-semibold">{t('subscriptionPage.colInvoiceNum')}</th>
+                      <th className="py-2.5 pr-3 font-semibold">{t('subscriptionPage.colDate')}</th>
+                      <th className="py-2.5 pr-3 font-semibold">{t('subscriptionPage.colType')}</th>
+                      <th className="py-2.5 pr-3 font-semibold">{t('subscriptionPage.colChannel')}</th>
+                      <th className="py-2.5 pr-3 font-semibold">{t('subscriptionPage.colAmount')}</th>
+                      <th className="py-2.5 pr-3 font-semibold">{t('subscriptionPage.colStatus')}</th>
+                      <th className="py-2.5 font-semibold text-right">{t('subscriptionPage.colAction')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--rm-border-subtle)]">
@@ -933,8 +951,8 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                           {formatDateTimeFr(inv.createdAt)}
                         </td>
                         <td className="py-3 pr-3 text-[var(--rm-ink)]">
-                          {inv.isRenewal ? 'Renouvellement' : 'Souscription'}{' '}
-                          {inv.billingCycle === 'YEARLY' ? '(Annuel)' : '(Mensuel)'}
+                          {inv.isRenewal ? t('subscriptionPage.typeRenewal') : t('subscriptionPage.typeSubscription')}{' '}
+                          {inv.billingCycle === 'YEARLY' ? t('subscriptionPage.cycleYearlyTag') : t('subscriptionPage.cycleMonthlyTag')}
                         </td>
                         <td className="py-3 pr-3 text-[var(--rm-ink)]">
                           {inv.paymentMethod} ·{' '}
@@ -968,7 +986,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                                     rel="noopener noreferrer"
                                     className="text-[#1F6F5C] dark:text-[#56C0A6] font-semibold hover:underline"
                                   >
-                                    Payer
+                                    {t('subscriptionPage.pay')}
                                   </a>
                                 ) : null;
                               })()}
@@ -980,8 +998,8 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                                   className="text-[var(--rm-ink)] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                                 >
                                   {verifyingInvoiceId === inv.id
-                                    ? 'Vérif...'
-                                    : 'Vérifier'}
+                                    ? t('subscriptionPage.verifyShort')
+                                    : t('subscriptionPage.verify')}
                                 </button>
                               )}
                               <button
@@ -992,8 +1010,8 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                                 className="text-[#23725E] dark:text-[#56C0A6] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                               >
                                 {reconcilingInvoiceId === inv.id
-                                  ? 'Rapprochement...'
-                                  : 'Rapprocher'}
+                                  ? t('subscriptionPage.reconciling')
+                                  : t('subscriptionPage.reconcile')}
                               </button>
                             </div>
                           ) : (
@@ -1002,7 +1020,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                               onClick={() => window.print()}
                               className="text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] font-semibold cursor-pointer"
                             >
-                              Imprimer
+                              {t('subscriptionPage.print')}
                             </button>
                           )}
                         </td>
@@ -1027,5 +1045,5 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
     return content;
   }
 
-  return <RestaurantLayout title="Mon Abonnement">{content}</RestaurantLayout>;
+  return <RestaurantLayout title={t('subscriptionPage.pageTitle')}>{content}</RestaurantLayout>;
 }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CalendarSync,
   Copy,
@@ -30,6 +31,7 @@ export function DynamicRatesPanel({
   roomTypes: HotelRoomType[];
   canManage: boolean;
 }) {
+  const { t } = useTranslation();
   const { notify } = useToast();
   const [rules, setRules] = useState<HotelRateRule[]>([]);
   const [form, setForm] = useState({
@@ -73,11 +75,11 @@ export function DynamicRatesPanel({
           minNights: Number(form.minNights || 1),
         }),
       });
-      notify('Règle tarifaire créée.', 'success');
+      notify(t('hotelRatesIcal.ruleCreated'), 'success');
       setForm({ ...form, name: '', promoCode: '' });
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création règle.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRatesIcal.ruleCreateError'), 'error');
     }
   };
 
@@ -86,11 +88,11 @@ export function DynamicRatesPanel({
     setDeletingRule(true);
     try {
       await apiFetch(`/api/restaurant/hotel/rate-rules/${confirmDeleteRule.id}`, { method: 'DELETE' });
-      notify('Règle supprimée.', 'info');
+      notify(t('hotelRatesIcal.ruleDeleted'), 'info');
       setConfirmDeleteRule(null);
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Suppression impossible.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRatesIcal.ruleDeleteError'), 'error');
     } finally {
       setDeletingRule(false);
     }
@@ -105,7 +107,7 @@ export function DynamicRatesPanel({
         >
           <input
             required
-            placeholder="Ex. Haute saison Noël / Promo -15%"
+            placeholder={t('hotelRatesIcal.ruleNamePlaceholder')}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className="md:col-span-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
@@ -117,7 +119,7 @@ export function DynamicRatesPanel({
           >
             {Object.entries(HOTEL_RATE_RULE_TYPE_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {t(`hotelEnums.rateRuleType.${k}`, { defaultValue: v })}
               </option>
             ))}
           </select>
@@ -128,14 +130,14 @@ export function DynamicRatesPanel({
             }
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-2.5 py-2"
           >
-            <option value="PERCENT">Pourcentage (%)</option>
-            <option value="FIXED_DELTA">Montant fixe (FCFA)</option>
+            <option value="PERCENT">{t('hotelRatesIcal.percent')}</option>
+            <option value="FIXED_DELTA">{t('hotelRatesIcal.fixedDelta')}</option>
           </select>
           <input
             type="number"
             value={form.modifierValue}
             onChange={(e) => setForm({ ...form, modifierValue: Number(e.target.value || 0) })}
-            placeholder="+15 ou -10"
+            placeholder="+15 / -10"
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
           />
           <div className="flex items-center gap-1.5">
@@ -156,13 +158,13 @@ export function DynamicRatesPanel({
               }
               className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
             >
-              Annuler
+              {t('hotelRatesIcal.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#2E8A73] px-3 py-2 font-bold text-white cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Créer
+              <Plus className="w-3.5 h-3.5" /> {t('hotelRatesIcal.create')}
             </button>
           </div>
 
@@ -171,7 +173,7 @@ export function DynamicRatesPanel({
             onChange={(e) => setForm({ ...form, roomTypeId: e.target.value })}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-2.5 py-1.5"
           >
-            <option value="">Tous les types</option>
+            <option value="">{t('hotelRatesIcal.allTypes')}</option>
             {roomTypes.map((rt) => (
               <option key={rt.id} value={rt.id}>
                 {rt.name}
@@ -195,11 +197,11 @@ export function DynamicRatesPanel({
             min={1}
             value={form.minNights}
             onChange={(e) => setForm({ ...form, minNights: Number(e.target.value || 1) })}
-            placeholder="Nuits min"
+            placeholder={t('hotelRatesIcal.minNightsPlaceholder')}
             className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-2.5 py-1.5"
           />
           <input
-            placeholder="Code promo (si PROMO)"
+            placeholder={t('hotelRatesIcal.promoPlaceholder')}
             value={form.promoCode}
             onChange={(e) => setForm({ ...form, promoCode: e.target.value.toUpperCase() })}
             className="md:col-span-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-2.5 py-1.5 font-mono"
@@ -211,7 +213,7 @@ export function DynamicRatesPanel({
         {rules.length === 0 ? (
           <div className="p-8 text-center text-xs text-[var(--rm-ink-muted)]">
             <Tag className="w-6 h-6 mx-auto mb-2 opacity-40" />
-            Aucune règle de tarification dynamique configurée.
+            {t('hotelRatesIcal.emptyRules')}
           </div>
         ) : (
           rules.map((r) => (
@@ -220,7 +222,7 @@ export function DynamicRatesPanel({
                 <div className="font-extrabold">
                   {r.name}{' '}
                   <span className="ml-1.5 rounded bg-[#2E8A73]/15 px-1.5 py-0.5 text-[10px] text-[#1B5B4B] dark:text-[#56C0A6]">
-                    {HOTEL_RATE_RULE_TYPE_LABELS[r.ruleType]}
+                    {t(`hotelEnums.rateRuleType.${r.ruleType}`, { defaultValue: HOTEL_RATE_RULE_TYPE_LABELS[r.ruleType] })}
                   </span>
                   {r.promoCode && (
                     <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-mono text-amber-700">
@@ -232,7 +234,7 @@ export function DynamicRatesPanel({
                   {r.modifierValue > 0 ? '+' : ''}
                   {r.modifierValue}
                   {r.modifierType === 'PERCENT' ? '%' : ' FCFA'} •{' '}
-                  {r.roomTypeName || 'Toutes catégories'}
+                  {r.roomTypeName || t('hotelRatesIcal.allCategories')}
                   {r.startDate || r.endDate ? ` • ${r.startDate || '…'} → ${r.endDate || '…'}` : ''}
                 </div>
               </div>
@@ -240,7 +242,7 @@ export function DynamicRatesPanel({
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteRule(r)}
-                  aria-label="Supprimer cette règle"
+                  aria-label={t('hotelRatesIcal.deleteRuleAria')}
                   className="rounded-lg border border-rose-200 p-1.5 text-rose-600 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -253,13 +255,13 @@ export function DynamicRatesPanel({
 
       <ConfirmDialog
         open={Boolean(confirmDeleteRule)}
-        title="Supprimer cette règle tarifaire ?"
+        title={t('hotelRatesIcal.deleteRuleTitle')}
         description={
           confirmDeleteRule
-            ? `La règle « ${confirmDeleteRule.name} » sera définitivement supprimée.`
+            ? t('hotelRatesIcal.deleteRuleDesc', { name: confirmDeleteRule.name })
             : ''
         }
-        confirmLabel="Supprimer"
+        confirmLabel={t('hotelRatesIcal.deleteConfirm')}
         busy={deletingRule}
         onCancel={() => setConfirmDeleteRule(null)}
         onConfirm={() => void handleDelete()}
@@ -275,6 +277,7 @@ export function IcalSyncPanel({
   rooms: HotelRoom[];
   canManage: boolean;
 }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { notify } = useToast();
   const [feeds, setFeeds] = useState<HotelIcalFeed[]>([]);
@@ -303,7 +306,7 @@ export function IcalSyncPanel({
   }, [rooms, form.roomId]);
 
   const copyText = (text: string, label: string) => {
-    void navigator.clipboard.writeText(text).then(() => notify(`${label} copié.`, 'success'));
+    void navigator.clipboard.writeText(text).then(() => notify(t('hotelRatesIcal.copied', { label }), 'success'));
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -313,11 +316,11 @@ export function IcalSyncPanel({
         method: 'POST',
         body: JSON.stringify(form),
       });
-      notify('Flux iCal créé.', 'success');
+      notify(t('hotelRatesIcal.feedCreated'), 'success');
       setForm((p) => ({ ...p, feedUrl: '' }));
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Erreur création iCal.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRatesIcal.feedCreateError'), 'error');
     }
   };
 
@@ -328,10 +331,10 @@ export function IcalSyncPanel({
         `/api/restaurant/hotel/ical-feeds/${id}/sync`,
         { method: 'POST' },
       );
-      notify(`Sync terminée : ${res.imported} importée(s), ${res.skipped} ignorée(s).`, 'success');
+      notify(t('hotelRatesIcal.syncDone', { imported: res.imported, skipped: res.skipped }), 'success');
       await load();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Synchronisation échouée.', 'error');
+      notify(err instanceof Error ? err.message : t('hotelRatesIcal.syncError'), 'error');
     } finally {
       setSyncingId(null);
     }
@@ -345,7 +348,7 @@ export function IcalSyncPanel({
       <div className="rounded-2xl border border-[#2E8A73]/30 bg-[#2E8A73]/5 p-4 text-xs flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-extrabold text-[var(--rm-ink)]">
-            Portail de réservation directe en ligne
+            {t('hotelRatesIcal.portalTitle')}
           </div>
           <div className="text-[var(--rm-ink-muted)] font-mono">
             {origin}/hotel/{slug}
@@ -353,10 +356,10 @@ export function IcalSyncPanel({
         </div>
         <button
           type="button"
-          onClick={() => copyText(`${origin}/hotel/${slug}`, 'Lien de réservation')}
+          onClick={() => copyText(`${origin}/hotel/${slug}`, t('hotelRatesIcal.bookingLinkLabel'))}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8A73] px-3 py-1.5 font-bold text-white"
         >
-          <Copy className="w-3.5 h-3.5" /> Copier le lien public
+          <Copy className="w-3.5 h-3.5" /> {t('hotelRatesIcal.copyPublicLink')}
         </button>
       </div>
 
@@ -372,7 +375,7 @@ export function IcalSyncPanel({
           >
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
-                Ch. {r.number}
+                {t('hotelRatesIcal.roomShort', { number: r.number })}
               </option>
             ))}
           </select>
@@ -384,10 +387,10 @@ export function IcalSyncPanel({
             <option value="BOOKING">Booking.com</option>
             <option value="AIRBNB">Airbnb</option>
             <option value="EXPEDIA">Expedia</option>
-            <option value="OTHER">Autre OTA</option>
+            <option value="OTHER">{t('hotelRatesIcal.otherOta')}</option>
           </select>
           <input
-            placeholder="URL iCal import (optionnel)"
+            placeholder={t('hotelRatesIcal.feedUrlPlaceholder')}
             value={form.feedUrl}
             onChange={(e) => setForm({ ...form, feedUrl: e.target.value })}
             className="md:col-span-2 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-bg)] px-3 py-2"
@@ -398,13 +401,13 @@ export function IcalSyncPanel({
               onClick={() => setForm((p) => ({ ...p, provider: 'BOOKING', feedUrl: '' }))}
               className="rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface)] px-2.5 py-2 font-medium text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] hover:bg-[var(--rm-surface-hover)] cursor-pointer transition-colors whitespace-nowrap"
             >
-              Annuler
+              {t('hotelRatesIcal.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#2E8A73] px-3 py-2 font-bold text-white cursor-pointer whitespace-nowrap"
             >
-              <CalendarSync className="w-3.5 h-3.5" /> Lier iCal
+              <CalendarSync className="w-3.5 h-3.5" /> {t('hotelRatesIcal.linkIcal')}
             </button>
           </div>
         </form>
@@ -413,7 +416,7 @@ export function IcalSyncPanel({
       <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] divide-y divide-[var(--rm-border)]">
         {feeds.length === 0 ? (
           <div className="p-6 text-center text-xs text-[var(--rm-ink-muted)]">
-            Aucun flux iCal configuré.
+            {t('hotelRatesIcal.emptyFeeds')}
           </div>
         ) : (
           feeds.map((f) => {
@@ -422,19 +425,19 @@ export function IcalSyncPanel({
               <div key={f.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
                 <div>
                   <div className="font-extrabold">
-                    Ch. {f.roomNumber} — {f.provider}
+                    {t('hotelRatesIcal.roomShort', { number: f.roomNumber })} — {f.provider}
                   </div>
                   <div className="text-[11px] text-[var(--rm-ink-muted)]">
-                    {f.lastSyncStatus || 'En attente'}
+                    {f.lastSyncStatus || t('hotelRatesIcal.pending')}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => copyText(exportUrl, 'URL export .ics')}
+                    onClick={() => copyText(exportUrl, t('hotelRatesIcal.exportUrlLabel'))}
                     className="inline-flex items-center gap-1 rounded-lg border border-[var(--rm-border)] px-2.5 py-1.5 font-bold"
                   >
-                    <Copy className="w-3 h-3" /> Export .ics
+                    <Copy className="w-3 h-3" /> {t('hotelRatesIcal.exportIcs')}
                   </button>
                   {canManage && f.feedUrl && (
                     <button
@@ -444,7 +447,7 @@ export function IcalSyncPanel({
                       className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 font-bold text-white"
                     >
                       <RefreshCw className={`w-3 h-3 ${syncingId === f.id ? 'animate-spin' : ''}`} />
-                      Synchroniser
+                      {t('hotelRatesIcal.sync')}
                     </button>
                   )}
                 </div>
@@ -459,10 +462,10 @@ export function IcalSyncPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-extrabold">
             <QrCode className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-            <span>Liens QR Chambres (Menu QR & Conciergerie)</span>
+            <span>{t('hotelRatesIcal.qrLinksTitle')}</span>
           </div>
           <span className="text-[11px] text-[var(--rm-ink-muted)]">
-            Retrouvez les QR codes imprimables dans l’onglet « QR Codes ».
+            {t('hotelRatesIcal.qrLinksHint')}
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -472,10 +475,10 @@ export function IcalSyncPanel({
               <button
                 key={r.id}
                 type="button"
-                onClick={() => copyText(roomUrl, `Lien QR ch. ${r.number}`)}
+                onClick={() => copyText(roomUrl, t('hotelRatesIcal.qrLinkLabel', { number: r.number }))}
                 className="flex items-center justify-between rounded-xl border border-[var(--rm-border)] px-3 py-2 hover:bg-[var(--rm-surface-muted)] cursor-pointer"
               >
-                <span className="font-bold">Ch. {r.number}</span>
+                <span className="font-bold">{t('hotelRatesIcal.roomShort', { number: r.number })}</span>
                 <Copy className="w-3.5 h-3.5 text-[#2E8A73] dark:text-[#56C0A6]" />
               </button>
             );

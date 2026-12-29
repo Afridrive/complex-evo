@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Printer } from 'lucide-react';
 import { formatDateTimeFr, formatFcfa } from '../../utils/format';
 import type { CashRegisterSession } from '../../types';
@@ -10,22 +11,26 @@ interface FinanceZReportsTabProps {
 }
 
 export function FinanceZReportsTab({ registerState }: FinanceZReportsTabProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-5" data-testid="finance-z-reports-panel">
       <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-[var(--rm-ink-muted)]">
-            État de la caisse en cours
+            {t('uiMenus.financeZReports.registerStatus')}
           </p>
           {registerState?.activeSession ? (
             <p className="text-sm font-bold text-[#2E8A73] dark:text-[#56C0A6] mt-0.5">
-              Ouverte par {registerState.activeSession.openedByName} · Fond initial{' '}
-              {formatFcfa(registerState.activeSession.openingFloatXof)} (depuis le{' '}
-              {formatDateTimeFr(registerState.activeSession.openedAt)})
+              {t('uiMenus.financeZReports.openSummary', {
+                name: registerState.activeSession.openedByName,
+                float: formatFcfa(registerState.activeSession.openingFloatXof),
+                date: formatDateTimeFr(registerState.activeSession.openedAt),
+              })}
             </p>
           ) : (
             <p className="text-sm font-bold text-[var(--rm-ink)] mt-0.5">
-              Aucune session ouverte actuellement (ouverture depuis le POS).
+              {t('uiMenus.financeZReports.noActiveSession')}
             </p>
           )}
         </div>
@@ -35,31 +40,31 @@ export function FinanceZReportsTab({ registerState }: FinanceZReportsTabProps) {
           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--rm-border)] text-xs font-semibold text-[var(--rm-ink)] cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5" />
-          <span>Imprimer l’archive Z</span>
+          <span>{t('uiMenus.financeZReports.printBtn')}</span>
         </button>
       </div>
 
       <div className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] overflow-hidden">
         {!registerState || registerState.zReports.length === 0 ? (
           <p className="p-8 text-center text-xs text-[var(--rm-ink-muted)]">
-            Aucune clôture Z archivée pour le moment.
+            {t('uiMenus.financeZReports.empty')}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)]">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">N° Clôture Z</th>
-                  <th className="px-4 py-3 font-semibold">Clôturée par</th>
-                  <th className="px-4 py-3 font-semibold text-right">Ventes</th>
+                  <th className="px-4 py-3 font-semibold">{t('uiMenus.financeZReports.colNumber')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('uiMenus.financeZReports.colClosedBy')}</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('uiMenus.financeZReports.colSales')}</th>
                   <th className="px-4 py-3 font-semibold text-right">
-                    Espèces comptées
+                    {t('uiMenus.financeZReports.colCountedCash')}
                   </th>
                   <th className="px-4 py-3 font-semibold text-right">
-                    Mobile Money
+                    {t('uiMenus.financeZReports.colMobileMoney')}
                   </th>
-                  <th className="px-4 py-3 font-semibold text-right">Carte</th>
-                  <th className="px-4 py-3 font-semibold text-right">Écart</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('uiMenus.financeZReports.colCard')}</th>
+                  <th className="px-4 py-3 font-semibold text-right">{t('uiMenus.financeZReports.colVariance')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--rm-border-subtle)] tabular-nums">
@@ -80,7 +85,8 @@ export function FinanceZReportsTab({ registerState }: FinanceZReportsTabProps) {
                     <td className="px-4 py-3 text-right text-[var(--rm-ink)]">
                       {formatFcfa(z.countedCashXof)}
                       <span className="block text-[10px] text-[var(--rm-ink-muted)]">
-                        att. {formatFcfa(z.expectedCashXof)}
+                        {t('uiMenus.financeZReports.expectedPrefix')}
+                        {formatFcfa(z.expectedCashXof)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right text-[var(--rm-ink)]">
