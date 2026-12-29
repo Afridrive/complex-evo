@@ -35,38 +35,17 @@ import {
   type KdsStationFilter,
   type KdsStatusFilter,
 } from '../kitchen/kdsGrouping';
+import {
+  attachKdsAudioUnlockListeners,
+  hasNewPendingForStation,
+  loadKdsSoundEnabled,
+  playKdsNewOrderChime,
+  saveKdsSoundEnabled,
+  unlockKdsAudio,
+} from '../kitchen/kdsSound';
 import { formatTimeFr, getOrderStatusLabel } from '../../utils/format';
 import { executeThermalPrint } from '../../utils/thermalPrint';
 import type { Order, OrderItem, OrderStatus } from '../../types';
-
-const KDS_SOUND_STORAGE_KEY = 'restomax_kds_sound_v1';
-
-function playKdsChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = [880, 1174.66];
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const start = ctx.currentTime + idx * 0.11;
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.11, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.3);
-    });
-  } catch {
-    // Ignore autoplay restriction
-  }
-}
 
 export function KitchenTabletPage() {
   const { t } = useTranslation();
@@ -111,18 +90,15 @@ export function KitchenTabletPage() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
-    try {
-      const raw = localStorage.getItem(KDS_SOUND_STORAGE_KEY);
-      return raw === null ? true : raw === 'true';
-    } catch {
-      return true;
-    }
-  });
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(loadKdsSoundEnabled);
 
   const knownItemIdsRef = useRef<Set<string> | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
+  const stationFilterRef = useRef<KdsStationFilter>(stationFilter);
   soundEnabledRef.current = soundEnabled;
+  stationFilterRef.current = stationFilter;
+
+  useEffect(() => attachKdsAudioUnlockListeners(), []);
 
   const load = useCallback(() => {
     setLoadError(null);
@@ -132,15 +108,12 @@ export function KitchenTabletPage() {
           ['PENDING', 'IN_PREPARATION', 'READY'].includes(o.status),
         );
         const itemIds = new Set(active.flatMap((o) => o.items.map((i) => i.id)));
-        if (knownItemIdsRef.current !== null && soundEnabledRef.current) {
-          const hasNewPending = active.some((o) =>
-            o.items.some(
-              (i) => i.prepStatus === 'PENDING' && !knownItemIdsRef.current!.has(i.id),
-            ),
-          );
-          if (hasNewPending) {
-            playKdsChime();
-          }
+        if (
+          knownItemIdsRef.current !== null &&
+          soundEnabledRef.current &&
+          hasNewPendingForStation(active, knownItemIdsRef.current, stationFilterRef.current)
+        ) {
+          playKdsNewOrderChime(stationFilterRef.current);
         }
         knownItemIdsRef.current = itemIds;
         setOrders(active);
@@ -211,12 +184,11 @@ export function KitchenTabletPage() {
   const toggleSound = () => {
     setSoundEnabled((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem(KDS_SOUND_STORAGE_KEY, String(next));
-      } catch {
-        // ignore storage errors
+      saveKdsSoundEnabled(next);
+      if (next) {
+        unlockKdsAudio();
+        playKdsNewOrderChime(stationFilterRef.current);
       }
-      if (next) playKdsChime();
       return next;
     });
   };
@@ -373,6 +345,19 @@ export function KitchenTabletPage() {
                 : t('uiMenus.kitchenTablet.soundMuted')}
             </span>
           </button>
+          {soundEnabled && (
+            <button
+              type="button"
+              data-testid="tablet-kds-sound-test-btn"
+              onClick={() => {
+                unlockKdsAudio();
+                playKdsNewOrderChime(stationFilterRef.current);
+              }}
+              className="min-h-[44px] px-3 rounded-xl border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] text-xs font-semibold cursor-pointer"
+            >
+              {t('uiMenus.kitchenHeader.testSound')}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void toggleFullscreen()}

@@ -34,6 +34,14 @@ import {
   type KdsStationFilter,
   type KdsStatusFilter,
 } from './kdsGrouping';
+import {
+  attachKdsAudioUnlockListeners,
+  hasNewPendingForStation,
+  loadKdsSoundEnabled,
+  playKdsNewOrderChime,
+  saveKdsSoundEnabled,
+  unlockKdsAudio,
+} from './kdsSound';
 import type { BreakfastForecastDay } from '../../shared/complex';
 import type { Order, OrderItem, OrderStatus } from '../../types';
 
@@ -110,35 +118,6 @@ function getTierMeta(
   };
 }
 
-const KDS_SOUND_STORAGE_KEY = 'restomax_kds_sound_v1';
-
-function playKdsNewOrderChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = [880, 1174.66];
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const start = ctx.currentTime + idx * 0.11;
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.11, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.3);
-    });
-  } catch {
-    // Ignore browser autoplay restrictions
-  }
-}
-
 export function KitchenKdsPage() {
   const { t } = useTranslation();
   const { notify } = useToast();
@@ -157,14 +136,7 @@ export function KitchenKdsPage() {
   const [groupMode, setGroupMode] = useState<KdsGroupMode>('TIME');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [wsConnected, setWsConnected] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
-    try {
-      const raw = localStorage.getItem(KDS_SOUND_STORAGE_KEY);
-      return raw === null ? true : raw === 'true';
-    } catch {
-      return true;
-    }
-  });
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(loadKdsSoundEnabled);
   const [lastBatchUpdate, setLastBatchUpdate] = useState<{
     prevStatuses: Array<{
       orderId: string;
@@ -177,8 +149,12 @@ export function KitchenKdsPage() {
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
+  const stationFilterRef = useRef<KdsStationFilter>(stationFilter);
   const undoTimerRef = useRef<number | null>(null);
   soundEnabledRef.current = soundEnabled;
+  stationFilterRef.current = stationFilter;
+
+  useEffect(() => attachKdsAudioUnlockListeners(), []);
 
   useEffect(() => {
     return () => {
@@ -192,13 +168,10 @@ export function KitchenKdsPage() {
   const toggleSound = () => {
     setSoundEnabled((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem(KDS_SOUND_STORAGE_KEY, String(next));
-      } catch {
-        // ignore storage errors
-      }
+      saveKdsSoundEnabled(next);
       if (next) {
-        playKdsNewOrderChime();
+        unlockKdsAudio();
+        playKdsNewOrderChime(stationFilterRef.current);
       }
       return next;
     });
@@ -212,17 +185,12 @@ export function KitchenKdsPage() {
           ['PENDING', 'IN_PREPARATION', 'READY'].includes(o.status),
         );
         const currentIds = new Set(active.flatMap((order) => order.items.map((item) => item.id)));
-        if (knownOrderIdsRef.current !== null && soundEnabledRef.current) {
-          const hasNewPending = active.some((order) =>
-          order.items.some(
-            (item) =>
-              item.prepStatus === 'PENDING' &&
-              !knownOrderIdsRef.current!.has(item.id),
-          ),
-        );
-          if (hasNewPending) {
-            playKdsNewOrderChime();
-          }
+        if (
+          knownOrderIdsRef.current !== null &&
+          soundEnabledRef.current &&
+          hasNewPendingForStation(active, knownOrderIdsRef.current, stationFilterRef.current)
+        ) {
+          playKdsNewOrderChime(stationFilterRef.current);
         }
         knownOrderIdsRef.current = currentIds;
         setOrders(active);
@@ -582,7 +550,11 @@ export function KitchenKdsPage() {
             {soundEnabled && (
               <button
                 type="button"
-                onClick={() => playKdsNewOrderChime()}
+                data-testid="kds-sound-test-btn"
+                onClick={() => {
+                  unlockKdsAudio();
+                  playKdsNewOrderChime(stationFilterRef.current);
+                }}
                 className="px-2 py-1.5 rounded-md text-[11px] font-semibold text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
               >
                 {t('uiMenus.kitchenHeader.testSound')}
