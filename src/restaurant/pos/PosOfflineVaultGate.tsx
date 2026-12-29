@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { PosOfflineKeyEnvelopes } from './posOfflineCrypto';
 import { createPosOfflineVault, lockPosOfflineVault, recoverPosOfflineVault, unlockPosOfflineVault } from './posOfflineCrypto';
 import { getPosOfflineKeyEnvelopes, migrateLegacyPosOfflineData, savePosOfflineKeyEnvelopes } from './posOfflineVaultStorage';
-import { restorePosOfflineVaultRemotely } from './posOfflineVaultBackup';
+import { deleteRemotePosOfflineVaultBackup, restorePosOfflineVaultRemotely } from './posOfflineVaultBackup';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 
 type Mode = 'loading' | 'enroll' | 'unlock' | 'recover' | 'restore' | 'recovery-code';
@@ -27,7 +28,9 @@ export function PosOfflineVaultGate({
   const [pendingEnvelopes, setPendingEnvelopes] = useState<PosOfflineKeyEnvelopes | null>(null);
   const [confirmedSaved, setConfirmedSaved] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmDeleteCloud, setConfirmDeleteCloud] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -77,10 +80,18 @@ export function PosOfflineVaultGate({
   };
 
   const run = async (action: () => Promise<void>) => {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     try { await action(); }
     catch (err) { lockPosOfflineVault(); setError(err instanceof Error ? err.message : t('posVault.operationFailed')); }
     finally { setBusy(false); }
+  };
+
+  const handleDeleteCloudBackup = async () => {
+    setConfirmDeleteCloud(false);
+    await run(async () => {
+      await deleteRemotePosOfflineVaultBackup();
+      setNotice(t('posVault.deleteBackupSuccess'));
+    });
   };
 
   const completeEnrollment = () => {
@@ -146,6 +157,7 @@ export function PosOfflineVaultGate({
           <label className="block text-xs font-semibold">{t('posVault.confirmNewPassphraseLabel')}</label>
           <input type="password" autoComplete="new-password" value={newPassphraseConfirmation} onChange={e => setNewPassphraseConfirmation(e.target.value)} className="w-full rounded-lg border border-[var(--rm-border)] bg-[var(--rm-surface-muted)] p-3 text-sm" />
           <button type="button" disabled={busy || !recoveryCode || newPassphrase.length < 12 || newPassphrase !== newPassphraseConfirmation} onClick={() => void run(restoreRemote)} className="w-full rounded-lg bg-[#1F6F5C] p-3 text-sm font-bold text-white disabled:opacity-50">{busy ? t('posVault.restoring') : t('posVault.restoreBtn')}</button>
+          <button type="button" disabled={busy} data-testid="pos-vault-delete-cloud-btn" onClick={() => setConfirmDeleteCloud(true)} className="w-full text-xs text-red-600 underline disabled:opacity-50">{t('posVault.deleteBackupLink')}</button>
           <button type="button" onClick={() => setMode('enroll')} className="w-full text-sm underline">{t('posVault.backBtn')}</button>
         </>}
 
@@ -156,9 +168,20 @@ export function PosOfflineVaultGate({
           <button type="button" disabled={!confirmedSaved || busy} onClick={completeEnrollment} className="w-full rounded-lg bg-[#1F6F5C] p-3 text-sm font-bold text-white disabled:opacity-50">{t('posVault.recoveryProceed')}</button>
         </>}
 
+        {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</p>}
         {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">{error}</p>}
         <p className="text-[11px] text-[var(--rm-ink-muted)]">{t('posVault.footerNote')}</p>
       </section>
+      <ConfirmDialog
+        open={confirmDeleteCloud}
+        title={t('posVault.deleteBackupTitle')}
+        description={t('posVault.deleteBackupDesc')}
+        confirmLabel={t('posVault.deleteBackupConfirm')}
+        cancelLabel={t('posVault.deleteBackupCancel')}
+        busy={busy}
+        onCancel={() => setConfirmDeleteCloud(false)}
+        onConfirm={() => void handleDeleteCloudBackup()}
+      />
     </div>
   );
 }

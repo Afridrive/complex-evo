@@ -124,6 +124,7 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
   const [renewingNow, setRenewingNow] = useState(false);
   const [togglingAutoRenew, setTogglingAutoRenew] = useState(false);
   const [verifyingInvoiceId, setVerifyingInvoiceId] = useState<string | null>(null);
+  const [reconcilingInvoiceId, setReconcilingInvoiceId] = useState<string | null>(null);
   const [pendingGateway, setPendingGateway] = useState<CheckoutApiResult | null>(
     null,
   );
@@ -335,6 +336,41 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
       );
     } finally {
       setVerifyingInvoiceId(null);
+    }
+  };
+
+  const handleReconcileInvoice = async (invoiceId: string) => {
+    setReconcilingInvoiceId(invoiceId);
+    try {
+      const res = await apiFetch<{
+        status?: string;
+        invoiceStatus?: string;
+        invoiceNumber?: string;
+        message?: string;
+      }>(`/api/restaurant/subscription/invoices/${invoiceId}/reconcile`, {
+        method: 'POST',
+      });
+      const resolvedStatus = res.status || res.invoiceStatus || '';
+      if (resolvedStatus === 'PAID') {
+        notify(
+          `Facture rapprochée et confirmée (${res.invoiceNumber || ''}).`,
+          'success',
+        );
+        setPendingGateway(null);
+      } else {
+        notify(
+          res.message || 'Rapprochement effectué : paiement toujours en attente.',
+          'info',
+        );
+      }
+      loadPortal();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'Erreur lors du rapprochement de la facture.',
+        'error',
+      );
+    } finally {
+      setReconcilingInvoiceId(null);
     }
   };
 
@@ -921,9 +957,9 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                           </span>
                         </td>
                         <td className="py-3 text-right">
-                          {inv.status === 'PENDING' ? (
+                          {inv.status === 'PENDING' || inv.status === 'FAILED' ? (
                             <div className="inline-flex items-center gap-2">
-                              {(() => {
+                              {inv.status === 'PENDING' && (() => {
                                 const safeInvCheckoutUrl = sanitizeExternalHref(inv.checkoutUrl);
                                 return safeInvCheckoutUrl ? (
                                   <a
@@ -936,15 +972,28 @@ export function SubscriptionPage({ embedded = false }: { embedded?: boolean }) {
                                   </a>
                                 ) : null;
                               })()}
+                              {inv.status === 'PENDING' && (
+                                <button
+                                  type="button"
+                                  disabled={!canWriteSubscription || verifyingInvoiceId === inv.id}
+                                  onClick={() => void handleVerifyInvoice(inv.id)}
+                                  className="text-[var(--rm-ink)] font-semibold hover:underline cursor-pointer disabled:opacity-50"
+                                >
+                                  {verifyingInvoiceId === inv.id
+                                    ? 'Vérif...'
+                                    : 'Vérifier'}
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                disabled={!canWriteSubscription || verifyingInvoiceId === inv.id}
-                                onClick={() => void handleVerifyInvoice(inv.id)}
-                                className="text-[var(--rm-ink)] font-semibold hover:underline cursor-pointer"
+                                data-testid={`client-reconcile-invoice-${inv.id}`}
+                                disabled={!canWriteSubscription || reconcilingInvoiceId === inv.id}
+                                onClick={() => void handleReconcileInvoice(inv.id)}
+                                className="text-[#23725E] dark:text-[#56C0A6] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                               >
-                                {verifyingInvoiceId === inv.id
-                                  ? 'Vérif...'
-                                  : 'Vérifier'}
+                                {reconcilingInvoiceId === inv.id
+                                  ? 'Rapprochement...'
+                                  : 'Rapprocher'}
                               </button>
                             </div>
                           ) : (

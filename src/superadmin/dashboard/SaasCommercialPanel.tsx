@@ -83,6 +83,12 @@ export function SaasCommercialPanel() {
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [runningCron, setRunningCron] = useState(false);
+  const [txStatusFilter, setTxStatusFilter] = useState('');
+  const [txProviderFilter, setTxProviderFilter] = useState('');
+  const [filteredTransactions, setFilteredTransactions] = useState<SaasDashboardPayload['recentTransactions'] | null>(null);
+  const [allWebhooks, setAllWebhooks] = useState<SaasDashboardPayload['recentWebhookEvents'] | null>(null);
+  const [loadingTx, setLoadingTx] = useState(false);
+  const [loadingWebhooks, setLoadingWebhooks] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -102,6 +108,46 @@ export function SaasCommercialPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadTransactions = useCallback(async (status: string, provider: string) => {
+    setLoadingTx(true);
+    try {
+      const qs = new URLSearchParams();
+      if (status) qs.set('status', status);
+      if (provider) qs.set('provider', provider);
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await apiFetch<{ transactions: SaasDashboardPayload['recentTransactions'] }>(
+        `/api/superadmin/saas/transactions${suffix}`,
+      );
+      setFilteredTransactions(res.transactions || []);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Erreur chargement transactions.', 'error');
+    } finally {
+      setLoadingTx(false);
+    }
+  }, [notify]);
+
+  const loadAllWebhooks = useCallback(async () => {
+    setLoadingWebhooks(true);
+    try {
+      const res = await apiFetch<{ events: SaasDashboardPayload['recentWebhookEvents'] }>(
+        '/api/superadmin/saas/webhook-events',
+      );
+      setAllWebhooks(res.events || []);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Erreur chargement webhooks.', 'error');
+    } finally {
+      setLoadingWebhooks(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    if (txStatusFilter || txProviderFilter) {
+      void loadTransactions(txStatusFilter, txProviderFilter);
+    } else {
+      setFilteredTransactions(null);
+    }
+  }, [txStatusFilter, txProviderFilter, loadTransactions]);
 
   const handleTransition = async (subId: string, action: 'suspend' | 'reactivate' | 'cancel' | 'expire') => {
     setBusyId(subId);
@@ -281,15 +327,56 @@ export function SaasCommercialPanel() {
       {/* Recent Payment Transactions & Webhooks */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
-            Dernières transactions SaaS
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#2E8A73] dark:text-[#56C0A6]" />
+              Transactions SaaS
+            </h3>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <select
+                aria-label="Filtrer par statut transaction"
+                value={txStatusFilter}
+                onChange={(e) => setTxStatusFilter(e.target.value)}
+                className="px-2 py-1 rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
+              >
+                <option value="">Tous statuts</option>
+                <option value="SUCCEEDED">SUCCEEDED</option>
+                <option value="PAID">PAID</option>
+                <option value="PENDING">PENDING</option>
+                <option value="FAILED">FAILED</option>
+              </select>
+              <select
+                aria-label="Filtrer par fournisseur transaction"
+                value={txProviderFilter}
+                onChange={(e) => setTxProviderFilter(e.target.value)}
+                className="px-2 py-1 rounded-md border border-[var(--rm-border)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
+              >
+                <option value="">Tous fournisseurs</option>
+                <option value="WAVE">WAVE</option>
+                <option value="ORANGE_MONEY">ORANGE_MONEY</option>
+                <option value="MTN_MOMO">MTN_MOMO</option>
+                <option value="CARD">CARD</option>
+                <option value="UNIVERSAL_API">UNIVERSAL_API</option>
+                <option value="SANDBOX">SANDBOX</option>
+              </select>
+              <button
+                type="button"
+                disabled={loadingTx}
+                onClick={() => void loadTransactions(txStatusFilter, txProviderFilter)}
+                title="Actualiser toutes les transactions"
+                className="p-1.5 rounded-md border border-[var(--rm-border)] text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingTx ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
           <div className="space-y-2 max-h-60 overflow-y-auto text-xs">
-            {dashboard.recentTransactions.length === 0 ? (
-              <p className="text-[var(--rm-ink-muted)]">Aucune transaction.</p>
-            ) : (
-              dashboard.recentTransactions.map((tx) => (
+            {(() => {
+              const txList = filteredTransactions ?? dashboard.recentTransactions;
+              if (txList.length === 0) {
+                return <p className="text-[var(--rm-ink-muted)]">Aucune transaction.</p>;
+              }
+              return txList.map((tx) => (
                 <div key={tx.id} className="flex items-center justify-between border-b border-[var(--rm-border)]/60 pb-2">
                   <div>
                     <p className="font-semibold text-[var(--rm-ink)]">{tx.restaurantName || 'Organisation'} · {tx.provider}</p>
@@ -300,20 +387,33 @@ export function SaasCommercialPanel() {
                     <p className="text-[10px] font-semibold text-[var(--rm-ink-muted)]">{tx.status}</p>
                   </div>
                 </div>
-              ))
-            )}
+              ));
+            })()}
           </div>
         </div>
         <div className="rounded-2xl border border-[var(--rm-border)] bg-[var(--rm-surface)] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
-            <Activity className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
-            Journal des webhooks signés
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-[var(--rm-ink)] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
+              Journal des webhooks signés
+            </h3>
+            <button
+              type="button"
+              disabled={loadingWebhooks}
+              onClick={() => void loadAllWebhooks()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--rm-border)] text-[11px] font-semibold text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3 h-3 ${loadingWebhooks ? 'animate-spin' : ''}`} />
+              <span>{allWebhooks ? 'Actualiser' : 'Voir tout'}</span>
+            </button>
+          </div>
           <div className="space-y-2 max-h-60 overflow-y-auto text-xs">
-            {dashboard.recentWebhookEvents.length === 0 ? (
-              <p className="text-[var(--rm-ink-muted)]">Aucun webhook reçu.</p>
-            ) : (
-              dashboard.recentWebhookEvents.map((ev) => (
+            {(() => {
+              const evList = allWebhooks ?? dashboard.recentWebhookEvents;
+              if (evList.length === 0) {
+                return <p className="text-[var(--rm-ink-muted)]">Aucun webhook reçu.</p>;
+              }
+              return evList.map((ev) => (
                 <div key={ev.id} className="flex items-center justify-between border-b border-[var(--rm-border)]/60 pb-2">
                   <div>
                     <p className="font-semibold text-[var(--rm-ink)]">{ev.provider} · {ev.targetType}</p>
@@ -322,8 +422,8 @@ export function SaasCommercialPanel() {
                   </div>
                   <span className="font-bold text-[10px] text-[var(--rm-ink-muted)]">{ev.status}</span>
                 </div>
-              ))
-            )}
+              ));
+            })()}
           </div>
         </div>
       </div>

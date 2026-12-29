@@ -494,6 +494,8 @@ export function SuperAdminDashboardPage() {
                         <button
                           key={m.month}
                           type="button"
+                          aria-pressed={isHovered}
+                          onClick={() => setHoveredMonth(m.month)}
                           onMouseEnter={() => setHoveredMonth(m.month)}
                           onFocus={() => setHoveredMonth(m.month)}
                           className="space-y-1.5 text-left cursor-pointer"

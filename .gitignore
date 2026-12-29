@@ -22,7 +22,9 @@ blob-report/
 *.db
 *.db-*
 *.dump
+*.dump.enc
 *.backup
+backups/
 *.bak
 *.old
 

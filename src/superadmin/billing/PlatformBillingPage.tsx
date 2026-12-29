@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Download, Plus, Search, X } from 'lucide-react';
+import { CheckCircle2, Download, Plus, RefreshCw, Search, X } from 'lucide-react';
 import { SuperAdminLayout } from '../SuperAdminLayout';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../components/Toast';
@@ -48,6 +48,11 @@ export function PlatformBillingPage() {
   const [confirmCancelInvoice, setConfirmCancelInvoice] =
     useState<BillingInvoiceRow | null>(null);
   const [cancellingInvoice, setCancellingInvoice] = useState(false);
+  const [reconcileInvoiceTarget, setReconcileInvoiceTarget] =
+    useState<BillingInvoiceRow | null>(null);
+  const [reconcileRef, setReconcileRef] = useState('');
+  const [reconcileNotes, setReconcileNotes] = useState('');
+  const [reconcilingInvoice, setReconcilingInvoice] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [manualForm, setManualForm] = useState({
     restaurantId: '',
@@ -149,6 +154,33 @@ export function PlatformBillingPage() {
       notify(err instanceof Error ? err.message : t('menu.errorGeneric'), 'error');
     } finally {
       setCancellingInvoice(false);
+    }
+  };
+
+  const handleReconcileInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reconcileInvoiceTarget) return;
+    setReconcilingInvoice(true);
+    try {
+      await apiFetch(`/api/superadmin/saas/invoices/${reconcileInvoiceTarget.id}/reconcile`, {
+        method: 'POST',
+        body: JSON.stringify({
+          manualReference: reconcileRef.trim() || undefined,
+          notes: reconcileNotes.trim() || undefined,
+        }),
+      });
+      notify(
+        `Facture ${reconcileInvoiceTarget.invoiceNumber} rapprochée avec succès.`,
+        'success',
+      );
+      setReconcileInvoiceTarget(null);
+      setReconcileRef('');
+      setReconcileNotes('');
+      load();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : t('menu.errorGeneric'), 'error');
+    } finally {
+      setReconcilingInvoice(false);
     }
   };
 
@@ -342,22 +374,39 @@ export function PlatformBillingPage() {
                         {formatDateFr(inv.createdAt)}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        {inv.status === 'PENDING' && (
+                        {(inv.status === 'PENDING' || inv.status === 'FAILED') && (
                           <div className="inline-flex items-center gap-3">
                             <button
                               type="button"
-                              onClick={() => setConfirmInvoice(inv)}
-                              className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer whitespace-nowrap"
+                              data-testid={`reconcile-invoice-${inv.id}`}
+                              onClick={() => {
+                                setReconcileInvoiceTarget(inv);
+                                setReconcileRef('');
+                                setReconcileNotes('');
+                              }}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#23725E] dark:text-[#56C0A6] hover:underline cursor-pointer whitespace-nowrap"
                             >
-                              {t('superadminPages.billing.validatePayBtn')}
+                              <RefreshCw className="w-3 h-3" />
+                              <span>Rapprocher</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmCancelInvoice(inv)}
-                              className="text-xs font-semibold text-[#C24B4B] hover:underline cursor-pointer whitespace-nowrap"
-                            >
-                              Annuler
-                            </button>
+                            {inv.status === 'PENDING' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmInvoice(inv)}
+                                  className="text-xs font-semibold text-[#1F6F5C] dark:text-[#56C0A6] hover:underline cursor-pointer whitespace-nowrap"
+                                >
+                                  {t('superadminPages.billing.validatePayBtn')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmCancelInvoice(inv)}
+                                  className="text-xs font-semibold text-[#C24B4B] hover:underline cursor-pointer whitespace-nowrap"
+                                >
+                                  Annuler
+                                </button>
+                              </>
+                            )}
                           </div>
                         )}
                       </td>
@@ -588,6 +637,87 @@ export function PlatformBillingPage() {
         onCancel={() => setConfirmCancelInvoice(null)}
         onConfirm={() => void cancelInvoice()}
       />
+
+      {/* Manual Reconciliation Modal */}
+      {reconcileInvoiceTarget && (
+        <div className="fixed inset-0 z-50 bg-[#0F1413]/70 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleReconcileInvoice}
+            data-testid="reconcile-invoice-modal"
+            className="bg-[var(--rm-surface)] rounded-2xl border border-[var(--rm-border)] max-w-md w-full p-6 space-y-4 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold text-[var(--rm-ink)]">
+                <RefreshCw className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
+                <span>Rapprocher la facture</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReconcileInvoiceTarget(null)}
+                className="text-[var(--rm-ink-muted)] hover:text-[var(--rm-ink)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[var(--rm-ink-muted)] leading-relaxed">
+              Facture{' '}
+              <strong className="font-mono text-[var(--rm-ink)]">
+                {reconcileInvoiceTarget.invoiceNumber}
+              </strong>{' '}
+              ({formatFcfa(reconcileInvoiceTarget.amountXof)}) —{' '}
+              <strong className="text-[var(--rm-ink)]">
+                {reconcileInvoiceTarget.restaurantName}
+              </strong>
+              . Renseignez une référence de paiement pour rapprochement manuel ou laissez vide pour interroger la passerelle.
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className="block font-semibold mb-1 text-[var(--rm-ink)]">
+                  Référence de paiement (optionnelle)
+                </label>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={reconcileRef}
+                  onChange={(e) => setReconcileRef(e.target.value)}
+                  placeholder="Ex: WAVE-TXN-984512"
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)] font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1 text-[var(--rm-ink)]">
+                  Notes de rapprochement (optionnelles)
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={reconcileNotes}
+                  onChange={(e) => setReconcileNotes(e.target.value)}
+                  placeholder="Ex: Virement confirmé sur le relevé bancaire du jour."
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--rm-border-input)] bg-[var(--rm-surface)] text-[var(--rm-ink)]"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                disabled={reconcilingInvoice}
+                onClick={() => setReconcileInvoiceTarget(null)}
+                className="flex-1 py-2 rounded-lg border border-[var(--rm-border)] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={reconcilingInvoice}
+                className="flex-1 py-2 rounded-lg bg-[#1F6F5C] hover:bg-[#185849] text-white font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {reconcilingInvoice ? 'Rapprochement...' : 'Confirmer le rapprochement'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </SuperAdminLayout>
   );
 }

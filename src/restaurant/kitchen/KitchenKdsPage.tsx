@@ -4,6 +4,7 @@ import {
   Bell,
   CheckCircle2,
   Clock,
+  Coffee,
   Flame,
   Layers,
   Maximize2,
@@ -33,6 +34,7 @@ import {
   type KdsStationFilter,
   type KdsStatusFilter,
 } from './kdsGrouping';
+import type { BreakfastForecastDay } from '../../shared/complex';
 import type { Order, OrderItem, OrderStatus } from '../../types';
 
 function getKdsStatusMeta(
@@ -140,10 +142,12 @@ function playKdsNewOrderChime() {
 export function KitchenKdsPage() {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const { can } = useAuth();
+  const { can, hasFeature } = useAuth();
+  const hasHotelBreakfast = hasFeature('hotel_pms') && can('kitchen:read');
   const canKitchenWrite = can('kitchen:write') || can('kitchen:write:KITCHEN');
   const canBarWrite = can('kitchen:write') || can('kitchen:write:BAR');
   const [orders, setOrders] = useState<Order[]>([]);
+  const [breakfastForecast, setBreakfastForecast] = useState<BreakfastForecastDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stationFilter, setStationFilter] = useState<KdsStationFilter>(() =>
@@ -239,6 +243,28 @@ export function KitchenKdsPage() {
     const timer = window.setInterval(() => setNowMs(Date.now()), 15000);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    if (!hasHotelBreakfast) {
+      setBreakfastForecast([]);
+      return;
+    }
+    let alive = true;
+    apiFetch<{ forecast: BreakfastForecastDay[] }>(
+      '/api/restaurant/hotel/direction/breakfast-forecast',
+    )
+      .then((res) => {
+        if (alive && Array.isArray(res.forecast)) {
+          setBreakfastForecast(res.forecast);
+        }
+      })
+      .catch(() => {
+        // Optional hotel widget — never block KDS operations if unavailable
+      });
+    return () => {
+      alive = false;
+    };
+  }, [hasHotelBreakfast]);
 
   useEffect(() => {
     // Poll aggressively only when WebSocket is disconnected; keep a calm
@@ -581,6 +607,32 @@ export function KitchenKdsPage() {
       }
     >
       <div className="space-y-5">
+        {breakfastForecast.length > 0 && (
+          <div
+            data-testid="kds-breakfast-forecast"
+            className="bg-[var(--rm-surface)] rounded-xl border border-[var(--rm-border)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <div className="flex items-center gap-2 font-semibold text-[var(--rm-ink)]">
+              <Coffee className="w-4 h-4 text-[#1F6F5C] dark:text-[#56C0A6]" />
+              <span>Prévision petits-déjeuners Hôtel</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 tabular-nums">
+              {breakfastForecast.slice(0, 2).map((day, idx) => (
+                <div key={day.date} className="flex items-center gap-1.5">
+                  <span className="text-[var(--rm-ink-muted)] font-medium">
+                    {idx === 0 ? 'Aujourd’hui' : 'Demain'} :
+                  </span>
+                  <span className="font-bold text-[var(--rm-ink)]">
+                    {day.totalGuests} client{day.totalGuests > 1 ? 's' : ''}
+                  </span>
+                  <span className="text-[11px] text-[var(--rm-ink-muted)]">
+                    ({day.inHouseStays} ch. · {day.adults} ad. / {day.children} enf.)
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Status Indicator Legend & Interactive Filter Bar */}
         <div
           data-testid="kds-status-bar"

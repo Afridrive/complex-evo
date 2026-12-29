@@ -7,6 +7,7 @@ export type RestaurantNavIconKey =
   | 'orders'
   | 'floor'
   | 'kitchen'
+  | 'smartphone'
   | 'menu'
   | 'stocks'
   | 'reservations'
@@ -111,6 +112,13 @@ export const RESTAURANT_NAV_SECTIONS: RestaurantNavSectionDef[] = [
         icon: 'kitchen',
         permission: 'kitchen:read',
         feature: 'kds',
+      },
+      {
+        to: '/app/mobile',
+        labelKey: 'nav.mobileMode',
+        icon: 'smartphone',
+        permission: 'pos:use',
+        anyPermissions: ['pos:use', 'kitchen:read'],
       },
     ],
   },

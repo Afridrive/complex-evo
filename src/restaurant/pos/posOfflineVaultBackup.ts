@@ -138,3 +138,13 @@ export async function restorePosOfflineVaultRemotely(
   );
   await importEncryptedPosOfflineVault(bundle, scope, restaurantId, rotatedEnvelopes);
 }
+
+/**
+ * Deletes the latest encrypted cloud backup stored for the active operator and restaurant.
+ */
+export async function deleteRemotePosOfflineVaultBackup(): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>('/api/restaurant/pos-offline-vault/latest', {
+    method: 'DELETE',
+  });
+}
+

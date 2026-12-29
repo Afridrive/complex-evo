@@ -52,6 +52,7 @@ const ICON_MAP: Record<
   orders: ClipboardList,
   floor: LayoutGrid,
   kitchen: ChefHat,
+  smartphone: Smartphone,
   menu: Utensils,
   stocks: Package,
   reservations: CalendarClock,
